@@ -38,9 +38,9 @@ const WEEKDAYS = [
 
 export function PaymentSettingsView({ initialSettings, profiles, canEdit }: Props) {
   const [isPending, startTransition] = useTransition()
-  const [currency, setCurrency] = useState(initialSettings?.currency || "USD")
+  const [currency, setCurrency] = useState(initialSettings?.currency || "INR")
   const [timezone, setTimezone] = useState(
-    initialSettings?.timezone || "America/New_York"
+    initialSettings?.timezone || "Asia/Kolkata"
   )
   const [weekStart, setWeekStart] = useState(
     String(initialSettings?.week_start ?? 1)
@@ -72,8 +72,8 @@ export function PaymentSettingsView({ initialSettings, profiles, canEdit }: Prop
 
     startTransition(async () => {
       const res = await savePaymentSettings({
-        currency: currency.trim().toUpperCase() || "USD",
-        timezone: timezone.trim() || "America/New_York",
+        currency: currency.trim().toUpperCase() || "INR",
+        timezone: timezone.trim() || "Asia/Kolkata",
         weekStart: Number(weekStart) || 1,
         defaultFrequency,
         defaultProfileId:
@@ -115,11 +115,10 @@ export function PaymentSettingsView({ initialSettings, profiles, canEdit }: Prop
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
+                <SelectItem value="INR">INR (₹)</SelectItem>
                 <SelectItem value="USD">USD ($)</SelectItem>
-                <SelectItem value="CAD">CAD ($)</SelectItem>
                 <SelectItem value="GBP">GBP (£)</SelectItem>
                 <SelectItem value="EUR">EUR (€)</SelectItem>
-                <SelectItem value="INR">INR (₹)</SelectItem>
               </SelectContent>
             </Select>
           </div>

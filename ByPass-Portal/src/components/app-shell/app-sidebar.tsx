@@ -80,7 +80,7 @@ export function AppSidebar({ isOrgAdmin, access }: { isOrgAdmin: boolean; access
           className="flex items-center overflow-hidden"
         >
           <div className="flex items-center group-data-[collapsible=icon]:hidden">
-            <BrandLogo className="h-auto w-36" priority onDark />
+            <BrandLogo onDark tagline />
           </div>
           <div className="hidden items-center justify-center group-data-[collapsible=icon]:flex">
             <BrandIcon className="size-8" priority />

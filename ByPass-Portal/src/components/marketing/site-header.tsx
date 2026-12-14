@@ -13,8 +13,8 @@ export function SiteHeader() {
   return (
     <header className="bg-background/75 border-border/50 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 border-b backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 md:px-6">
-        <Link href="/" className="flex shrink-0 items-center" aria-label="Urbroute home">
-          <BrandLogo className="h-auto w-36 sm:w-40" priority />
+        <Link href="/" className="flex shrink-0 items-center" aria-label="ByPass home">
+          <BrandLogo tagline />
         </Link>
 
         <MarketingNavLinks />

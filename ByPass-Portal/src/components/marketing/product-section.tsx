@@ -50,7 +50,7 @@ function FeatureCard({
 }
 
 const BOARD = [
-  { col: "Pending", tone: "bg-warning", trips: [["07:45", "Dialysis"], ["09:15", "Clinic"]] },
+  { col: "Pending", tone: "bg-warning", trips: [["07:45", "Shift A"], ["09:15", "Office"]] },
   { col: "Assigned", tone: "bg-primary", trips: [["08:00", "Rehab"], ["08:30", "Hospital"], ["11:00", "Pharmacy"]] },
   { col: "On the road", tone: "bg-info", trips: [["07:30", "Cardiology"]] },
 ]
@@ -224,7 +224,7 @@ export function ProductSection() {
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <SectionHeading
           eyebrow="Platform"
-          title="Everything a NEMT operation runs on"
+          title="Everything your transport runs on"
           description="From the first booking to the final payout, every step lives in one system that dispatchers, drivers and your billing team share."
         />
 
@@ -250,7 +250,7 @@ export function ProductSection() {
           <FeatureCard
             icon={ShieldCheck}
             title="Proof of service"
-            body="GPS, time stamps, pickup codes and passenger signatures are captured on every trip, so payer audits are routine."
+            body="GPS, time stamps, pickup codes and passenger signatures are captured on every trip, so every trip can be checked later."
             className="lg:col-span-2"
           >
             <ProofList />

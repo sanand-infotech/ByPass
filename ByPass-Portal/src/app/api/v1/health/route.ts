@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (keyError) return keyError
 
   return apiOk({
-    service: "urbanroutes-portal-api",
+    service: "bypass-portal-api",
     version: "v1",
     timestamp: new Date().toISOString(),
     olaMapsConfigured: hasOlaMapsCredentials(),

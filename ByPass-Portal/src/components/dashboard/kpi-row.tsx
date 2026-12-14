@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleDollarSign, Route, Timer, type Lucid
 
 import type { Block, KpiBlock } from "@/lib/data/dashboard-extras"
 import { signedDelta } from "@/lib/dispatch/metrics"
-import { formatMoney } from "@/lib/drivers/profile-format"
+import { DISTANCE_INFO, formatMoney, milesToUnit, type OrgMetrics } from "@/lib/metrics/units"
 import { cn } from "@/lib/utils"
 
 type Tile = {
@@ -25,8 +25,11 @@ function tone(delta: number, higherIsBetter: boolean): Tile["tone"] {
 }
 
 /** The KPI row at the top of Home: today's figures against yesterday's. */
-export function KpiRow({ block }: { block: Block<KpiBlock> }) {
+export function KpiRow({ block, metrics }: { block: Block<KpiBlock>; metrics: OrgMetrics }) {
   const { today: t, yesterday: y, lateAfterMinutes } = block.data
+  const { distanceUnit: unit, currency } = metrics
+  const dist = (miles: number) => milesToUnit(miles, unit)
+  const money = (amount: number) => formatMoney(amount, currency)
   const vs = (s: string) => `${s} vs yesterday`
   const tiles: Tile[] = [
     {
@@ -66,23 +69,23 @@ export function KpiRow({ block }: { block: Block<KpiBlock> }) {
     },
     {
       key: "miles",
-      label: "Miles driven",
-      value: t.miles.toLocaleString("en-US", { maximumFractionDigits: 1 }),
-      compare: vs(signedDelta(t.miles, y.miles, 1)),
+      label: `${DISTANCE_INFO[unit].short === "mi" ? "Miles" : "Km"} driven`,
+      value: dist(t.miles).toLocaleString(currency === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 1 }),
+      compare: vs(signedDelta(dist(t.miles), dist(y.miles), 1)),
       tone: "neutral",
       icon: Route,
       href: "/reports",
-      title: "Billable miles on today's completed trips",
+      title: `Billable ${DISTANCE_INFO[unit].plural} on today's completed trips`,
     },
     {
       key: "revenue",
       label: "Est. revenue",
-      value: formatMoney(t.revenue),
-      compare: t.unpriced > 0 ? `${t.unpriced} trip${t.unpriced === 1 ? "" : "s"} without rates` : vs(formatMoney(t.revenue - y.revenue)),
+      value: money(t.revenue),
+      compare: t.unpriced > 0 ? `${t.unpriced} trip${t.unpriced === 1 ? "" : "s"} without rates` : vs(money(t.revenue - y.revenue)),
       tone: t.unpriced > 0 ? "neutral" : tone(t.revenue - y.revenue, true),
       icon: CircleDollarSign,
       href: "/reports",
-      title: "Fixed charge plus miles × rate for today's trips that are not cancelled",
+      title: `Fixed charge plus ${DISTANCE_INFO[unit].plural} × rate for today's trips that are not cancelled`,
     },
   ]
 

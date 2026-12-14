@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "UrbanCaptain"
+rootProject.name = "ByPass"
 include(":app")

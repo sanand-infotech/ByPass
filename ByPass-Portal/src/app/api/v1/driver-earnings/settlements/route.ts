@@ -10,7 +10,7 @@ const createEarlySettlementSchema = z.object({
   scope: z.enum(["selected_trips", "week_to_date"]),
   tripIds: z.array(z.number().int().positive()).min(1),
   requestedAmount: z.number().nonnegative(),
-  currency: z.string().default("USD"),
+  currency: z.string().default("INR"),
   note: z.string().nullable().optional(),
   snapshot: z.record(z.string(), z.unknown()).optional(),
 })

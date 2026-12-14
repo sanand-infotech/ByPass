@@ -8,9 +8,9 @@ import { HowItWorksSection } from "@/components/marketing/how-it-works-section"
 import { ProductSection } from "@/components/marketing/product-section"
 
 export const metadata: Metadata = {
-  title: { absolute: "Urbroute — Dispatch & fleet software for NEMT" },
+  title: { absolute: "ByPass by Sanand — Employee transport and everyday rides on one platform" },
   description:
-    "Booking, dispatch, live driver tracking and payer-ready trip records in one console, with a driver app for iOS and Android. Urban Route handles the technical stuff, so you can focus on your business.",
+    "Pick-up and drop for your employees, live driver tracking and complete trip records in one console, with the ByPass app for drivers and riders on iOS and Android.",
 }
 
 export default function MarketingHomePage() {

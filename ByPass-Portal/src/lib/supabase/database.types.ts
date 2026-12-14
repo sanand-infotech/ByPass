@@ -1,4 +1,4 @@
-// Hand-authored Supabase types for the `routeme-one` / urbroute project.
+// Hand-authored Supabase types for the ByPass project.
 //
 // Source of truth: /routeme/schema.sql plus every
 // /routeme/desktopadmin/database_migration_*.sql file (these add columns and

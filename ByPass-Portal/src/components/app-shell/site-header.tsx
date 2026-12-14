@@ -21,7 +21,7 @@ export function SiteHeader({ user }: { user: CurrentUser }) {
       <div className="ml-auto flex items-center gap-1.5">
         <NotificationBell />
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/guide" target="_blank" rel="noopener" aria-label="Help: open the Urbroute Guide" title="Urbroute Guide">
+          <Link href="/guide" target="_blank" rel="noopener" aria-label="Help: open the ByPass Guide" title="ByPass Guide">
             <CircleHelp className="size-4" />
           </Link>
         </Button>

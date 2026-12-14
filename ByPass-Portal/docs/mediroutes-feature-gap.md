@@ -1,4 +1,4 @@
-# MediRoutes vs UrbanRoutes portal: feature gap analysis
+# MediRoutes vs ByPass portal: feature gap analysis
 
 Reviewed 12 Dec 2026, read-only, from a MediRoutes customer account. No data was changed there. This file records features and behaviour only: no customer data, wording, code or design was copied. We build anything we adopt our own way.
 

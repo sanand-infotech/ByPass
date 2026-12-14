@@ -4,7 +4,7 @@ import { createClient as createStatelessClient } from "@supabase/supabase-js"
 
 import { isMissingFunction, isRateLimited } from "@/lib/validations/password-reset"
 
-/** Who is resetting: someone who signs in to the portal, or a driver in the Urban Captain app. */
+/** Who is resetting: someone who signs in to the portal, or a driver in the ByPass app. */
 export type ResetAudience = "portal" | "driver"
 
 export type SendResetCodeResult =

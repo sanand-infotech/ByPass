@@ -133,7 +133,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Help",
     icon: BookOpen,
-    items: [{ title: "Urbroute Guide", href: "/guide", icon: BookOpen, newTab: true }],
+    items: [{ title: "ByPass Guide", href: "/guide", icon: BookOpen, newTab: true }],
   },
 ]
 

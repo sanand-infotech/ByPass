@@ -1,4 +1,4 @@
--- Live in production but not in database/remote/urbroute-public-schema.sql or any migration (applied by hand).
+-- Live in production but not in database/remote/base-public-schema.sql or any migration (applied by hand).
 -- Copied verbatim from production (pg_get_functiondef, read on 2026-12-13) so the e2e stack has the same
 -- triggers. It runs alongside guard_driver_review() (20261211000100) and, unlike it, has no exception for
 -- trusted callers: anyone who is not office staff of the row's org is treated as the driver.

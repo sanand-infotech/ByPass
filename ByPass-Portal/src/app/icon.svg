@@ -1,21 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Urbroute "U" mark: the logo's purple, blue and orange strokes on the console's plum tile. -->
-  <defs>
-    <linearGradient id="purple" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="41">
-      <stop offset="0" stop-color="#c2407f"/>
-      <stop offset="1" stop-color="#5b2a8f"/>
-    </linearGradient>
-    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="51" y2="0">
-      <stop offset="0" stop-color="#3a86e0"/>
-      <stop offset="1" stop-color="#7fd9f7"/>
-    </linearGradient>
-    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="41">
-      <stop offset="0" stop-color="#ffab1f"/>
-      <stop offset="1" stop-color="#ff4f1f"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="15" fill="#1e1632"/>
-  <path d="M19 15v20" stroke="url(#purple)" stroke-width="11" stroke-linecap="round" fill="none"/>
-  <path d="M19 35a13 13 0 0 0 26 0" stroke="url(#blue)" stroke-width="11" stroke-linecap="round" fill="none"/>
-  <path d="M45 15v20" stroke="url(#orange)" stroke-width="11" stroke-linecap="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- ByPass mark: a route that arcs around a blocked point on the straight road, then carries on. -->
+  <rect width="48" height="48" rx="12" fill="#2347E8"/>
+  <g transform="translate(0 -3)">
+    <path d="M7 32 H41" stroke="#fff" stroke-opacity="0.4" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 5.5"/>
+    <circle cx="24" cy="32" r="3.4" fill="#FBBF24"/>
+    <path d="M7 32 C14 32 14.5 18.5 24 18.5 C33.5 18.5 34 32 40.5 32" stroke="#fff" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+    <path d="M36.4 27.9 L40.5 32 L36.4 36.1" stroke="#fff" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
 </svg>

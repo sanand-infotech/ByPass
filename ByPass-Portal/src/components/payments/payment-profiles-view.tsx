@@ -67,7 +67,7 @@ type Props = {
   metrics?: OrgMetricsProp
 }
 
-const FALLBACK_METRICS: OrgMetricsProp = { distanceUnit: "mile", currency: "USD", schemaReady: false }
+const FALLBACK_METRICS: OrgMetricsProp = { distanceUnit: "km", currency: "INR", schemaReady: false }
 
 function emptyDraft(metrics: OrgMetricsProp = FALLBACK_METRICS): PaymentProfile {
   return {
@@ -131,7 +131,7 @@ export function PaymentProfilesView({ profiles, drivers, vehicles, canEdit, metr
   const [draft, setDraft] = useState<PaymentProfile>(() => emptyDraft(metrics))
   const isShare = draft.pay_model === "revenue_share"
   const unitShort = DISTANCE_INFO[draft.distance_unit === "km" ? "km" : "mile"].short
-  const draftCurrency = (CURRENCIES as readonly string[]).includes(draft.currency) ? (draft.currency as CurrencyCode) : "USD"
+  const draftCurrency = (CURRENCIES as readonly string[]).includes(draft.currency) ? (draft.currency as CurrencyCode) : "INR"
 
   function openNew() {
     setDraft(emptyDraft(metrics))

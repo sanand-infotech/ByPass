@@ -1,4 +1,4 @@
-# Urban Captain — Android
+# ByPass — Android
 
 Native Jetpack Compose driver app. It uses the same Supabase backend as the Flutter app (`routeme/user`) and
 the iOS app (`../../IOS/Caption`). Screens, wording and statuses match iOS; when in doubt, the iOS source is
@@ -7,14 +7,14 @@ the reference.
 - Kotlin 2.5, Jetpack Compose (Material 3), Java 17
 - minSdk 26 (Android 8.0), targetSdk 37
 - supabase-kt 3.9 (auth, postgrest, storage, functions), Firebase BoM 35.2 (Messaging)
-- Application ID `com.urbroute.captain`
+- Application ID `com.sanand.bypass`
 
 ## Setup
 
 1. Open `Andriod/Captain` in Android Studio, or use the Gradle wrapper. You need JDK 17.
 2. Copy `env.properties.example` to `env.properties` (git-ignored) and fill in the Portal API and Supabase Auth values (`local.properties` can also override any of these):
    ```properties
-   portal.baseUrl=https://www.urbroute.com
+   portal.baseUrl=https://YOUR-BYPASS-PORTAL-HOST
    portal.apiKey=YOUR_PORTAL_REST_API_KEY
    portal.apiPrefix=/api/v1
    supabase.url=https://YOUR-PROJECT-REF.supabase.co
@@ -28,7 +28,7 @@ the reference.
 ```sh
 ./gradlew :app:assembleDebug                      # app/build/outputs/apk/debug/app-debug.apk
 ./gradlew :app:installDebug                       # onto the connected device or emulator
-adb shell am start -n com.urbroute.captain/.MainActivity
+adb shell am start -n com.sanand.bypass/.MainActivity
 ```
 
 For a release build: `./gradlew :app:assembleRelease`. Configure your signing key first.
@@ -53,8 +53,8 @@ matching the iOS accessibility identifiers.
 Launch with intent extras for sample data and shortcuts:
 
 ```sh
-adb shell am force-stop com.urbroute.captain
-adb shell am start -n com.urbroute.captain/.MainActivity \
+adb shell am force-stop com.sanand.bypass
+adb shell am start -n com.sanand.bypass/.MainActivity \
   --ez mockData true --ez skipSetup true --es startTab account --ez openSupport true
 ```
 
@@ -79,8 +79,8 @@ overrides `adb shell cmd uimode night yes|no`.
 ## Code map
 
 ```
-app/src/main/java/com/urbroute/captain/
-  CaptainApp.kt, MainActivity.kt   app start, notification channel, intent handling
+app/src/main/java/com/sanand/bypass/
+  ByPassApp.kt, MainActivity.kt   app start, notification channel, intent handling
   core/        AppConfig, DebugFlags (design-mode extras)
   data/        Supabase client, AuthRepository, TripRepository, ShiftRepository, OpenTripsRepository,
                DocumentsRepository, TripEarningsRepository, DriverStatusService, BackendDate

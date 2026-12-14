@@ -285,7 +285,7 @@ struct PullSheet: View {
                 }
             case .denied:
                 locationProblem(
-                    "Location is off for Urban Captain",
+                    "Location is off for ByPass",
                     "You can still save, but dispatch will not see where the shift started. Turn on Location in Settings.",
                     action: ("Open Settings", { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } })
                 )

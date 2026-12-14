@@ -426,7 +426,7 @@ function calculateRevenueShare(
   revenue: TripRevenue | null
 ): BaseCalculation {
   const distanceUnit: PaymentDistanceUnit = profile.distance_unit === "km" ? "km" : "mile"
-  const currency = profile.currency || "USD"
+  const currency = profile.currency || "INR"
   const base = zeroCalculation(trip, profile, distanceUnit, currency)
   const percent = Math.min(100, Math.max(0, asNum(profile.revenue_share_percent, 0)))
 
@@ -498,7 +498,7 @@ function calculateByRate(
       profileId: null,
       profileName: null,
       profileScope: null,
-      currency: "USD",
+      currency: "INR",
       skipped: true,
       skipReason: "No payment profile matched this trip",
       distanceBilled: 0,
@@ -540,7 +540,7 @@ function calculateByRate(
       : "nearest"
   const roundIncrement = asNum(profile.round_increment, 0.01)
   const minimumFare = asNum(profile.minimum_fare, 0)
-  const currency = profile.currency || "USD"
+  const currency = profile.currency || "INR"
 
   if (trip.cancelled) {
     if (!profile.pay_cancelled_trips) {

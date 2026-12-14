@@ -1,4 +1,4 @@
-# Urban Captain — iOS
+# ByPass — iOS
 
 Native SwiftUI driver app. It uses the same Supabase backend as the Flutter app (`routeme/user`) and the
 Android app (`../../Andriod/Captain`). [`FEATURES.md`](FEATURES.md) maps every screen to its Flutter source.
@@ -6,7 +6,7 @@ Android app (`../../Andriod/Captain`). [`FEATURES.md`](FEATURES.md) maps every s
 - iOS 17+, Swift 6, SwiftUI with `@Observable` view models
 - The Xcode project is **generated** by [XcodeGen](https://github.com/yonaskolb/XcodeGen) from `project.yml`
 - Swift packages: `supabase-swift` 2.x, `firebase-ios-sdk` 11.x (Core and Messaging)
-- Bundle ID `com.urbroute.captain.swift`, scheme `UrbanCaptain`
+- Bundle ID `com.sanand.bypass`, scheme `ByPass`
 
 ## Setup
 
@@ -14,32 +14,32 @@ Android app (`../../Andriod/Captain`). [`FEATURES.md`](FEATURES.md) maps every s
 brew install xcodegen
 cd IOS/Caption
 cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig   # then fill in SUPABASE_URL and SUPABASE_ANON_KEY
-xcodegen generate                                            # creates UrbanCaptain.xcodeproj
-open UrbanCaptain.xcodeproj
+xcodegen generate                                            # creates ByPass.xcodeproj
+open ByPass.xcodeproj
 ```
 
 - `Config/Secrets.xcconfig` is git-ignored. Use the same Supabase URL and anon key as the Flutter app.
-- Driver documents (status, upload, preview, vehicle details, change requests) go through the portal REST API, like the Android app. Set `PORTAL_BASE_URL` (`https:/$()/www.urbroute.com`) and `PORTAL_API_KEY` (one value of the portal's Vercel env `PORTAL_REST_API_KEYS`) in `Config/Secrets.xcconfig`. Without them the documents screens say "not connected"; everything else still works.
+- Driver documents (status, upload, preview, vehicle details, change requests) go through the portal REST API, like the Android app. Set `PORTAL_BASE_URL` (`https:/$()/YOUR-BYPASS-PORTAL-HOST`) and `PORTAL_API_KEY` (one value of the portal's Vercel env `PORTAL_REST_API_KEYS`) in `Config/Secrets.xcconfig`. Without them the documents screens say "not connected"; everything else still works.
 - Run `xcodegen generate` again **after adding, moving or deleting a Swift file**, or the file won't be in the project.
 - Signing is automatic with team `RHLPT88684` (see `project.yml`).
 - For push notifications, add `Sources/App/GoogleService-Info.plist` (from Firebase). Without it the app runs and push is simply off.
 
 ## Build and run
 
-From Xcode, choose the `UrbanCaptain` scheme and a simulator or a connected iPhone, then Run.
+From Xcode, choose the `ByPass` scheme and a simulator or a connected iPhone, then Run.
 
 From the command line:
 
 ```sh
 # Simulator
-xcodebuild -project UrbanCaptain.xcodeproj -scheme UrbanCaptain \
+xcodebuild -project ByPass.xcodeproj -scheme ByPass \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 
 # Device build, install and launch (the phone must be unlocked)
-xcodebuild -project UrbanCaptain.xcodeproj -scheme UrbanCaptain \
+xcodebuild -project ByPass.xcodeproj -scheme ByPass \
   -destination 'generic/platform=iOS' -derivedDataPath build/dd -allowProvisioningUpdates build
-xcrun devicectl device install app --device <UDID> build/dd/Build/Products/Debug-iphoneos/UrbanCaptain.app
-xcrun devicectl device process launch --device <UDID> com.urbroute.captain.swift
+xcrun devicectl device install app --device <UDID> build/dd/Build/Products/Debug-iphoneos/ByPass.app
+xcrun devicectl device process launch --device <UDID> com.sanand.bypass
 ```
 
 `xcrun devicectl list devices` shows the UDID. A first install on a new iPhone needs Developer Mode turned
@@ -48,7 +48,7 @@ on, and the developer certificate trusted under Settings → General → VPN & D
 ## Tests
 
 ```sh
-xcodebuild test -project UrbanCaptain.xcodeproj -scheme UrbanCaptain \
+xcodebuild test -project ByPass.xcodeproj -scheme ByPass \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 

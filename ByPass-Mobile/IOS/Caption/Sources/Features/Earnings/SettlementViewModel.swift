@@ -190,7 +190,7 @@ final class SettlementViewModel {
         let trimmed = details?.trimmingCharacters(in: .whitespacesAndNewlines)
         let draft = PayoutQueryDraft(
             tripId: trip.id, reason: reason, details: trimmed?.isEmpty == false ? trimmed : nil,
-            reportedAmount: result?.headlineAmount ?? 0, currency: result?.currency ?? "USD",
+            reportedAmount: result?.headlineAmount ?? 0, currency: result?.currency ?? "INR",
             profileId: result?.calculation.profile?.id, profileName: result?.calculation.profile?.name,
             confirmed: result?.confirmed
         )

@@ -2,8 +2,8 @@ import "server-only";
 
 import { createSign } from "node:crypto";
 
-const OWNER = "routedriveme-debug";
-const REPOSITORY = "urbroute-backend";
+const OWNER = "sanand-infotech";
+const REPOSITORY = "ByPass";
 const WORKFLOW = "run-database-query.yml";
 
 export type ReadOnlyQuerySelection = {

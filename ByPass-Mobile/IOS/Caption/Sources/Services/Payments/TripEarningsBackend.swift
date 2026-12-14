@@ -44,7 +44,7 @@ struct MockTripEarningsBackend: TripEarningsBackend {
 
     static let profile = PaymentProfile(
         id: 1, orgId: 1, name: "Standard rate", scope: .defaultScope,
-        currency: "USD", distanceUnit: .mile, distanceSource: .milesCovered,
+        currency: "INR", distanceUnit: .mile, distanceSource: .milesCovered,
         baseFare: 25, includedDistance: 5, perUnitRate: 2.10, minimumFare: 25,
         accessibleSurcharge: 5,
         payCancelledTrips: false,
@@ -56,14 +56,14 @@ struct MockTripEarningsBackend: TripEarningsBackend {
     static let runItems = [
         ConfirmedRunItem(
             id: 501, tripId: 6, driverId: 7, paymentPeriodId: 12, profileId: 1, profileName: "Standard rate",
-            profileScope: .defaultScope, currency: "USD", distanceBilled: 13.8, distanceUnit: .mile,
+            profileScope: .defaultScope, currency: "INR", distanceBilled: 13.8, distanceUnit: .mile,
             baseAmount: 25, distanceAmount: 18.48, adjustmentAmount: 2, multiplier: 1,
             grossAmount: 43.48, netAmount: 45.48, isPaid: false, paidAmount: 0
         ),
         // Trip 31, last week: settled and paid by bank transfer.
         ConfirmedRunItem(
             id: 488, tripId: 31, driverId: 7, paymentPeriodId: 11, profileId: 1, profileName: "Standard rate",
-            profileScope: .defaultScope, currency: "USD", distanceBilled: 4.1, distanceUnit: .mile,
+            profileScope: .defaultScope, currency: "INR", distanceBilled: 4.1, distanceUnit: .mile,
             baseAmount: 25, distanceAmount: 0, multiplier: 1,
             grossAmount: 25, netAmount: 25, isPaid: true,
             paidAt: Calendar.current.date(byAdding: .day, value: -1, to: Date()), paidAmount: 25,

@@ -13,7 +13,7 @@ if (file("google-services.json").exists()) {
 } else {
     logger.warn(
         "w: PUSH NOTIFICATIONS ARE OFF in this build: app/google-services.json is missing. Download it from Firebase " +
-            "project routeme-one for package com.urbroute.captain (the trips_notifications function sends through that project).",
+            "project for package com.sanand.bypass (the trips_notifications function must send through the same project).",
     )
 }
 
@@ -28,7 +28,7 @@ fun secret(key: String, default: String = ""): String =
     (envProps.getProperty(key) ?: default).trim().replace("\"", "\\\"")
 
 android {
-    namespace = "com.urbroute.captain"
+    namespace = "com.sanand.bypass"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
@@ -36,7 +36,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.urbroute.captain"
+        applicationId = "com.sanand.bypass"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -53,8 +53,9 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("auth.googleWebClientId")}\"")
         buildConfigField("boolean", "APPLE_SIGN_IN", secret("auth.appleEnabled", "false").toBoolean().toString())
         buildConfigField("boolean", "DEMO_MODE", secret("app.demoEnabled", "true").toBoolean().toString())
-        buildConfigField("String", "PRIVACY_URL", "\"${secret("links.privacyUrl", "https://www.urbroute.com/privacy")}\"")
-        buildConfigField("String", "TERMS_URL", "\"${secret("links.termsUrl", "https://www.urbroute.com/terms")}\"")
+        buildConfigField("String", "PRIVACY_URL", "\"${secret("links.privacyUrl")}\"")
+        buildConfigField("String", "TERMS_URL", "\"${secret("links.termsUrl")}\"")
+        buildConfigField("String", "HELP_URL", "\"${secret("links.helpUrl")}\"")
         buildConfigField("String", "SUPPORT_EMAIL", "\"${secret("links.supportEmail")}\"")
     }
 

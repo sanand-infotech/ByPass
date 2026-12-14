@@ -5,8 +5,8 @@ import { signOut } from "@/lib/auth/actions"
 
 const COPY: Record<string, { title: string; body: string }> = {
   "not-desktop": {
-    title: "This console is for Urbroute staff",
-    body: "This account is a driver or passenger account. Please use the URT Captain or rider app instead, or sign in with a dispatch/admin account.",
+    title: "This console is for ByPass staff",
+    body: "This account is a driver or passenger account. Please use the ByPass or rider app instead, or sign in with a dispatch/admin account.",
   },
   inactive: {
     title: "This account has been deactivated",

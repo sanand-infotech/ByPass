@@ -63,7 +63,7 @@ struct SupportView: View {
                 }
 
                 Button {
-                    openURL(AppConfig.helpURL)
+                    if let url = AppConfig.helpURL { openURL(url) }
                 } label: {
                     Label("Help website", systemImage: "safari")
                         .font(AppFont.medium(14))

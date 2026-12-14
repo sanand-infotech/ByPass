@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// Shift sessions: several pull-out / pull-in cycles a day (Go online / Go offline), overnight shifts,
 /// and the break status the online bar is kept in step with.

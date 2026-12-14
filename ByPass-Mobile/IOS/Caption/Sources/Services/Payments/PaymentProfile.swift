@@ -16,7 +16,7 @@ struct PaymentProfile: Sendable, Hashable, Identifiable {
     var isActive = true
     var effectiveFrom: Date? = nil
     var effectiveTo: Date? = nil
-    var currency = "USD"
+    var currency = "INR"
     var distanceUnit: PaymentDistanceUnit = .mile
     var distanceSource: PaymentDistanceSource = .milesCovered
 
@@ -108,7 +108,7 @@ extension PaymentProfile {
             isActive: PaymentJSON.bool(json["is_active"], fallback: true),
             effectiveFrom: date("effective_from"),
             effectiveTo: date("effective_to"),
-            currency: PaymentJSON.string(json["currency"], "USD"),
+            currency: PaymentJSON.string(json["currency"], "INR"),
             distanceUnit: .parse(json["distance_unit"]),
             distanceSource: .parse(json["distance_source"]),
             baseFare: double("base_fare"),

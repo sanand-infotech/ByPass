@@ -156,7 +156,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
       {
         ok: true,
         data: {
-          service: "urbanroutes-portal-api",
+          service: "bypass-portal-api",
           version: "v1",
           timestamp: "2026-12-10T14:05:12.411Z",
           olaMapsConfigured: true,
@@ -2479,7 +2479,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
         data: {
           user: { id: 88, name: "Alex Rivera", email: "alex@example.com", mobile: "+16145550133", address: { street: "1 Main St", city: "Columbus", state: "OH", zipcode: "43004" }, isActive: true },
           passenger: { id: 77, dob: "1951-04-02", clientCode: "C-1042", county: "Franklin", homeAddress: "1 Main St, Columbus OH", homeAddress2: null, dropOffAddress: "9 Care Way, Columbus OH", dropOffPhone: "6145550101", isActive: true },
-          org: { id: 3, name: "Urban Routes", logo: null },
+          org: { id: 3, name: "ByPass", logo: null },
         },
       },
       null,

@@ -149,7 +149,7 @@ struct TripRunView: View {
                     }
                 }
                 if model.step != .dropOff || model.trip.tripStatus == .dropping {
-                    Label("Keep Urban Captain running while you drive. Your route is recorded for mileage.", systemImage: "location.circle")
+                    Label("Keep ByPass running while you drive. Your route is recorded for mileage.", systemImage: "location.circle")
                         .font(AppFont.regular(12))
                         .foregroundStyle(Brand.muted)
                         .padding(.horizontal, Spacing.xs)
@@ -541,7 +541,7 @@ private struct FinishTripSheet: View {
             .card()
 
             if model.distanceSource == .unavailable {
-                Label("No route or location was available for this leg, so 0 miles will be saved. Turn on Location for Urban Captain to record mileage.",
+                Label("No route or location was available for this leg, so 0 miles will be saved. Turn on Location for ByPass to record mileage.",
                       systemImage: "exclamationmark.triangle.fill")
                     .font(AppFont.regular(13))
                     .foregroundStyle(Brand.warning)

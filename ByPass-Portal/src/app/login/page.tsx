@@ -17,7 +17,7 @@ export default async function LoginPage({
   return (
     <AuthShell
       title="Welcome back"
-      description="Sign in with your Urbroute admin or dispatcher account."
+      description="Sign in with your ByPass admin or dispatcher account."
       footer={
         <p className="text-muted-foreground bg-surface-sunken/70 rounded-xl border px-4 py-3 text-center text-xs leading-relaxed">
           Driver and passenger accounts should use the mobile apps instead.

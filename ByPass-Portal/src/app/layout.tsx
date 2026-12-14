@@ -27,10 +27,10 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Urbroute Dispatch",
-    template: "%s · Urbroute Dispatch",
+    default: "ByPass",
+    template: "%s · ByPass",
   },
-  description: "Dispatch console for the Urbroute NEMT platform.",
+  description: "ByPass by Sanand: employee transport for organisations, and rides, drivers and parcels for everyone.",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

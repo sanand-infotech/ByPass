@@ -102,7 +102,7 @@ function useMounted() {
   return useSyncExternalStore(subscribe, () => true, () => false)
 }
 
-function formatMoney(amount: number, currency = "USD") {
+function formatMoney(amount: number, currency = "INR") {
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount)
   } catch {

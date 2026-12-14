@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// Two-row round trips: leg B waits for leg A and takes its pickup from leg A's drop-off.
 struct RoundTripLegsTests {

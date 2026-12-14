@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 import UIKit
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// Portal documents mapping and the upload size cap.
 struct PortalDocumentsTests {

@@ -23,7 +23,7 @@ export async function GET() {
     return NextResponse.json(
       {
         error:
-          "Could not retrieve live database options. Check the server-only urbroute pooler configuration and database connectivity.",
+          "Could not retrieve live database options. Check the server-only ByPass pooler configuration and database connectivity.",
       },
       { status: 503 },
     );

@@ -1,13 +1,13 @@
-# Urban Captain — native driver apps
+# ByPass — mobile apps
 
-Native iOS and Android versions of the Urban Routes **driver app** ("Captain"). They replace the Flutter
-driver app in `routeme/user` and use the **same Supabase project, tables and edge functions**, so drivers
-see the same data whichever app they use.
+**ByPass** (by Sanand) is one app for everyone: drivers of client organisations today, and the public ByPass
+services (rides, certified drivers, parcels) as they roll out. The iOS and Android versions share the ByPass
+Supabase project and the ByPass portal's `/api/v1` REST API, so users see the same data whichever app they use.
 
 | Folder | Platform | Stack | Bundle / application ID |
 |---|---|---|---|
-| [`IOS/Caption`](IOS/Caption/README.md) | iOS 17+ | Swift 6, SwiftUI, XcodeGen | `com.urbroute.captain.swift` |
-| [`Andriod/Captain`](Andriod/Captain/README.MD) | Android 8.0+ (API 26) | Kotlin, Jetpack Compose | `com.urbroute.captain` |
+| [`IOS/Caption`](IOS/Caption/README.md) | iOS 17+ | Swift 6, SwiftUI, XcodeGen | `com.sanand.bypass` |
+| [`Andriod/Captain`](Andriod/Captain/README.MD) | Android 8.0+ (API 26) | Kotlin, Jetpack Compose | `com.sanand.bypass` |
 | `Andriod/Ubtr` | Android | Separate app, not covered here | — |
 
 Both apps are built feature for feature, with the same screens, wording, statuses and backend calls.
@@ -81,7 +81,7 @@ platform's README for the launch flags.
 
 ## Push notifications (manual setup still needed)
 
-- Create Firebase apps for `com.urbroute.captain.swift` (iOS) and `com.urbroute.captain` (Android).
+- Create Firebase apps for `com.sanand.bypass` (iOS) and `com.sanand.bypass` (Android).
 - Download the config files:
   - `GoogleService-Info.plist` → `IOS/Caption/Sources/App/`
   - `google-services.json` → `Andriod/Captain/app/`

@@ -17,7 +17,7 @@ struct TripEarningsDetailView: View {
 
     private var result: TripEarnings? { earnings?.earnings(for: trip) }
     private var status: TripSettlement { settlements?.settlement(for: trip, earnings: earnings) ?? .notPayable("No pay rate") }
-    private var currency: String { result?.currency ?? "USD" }
+    private var currency: String { result?.currency ?? "INR" }
 
     var body: some View {
         ScrollView {
@@ -425,7 +425,7 @@ struct PayoutQuerySheet: View {
         if status.isPaid {
             VStack(alignment: .leading, spacing: Spacing.xs) {
                 Text("PAYMENT ON RECORD").font(AppFont.semibold(12)).foregroundStyle(Brand.muted)
-                Text(status.amount.map { moneyText($0, currency: "USD") } ?? "—").font(AppFont.bold(22)).foregroundStyle(Brand.ink)
+                Text(status.amount.map { moneyText($0, currency: "INR") } ?? "—").font(AppFont.bold(22)).foregroundStyle(Brand.ink)
                 Text("Paid \(status.paidAt?.formatted(date: .abbreviated, time: .omitted) ?? "—") · Transaction ID \(status.reference ?? "not provided")")
                     .font(AppFont.regular(13)).foregroundStyle(Brand.slate)
                 Text("If this payment hasn't reached your bank account, send a query. The office traces it using the transaction ID.")

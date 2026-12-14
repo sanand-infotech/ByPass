@@ -27,7 +27,7 @@ import { CURRENCY_INFO, DISTANCE_INFO, rateForInput, unitRateToPerMile, type Org
 export function FundingSourceDialog({
   source,
   trigger,
-  metrics = { distanceUnit: "mile", currency: "USD" },
+  metrics = { distanceUnit: "km", currency: "INR" },
 }: {
   source?: FundingSourceItem
   trigger: React.ReactNode

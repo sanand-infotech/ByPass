@@ -1,5 +1,9 @@
 # UrbanRoutes full-stack gap analysis (portal · Android · iOS · backend)
 
+> **Before ByPass.** This report was written for the platform this code base came from, before the
+> ByPass rename. Project names and refs below refer to that earlier deployment, not to ByPass
+> (`xyizsznonwajgxjrakff`). See the [README](../README.md) for the current setup.
+
 Date: 2026-12-11. Sources:
 - Portal: `urbanroutes-portal` `origin/main` (76d99cd), plus the route list of the live production build (Vercel, 9 h old).
 - Mobile: `urbanroutes-mobile` `main` (ff25013).

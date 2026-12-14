@@ -21,7 +21,7 @@ export function HeroSection() {
           <div className="stagger-children text-center lg:text-left">
             <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white/85 backdrop-blur lg:mx-0">
               <span className="bg-sidebar-primary size-1.5 rounded-full" />
-              Dispatch &amp; fleet software for NEMT
+              Employee transport &amp; everyday rides
             </p>
 
             <h1 className="mt-6 text-[2.5rem] leading-[1.05] font-extrabold tracking-tight sm:text-6xl lg:text-[3.4rem] xl:text-[3.75rem]">
@@ -30,16 +30,16 @@ export function HeroSection() {
             </h1>
 
             <p className="text-ink-muted mx-auto mt-6 max-w-xl text-base leading-relaxed text-pretty sm:text-lg lg:mx-0">
-              Urban Route brings booking, dispatch, live driver tracking and
-              payer-ready trip records into one console, with a driver app for
-              iOS and Android that keeps everyone in sync.
+              ByPass brings employee pick-up and drop, dispatch, live driver
+              tracking and complete trip records into one console, with the
+              ByPass app for drivers and riders on iOS and Android.
             </p>
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
               <Button
                 size="lg"
                 asChild
-                className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 group h-12 w-full rounded-full px-7 text-base font-semibold shadow-[0_10px_30px_-8px_oklch(0.78_0.15_58/60%)] sm:w-auto"
+                className="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary/90 group h-12 w-full rounded-full px-7 text-base font-semibold shadow-[0_10px_30px_-8px_oklch(0.83_0.15_84/60%)] sm:w-auto"
               >
                 <Link href="/#contact">
                   Book a demo

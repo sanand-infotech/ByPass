@@ -271,7 +271,7 @@ export function DatabaseQueryView() {
         icon={Database}
         eyebrow="Admin"
         title="Run Database Query"
-        description={<>Select from the live urbroute schema and review a bounded SELECT
+        description={<>Select from the live ByPass schema and review a bounded SELECT
             before requesting execution.</>}
         actions={<><Badge variant="outline" className="gap-1.5">
           <ShieldCheck className="size-3.5" />

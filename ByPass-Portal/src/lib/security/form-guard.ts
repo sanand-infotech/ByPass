@@ -39,7 +39,7 @@ export function sentCookieName(form: PublicForm) {
 }
 
 function hashKey(kind: "email" | "ip", value: string): string {
-  const secret = process.env.FORM_GUARD_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "urbroute-form-guard"
+  const secret = process.env.FORM_GUARD_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "bypass-form-guard"
   return createHmac("sha256", secret).update(`${kind}:${value.trim().toLowerCase()}`).digest("hex")
 }
 

@@ -28,15 +28,16 @@ export const DISTANCE_INFO: Record<DistanceUnit, { short: string; singular: stri
 
 export type OrgMetrics = { distanceUnit: DistanceUnit; currency: CurrencyCode }
 
-export const DEFAULT_METRICS: OrgMetrics = { distanceUnit: "mile", currency: "USD" }
+// ByPass runs in India: kilometres and rupees unless the organisation chooses otherwise.
+export const DEFAULT_METRICS: OrgMetrics = { distanceUnit: "km", currency: "INR" }
 
 export function asDistanceUnit(v: unknown): DistanceUnit {
-  return v === "km" ? "km" : "mile"
+  return v === "mile" ? "mile" : "km"
 }
 
 export function asCurrency(v: unknown): CurrencyCode {
   const c = typeof v === "string" ? v.trim().toUpperCase() : ""
-  return (CURRENCIES as readonly string[]).includes(c) ? (c as CurrencyCode) : "USD"
+  return (CURRENCIES as readonly string[]).includes(c) ? (c as CurrencyCode) : "INR"
 }
 
 /** A stored distance (miles) in the given unit. */

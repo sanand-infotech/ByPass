@@ -10,7 +10,7 @@ const createDisputeSchema = z.object({
   reason: z.string().min(1),
   details: z.string().nullable().optional(),
   reportedAmount: z.number(),
-  reportedCurrency: z.string().default("USD"),
+  reportedCurrency: z.string().default("INR"),
   reportedProfileId: z.number().int().positive().nullable().optional(),
   reportedProfileName: z.string().nullable().optional(),
   confirmedAmount: z.number().nullable().optional(),

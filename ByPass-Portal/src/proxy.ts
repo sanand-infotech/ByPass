@@ -76,7 +76,7 @@ export async function proxy(request: NextRequest) {
     // Without a client IP the allow-list can't be applied, so it is skipped. (On Vercel there always is one;
     // `next start` locally reports the loopback address.)
     if (ip && allowedRules.length > 0 && isStaffPath(pathname) && !ipMatchesAny(ip, allowedRules)) {
-      return forbidden(pathname, "The Urbroute console is only available from your organization's approved networks.")
+      return forbidden(pathname, "The ByPass console is only available from your organization's approved networks.")
     }
   }
 

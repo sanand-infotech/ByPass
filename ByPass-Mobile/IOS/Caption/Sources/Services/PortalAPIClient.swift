@@ -18,7 +18,7 @@ struct PortalAPIError: LocalizedError, Equatable {
     var isNotEnabled: Bool { status == 501 }
 }
 
-/// Calls the Urban Routes portal REST API (`urbanroutes-portal`, `/api/v1/*`), the same API the Android app uses.
+/// Calls the ByPass portal REST API (`ByPass-Portal`, `/api/v1/*`), the same API the Android app uses.
 ///
 /// Every request carries the portal API key (`x-api-key`) and the signed-in driver's Supabase access token
 /// (`Authorization: Bearer`). The portal runs the database queries as that user, so Row Level Security still applies.

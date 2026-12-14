@@ -88,7 +88,7 @@ export async function GET(req: NextRequest) {
       if (!acc.currency && row.currency) acc.currency = row.currency
       return acc
     },
-    { gross: 0, net: 0, paid: 0, unpaid: 0, currency: "USD" }
+    { gross: 0, net: 0, paid: 0, unpaid: 0, currency: "INR" }
   )
 
   return apiOk({

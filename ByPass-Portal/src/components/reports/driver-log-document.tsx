@@ -11,7 +11,7 @@ import { PaperLogo } from "@/components/brand/brand-logo"
 import { formatRange } from "@/lib/dates/range"
 import { zoneClock } from "@/lib/dates/zone"
 
-const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD" })
+const money = (n: number) => n.toLocaleString("en-IN", { style: "currency", currency: "INR" })
 const longDate = (d: string) =>
   new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
 

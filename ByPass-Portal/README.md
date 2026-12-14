@@ -1,6 +1,6 @@
-# Urbroute Dispatch — web portal
+# ByPass Dispatch — web portal
 
-Next.js rewrite of Urban Route's dispatch console and public site, replacing
+Next.js rewrite of ByPass's dispatch console and public site, replacing
 the Flutter Web `desktop_admin` app in `routeme/desktopadmin`. Same Supabase
 backend (`routeme-one` project) — the Flutter driver and rider apps are
 untouched.
@@ -27,11 +27,11 @@ npm run dev
 | `NEXT_PUBLIC_STADIA_MAPS_API_KEY` | Map tiles (Map Overview, Track Record — not yet built) |
 | `NEXT_PUBLIC_MAP_GEOCODE_API_KEY` | Address geocoding |
 | `SMTP_*` | Careers form email (`/careers`) — server-side only, never exposed to the client |
-| `URB_ROUTE_SUPABASE_DB_POOLER_URL` | Server-only TLS PostgreSQL pooler URL for live schema discovery; must use the urbroute project's pooler and a read-only database role |
+| `URB_ROUTE_SUPABASE_DB_POOLER_URL` | Server-only TLS PostgreSQL pooler URL for live schema discovery; must use the ByPass project's pooler and a read-only database role |
 | `URB_ROUTE_SUPABASE_PROJECT_ID` | Server-only Supabase project ref; checked against the pooler username to prevent connecting to the wrong project |
 | `GITHUB_APP_ID` | Server-only GitHub App ID used to create short-lived installation tokens |
 | `GITHUB_APP_PRIVATE_KEY` | Server-only GitHub App private key; configure with newline characters preserved or escaped as `\n` |
-| `GITHUB_APP_INSTALLATION_ID` | Server-only installation ID for the App installed on `routedriveme-debug/urbroute-backend` |
+| `GITHUB_APP_INSTALLATION_ID` | Server-only installation ID for the App installed on `sanand-infotech/ByPass` |
 
 The database query tool is available to organization administrators at
 `/database-query`. It reads database, table, and column options live; it only
@@ -47,13 +47,13 @@ To enable the tool:
 1. Configure the `URB_ROUTE_*` and `GITHUB_APP_*` values as server-side
    environment variables in the portal hosting provider. Never use a
    `NEXT_PUBLIC_` prefix for these values.
-2. Use a Supabase pooler URL for the `urbroute` project. Its username must end
+2. Use a Supabase pooler URL for the `ByPass` project. Its username must end
    with `.<project-ref>`; the application confirms that the project ref matches
    `URB_ROUTE_SUPABASE_PROJECT_ID`.
 3. Use a database role with only the catalog visibility and `SELECT`
    permissions required for the inspected tables. The workflow itself also
    executes each query in a read-only transaction.
-4. Install the GitHub App only on `routedriveme-debug/urbroute-backend` with
+4. Install the GitHub App only on `sanand-infotech/ByPass` with
    Actions read/write permission. Configure required reviewers on the
    production GitHub Environment; execution fails closed if no required
    reviewers are configured.

@@ -65,7 +65,7 @@ type Props = {
   canEdit: boolean
 }
 
-function fmtMoney(n: number, currency = "USD") {
+function fmtMoney(n: number, currency = "INR") {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -130,7 +130,7 @@ export function DriverEarningsView({
       gross: 0,
       net: 0,
       paid: 0,
-      currency: item.currency || "USD",
+      currency: item.currency || "INR",
     }
     cur.trips += 1
     cur.distance += Number(item.distance_billed ?? 0)
@@ -308,7 +308,7 @@ export function DriverEarningsView({
                     </TableCell>
                     <TableCell>
                       {d.reported_amount != null
-                        ? fmtMoney(Number(d.reported_amount), d.reported_currency || "USD")
+                        ? fmtMoney(Number(d.reported_amount), d.reported_currency || "INR")
                         : "—"}
                     </TableCell>
                     <TableCell>

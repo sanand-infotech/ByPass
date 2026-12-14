@@ -176,7 +176,7 @@ export async function getDriverProfile(
       const dispRows = disputes.data ?? []
       return {
         data: {
-          currency: rows[0]?.currency ?? "USD",
+          currency: rows[0]?.currency ?? "INR",
           lifetime: summarizeEarnings(rows, null),
           range: summarizeEarnings(rows, from),
           recent: inRange.slice(0, 15).map((r) => ({

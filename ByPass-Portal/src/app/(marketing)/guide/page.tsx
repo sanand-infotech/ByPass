@@ -30,9 +30,9 @@ import {
 } from "@/lib/help/guide"
 
 export const metadata: Metadata = {
-  title: "Urbroute Guide",
+  title: "ByPass Guide",
   description:
-    "How-to articles for dispatchers, office admins and drivers using Urbroute: booking trips, dispatch, the Urban Captain driver app, tracking, driver pay and troubleshooting.",
+    "How-to articles for dispatchers, office admins and drivers using ByPass: booking trips, dispatch, the ByPass driver app, tracking, driver pay and troubleshooting.",
 }
 
 const CATEGORY_ICONS: Record<GuideCategoryId, LucideIcon> = {
@@ -62,7 +62,7 @@ const PATHS: { audience: GuideAudience; icon: LucideIcon; blurb: string; slugs: 
   {
     audience: "driver",
     icon: CarFront,
-    blurb: "Sign in to Urban Captain, start your day and run each trip.",
+    blurb: "Sign in to ByPass, start your day and run each trip.",
     slugs: ["driver-first-sign-in", "driver-start-your-day", "run-a-trip-in-the-driver-app", "driver-documents"],
   },
 ]
@@ -88,10 +88,10 @@ export default function GuidePage() {
               Help for dispatchers, admins and drivers
             </p>
             <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
-              Urbroute <span className="text-ink-gradient">Guide</span>
+              ByPass <span className="text-ink-gradient">Guide</span>
             </h1>
             <p className="text-ink-muted mx-auto mt-4 max-w-xl text-base leading-relaxed sm:text-lg">
-              Step-by-step answers for running your day in Urbroute, from the first trip you book to the
+              Step-by-step answers for running your day in ByPass, from the first trip you book to the
               driver&apos;s last drop-off and pay day.
             </p>
             <GuideSearch className="mx-auto mt-8 max-w-2xl" />
@@ -136,7 +136,7 @@ export default function GuidePage() {
         {/* Setup path + popular */}
         <div className="mt-16 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
           <section aria-labelledby="setup-heading">
-            <p className="text-primary text-xs font-bold tracking-[0.18em] uppercase">New to Urbroute?</p>
+            <p className="text-primary text-xs font-bold tracking-[0.18em] uppercase">New to ByPass?</p>
             <h2 id="setup-heading" className="mt-2 text-2xl font-bold tracking-tight md:text-3xl">
               Start here: your first day in seven steps
             </h2>

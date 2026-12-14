@@ -420,7 +420,7 @@ export async function getPaymentReportData(
     netAmount: Number(r.net_amount ?? 0),
     paidAmount: Number(r.paid_amount ?? 0),
     isPaid: Boolean(r.is_paid),
-    currency: r.currency ?? "USD",
+    currency: r.currency ?? "INR",
   }))
   return { rows, truncated: (all ?? []).length > REPORT_ROW_LIMIT }
 }

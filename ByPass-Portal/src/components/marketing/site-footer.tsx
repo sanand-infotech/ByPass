@@ -9,7 +9,7 @@ const COLUMNS = [
       { label: "Platform", href: "/#product" },
       { label: "How it works", href: "/#how-it-works" },
       { label: "Driver app", href: "/#apps" },
-      { label: "Urbroute Guide", href: "/guide" },
+      { label: "ByPass Guide", href: "/guide" },
     ],
   },
   {
@@ -39,12 +39,12 @@ export function SiteFooter() {
         <div className="mx-auto max-w-6xl px-5 pt-14 pb-8 sm:px-8">
           <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
             <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
-              <Link href="/" aria-label="Urbroute home">
-                <BrandLogo onDark className="h-auto w-40" />
+              <Link href="/" aria-label="ByPass home">
+                <BrandLogo onDark tagline />
               </Link>
               <p className="text-ink-muted max-w-xs text-sm leading-relaxed">
-                Dispatch, routing and payer-ready trip records for
-                non-emergency medical transportation.
+                Employee transport for organisations, and rides, certified
+                drivers and parcels for everyone. ByPass by Sanand.
               </p>
             </div>
 
@@ -69,7 +69,7 @@ export function SiteFooter() {
           </div>
 
           <div className="text-ink-muted mt-12 flex flex-col items-center justify-between gap-3 border-t border-white/10 pt-6 text-xs sm:flex-row">
-            <span>© {year} Urban Route. All rights reserved.</span>
+            <span>© {year} ByPass. All rights reserved.</span>
             <span className="flex gap-5">
               <Link href="/terms" className="hover:text-ink-foreground transition-colors">
                 Terms &amp; Conditions

@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "urbanroutes-e2e",
+  "project_id": "bypass-e2e",
 
   "api": {
     "enabled": true,
@@ -285,7 +285,7 @@
       // Recovery sends a code, like production: the portal and apps ask for it on their reset screens.
       "template": {
         "recovery": {
-          "subject": "Your Urbroute verification code",
+          "subject": "Your ByPass verification code",
           "content_path": "./supabase/templates/recovery.html"
         }
       },
