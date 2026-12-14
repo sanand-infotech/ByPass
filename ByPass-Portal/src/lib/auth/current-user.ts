@@ -41,8 +41,9 @@ export type CurrentUserResult =
   | { status: "unauthenticated" }
   | {
       status: "denied"
-      /** must-change-password: signed in with a temporary password; the layout sends them to /set-password. */
-      reason: "no-profile" | "not-desktop" | "inactive" | "must-change-password"
+      /** must-change-password: signed in with a temporary password; the layout sends them to /set-password.
+       * org-disabled: the ByPass root console disabled or deleted their organisation. */
+      reason: "no-profile" | "not-desktop" | "inactive" | "must-change-password" | "org-disabled"
     }
   | { status: "ok"; user: CurrentUser }
 
@@ -118,13 +119,18 @@ export const getCurrentUserResult = cache(
       return { status: "denied", reason: "must-change-password" }
     }
 
-    const { data: org } = row.org_id
-      ? await supabase
-          .from("org")
-          .select("id, org_name, admin")
-          .eq("id", row.org_id)
-          .maybeSingle()
+    // org.status is newer than the rest (migration 20261220000100): older databases have every org active.
+    const { data: orgRows } = row.org_id
+      ? await selectWithOptionalColumns<{ id: number; org_name: string | null; admin: string | null; status?: string | null }>(
+          (columns) => supabase.from("org").select(columns).eq("id", row.org_id as number).limit(1),
+          ["id", "org_name", "admin"],
+          ["status"]
+        )
       : { data: null }
+    const org = orgRows?.[0] ?? null
+    if (org?.status && org.status !== "active") {
+      return { status: "denied", reason: "org-disabled" }
+    }
 
     const isOrgAdmin = !!org && !!org.admin && org.admin === authUser.id
     const permissions = desktop

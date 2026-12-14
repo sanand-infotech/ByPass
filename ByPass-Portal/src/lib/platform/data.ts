@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 import { createAccountWithProfile } from "@/lib/actions/create-driver-account"
-import type { Database, OrgServiceModel, TripStatus } from "@/lib/supabase/database.types"
+import type { Database, OrgServiceModel, OrgStatus, TripStatus } from "@/lib/supabase/database.types"
 import { recordTripEvent } from "@/lib/trips/events"
 import { buildTripInsert, createTripSchema } from "@/lib/trips/create"
 import { isValidDateString, todayIsoInZone } from "@/lib/platform/dates"
@@ -25,6 +25,8 @@ export type PlatformOrg = {
   id: number
   name: string
   serviceModel: OrgServiceModel
+  status: OrgStatus
+  statusReason: string | null
   city: string | null
   timeZone: string | null
   createdAt: string
@@ -37,11 +39,21 @@ async function countRows(q: PromiseLike<{ count: number | null; error: unknown }
   return error ? 0 : (count ?? 0)
 }
 
-export async function listOrganizations(admin: Admin): Promise<PlatformOrg[]> {
-  const { data: orgs, error } = await admin
+/** "current" (default) = active and disabled; deleted organisations only when asked for. */
+export type OrgListFilter = "current" | "all" | OrgStatus
+
+export function parseOrgListFilter(raw: string | null): OrgListFilter {
+  return raw === "all" || raw === "active" || raw === "disabled" || raw === "deleted" ? raw : "current"
+}
+
+export async function listOrganizations(admin: Admin, filter: OrgListFilter = "current"): Promise<PlatformOrg[]> {
+  let q = admin
     .from("org")
-    .select("id, org_name, admin, city, time_zone, service_model, created_at")
+    .select("id, org_name, admin, city, time_zone, service_model, status, status_reason, created_at")
     .order("org_name", { ascending: true })
+  if (filter === "current") q = q.neq("status", "deleted")
+  else if (filter !== "all") q = q.eq("status", filter)
+  const { data: orgs, error } = await q
   if (error) throw new Error(error.message)
 
   const rows = (orgs ?? []) as {
@@ -51,6 +63,8 @@ export async function listOrganizations(admin: Admin): Promise<PlatformOrg[]> {
     city: string | null
     time_zone: string | null
     service_model: OrgServiceModel | null
+    status: OrgStatus | null
+    status_reason: string | null
     created_at: string
   }[]
   const ownerIds = rows.map((o) => o.admin).filter((u): u is string => !!u)
@@ -82,6 +96,8 @@ export async function listOrganizations(admin: Admin): Promise<PlatformOrg[]> {
         id: o.id,
         name: o.org_name ?? `Organisation #${o.id}`,
         serviceModel: o.service_model ?? "portal_only",
+        status: o.status ?? "active",
+        statusReason: o.status_reason,
         city: o.city,
         timeZone: o.time_zone,
         createdAt: o.created_at,
@@ -166,9 +182,16 @@ export async function createOrganizationWithOwner(admin: Admin, input: unknown):
 }
 
 export async function organizationExists(admin: Admin, orgId: number): Promise<boolean> {
-  const { data } = await admin.from("org").select("id").eq("id", orgId).maybeSingle()
-  return !!data
+  return (await organizationStatus(admin, orgId)) !== null
 }
+
+/** The organisation's status, or null when there is no such organisation. */
+export async function organizationStatus(admin: Admin, orgId: number): Promise<OrgStatus | null> {
+  const { data } = await admin.from("org").select("id, status").eq("id", orgId).maybeSingle()
+  return data ? ((data as { status?: OrgStatus | null }).status ?? "active") : null
+}
+
+export const NOT_ACTIVE_MESSAGE = "This organisation is disabled or deleted. Enable it before adding passengers or trips."
 
 // ------------------------------------------------------------------ people
 
@@ -337,7 +360,9 @@ export async function createTripForOrg(
   input: unknown,
   actor: { email: string | null }
 ): Promise<CreatePlatformTripResult> {
-  if (!(await organizationExists(admin, orgId))) return { ok: false, error: "Organisation not found.", status: 404 }
+  const status = await organizationStatus(admin, orgId)
+  if (!status) return { ok: false, error: "Organisation not found.", status: 404 }
+  if (status !== "active") return { ok: false, error: NOT_ACTIVE_MESSAGE, status: 409 }
   const parsed = createTripSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the trip details." }
   const v = parsed.data

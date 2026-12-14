@@ -2,18 +2,18 @@ import type { NextRequest } from "next/server"
 
 import { authenticatePlatformRequest } from "@/lib/api/platform-auth"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
-import { createOrganizationWithOwner, listOrganizations } from "@/lib/platform/data"
+import { createOrganizationWithOwner, listOrganizations, parseOrgListFilter } from "@/lib/platform/data"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
 }
 
-/** Every organisation, with its owner and headline counts. */
+/** Organisations with owner and headline counts. ?status=current (default) | all | active | disabled | deleted */
 export async function GET(req: NextRequest) {
   const auth = await authenticatePlatformRequest(req)
   if ("response" in auth) return auth.response
   try {
-    return apiOk({ items: await listOrganizations(auth.ctx.admin) })
+    return apiOk({ items: await listOrganizations(auth.ctx.admin, parseOrgListFilter(req.nextUrl.searchParams.get("status"))) })
   } catch (e) {
     return apiError(e instanceof Error ? e.message : "Could not load organisations.", 500)
   }

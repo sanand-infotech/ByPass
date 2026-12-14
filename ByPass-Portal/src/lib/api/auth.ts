@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server"
 
 import { apiError } from "@/lib/api/response"
 import { mustChangePassword } from "@/lib/auth/password-policy"
+import { selectWithOptionalColumns } from "@/lib/supabase/optional-columns"
 import type { Database, UserType } from "@/lib/supabase/database.types"
 
 export type RestAuthContext = {
@@ -169,6 +170,19 @@ export async function authenticateRestRequest(
         403,
         "no_organization"
       ),
+    }
+  }
+
+  // Disabled or deleted from the ByPass root console. Older databases have no org.status: every org is active.
+  const { data: orgRows } = await selectWithOptionalColumns<{ id: number; status?: string | null }>(
+    (columns) => supabase.from("org").select(columns).eq("id", userRow.org_id as number).limit(1),
+    ["id"],
+    ["status"]
+  )
+  const orgStatus = orgRows?.[0]?.status
+  if (orgStatus && orgStatus !== "active") {
+    return {
+      response: apiError("Your organisation's access to ByPass is paused. Contact the ByPass team.", 403, "org_disabled"),
     }
   }
 

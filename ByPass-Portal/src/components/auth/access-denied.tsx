@@ -12,6 +12,10 @@ const COPY: Record<string, { title: string; body: string }> = {
     title: "This account has been deactivated",
     body: "An org admin has deactivated this account. Contact your administrator if you believe this is a mistake.",
   },
+  "org-disabled": {
+    title: "Your organisation's access is paused",
+    body: "ByPass has paused access for your organisation, so nobody in it can use the portal or the apps right now. Contact the ByPass team to restore it.",
+  },
   "no-profile": {
     title: "No profile found",
     body: "Your login worked, but there's no matching user profile for this account. Contact your administrator to get set up.",

@@ -1,7 +1,21 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { addDays, serviceModelLabel, shortTime, statusLabel, statusTone, todayInIndia } from "./format.ts"
+import {
+  addDays,
+  inr,
+  invoiceStatusLabel,
+  monthLabel,
+  orgStatusLabel,
+  previousMonth,
+  serviceModelLabel,
+  shortTime,
+  statusLabel,
+  statusTone,
+  ticketNeedsUs,
+  ticketStatusLabel,
+  todayInIndia,
+} from "./format.ts"
 
 test("status labels and tones", () => {
   assert.equal(statusLabel("pending"), "Scheduled")
@@ -33,4 +47,24 @@ test("shortTime", () => {
   assert.equal(shortTime("12:05"), "12:05 pm")
   assert.equal(shortTime("00:15"), "12:15 am")
   assert.equal(shortTime(null), "—")
+})
+
+test("money in rupees with Indian grouping", () => {
+  assert.equal(inr(123456.5), "₹1,23,456.50")
+  assert.equal(inr(9440), "₹9,440")
+  assert.equal(inr(0), "₹0")
+})
+
+test("month helpers", () => {
+  assert.equal(monthLabel("2026-12"), "December 2026")
+  assert.equal(previousMonth("2026-12-15"), "2026-11")
+  assert.equal(previousMonth("2027-01-02"), "2026-12")
+})
+
+test("ticket and org status labels", () => {
+  assert.equal(ticketStatusLabel("replied"), "New reply")
+  assert.equal(ticketNeedsUs("open"), true)
+  assert.equal(ticketNeedsUs("answered"), false)
+  assert.equal(orgStatusLabel("deleted"), "Deleted")
+  assert.equal(invoiceStatusLabel("issued"), "Unpaid")
 })

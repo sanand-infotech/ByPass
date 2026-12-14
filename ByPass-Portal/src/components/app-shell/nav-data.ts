@@ -10,6 +10,7 @@ import {
   ClipboardList,
   // Code2, // API Reference link hidden
   // Database, // Run Database Query link hidden
+  Headset,
   History,
   BadgeCheck,
   BookOpen,
@@ -133,7 +134,10 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     title: "Help",
     icon: BookOpen,
-    items: [{ title: "ByPass Guide", href: "/guide", icon: BookOpen, newTab: true }],
+    items: [
+      { title: "Ask ByPass", href: "/bypass-help", icon: Headset },
+      { title: "ByPass Guide", href: "/guide", icon: BookOpen, newTab: true },
+    ],
   },
 ]
 

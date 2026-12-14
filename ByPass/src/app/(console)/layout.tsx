@@ -29,8 +29,8 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
   }
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="flex flex-col gap-6 bg-navy px-4 py-5 lg:sticky lg:top-0 lg:h-dvh">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_1fr] print:block">
+      <aside className="flex flex-col gap-6 bg-navy px-4 py-5 print:hidden lg:sticky lg:top-0 lg:h-dvh">
         <ConsoleLogo onDark />
         <Nav />
         <div className="mt-auto grid gap-2 border-t border-white/10 pt-4">
@@ -40,7 +40,7 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
           </form>
         </div>
       </aside>
-      <main className="mx-auto w-full min-w-0 max-w-6xl p-4 md:p-8">{children}</main>
+      <main className="mx-auto w-full min-w-0 max-w-6xl p-4 md:p-8 print:max-w-none print:p-0">{children}</main>
     </div>
   )
 }

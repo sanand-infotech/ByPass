@@ -8,7 +8,8 @@ import { BookTripForm } from "./book-trip-form"
 export const metadata: Metadata = { title: "Book a trip" }
 
 export default async function BookTripPage({ searchParams }: { searchParams: Promise<{ org?: string }> }) {
-  const orgs = await portal<{ items: PlatformOrg[] }>("/orgs")
+  // Only active organisations take new bookings.
+  const orgs = await portal<{ items: PlatformOrg[] }>("/orgs?status=active")
   const list = orgs.ok ? orgs.data.items : []
   const requested = Number((await searchParams).org) || 0
   const orgId = list.some((o) => o.id === requested) ? requested : (list[0]?.id ?? 0)

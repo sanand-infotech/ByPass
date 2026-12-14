@@ -3,12 +3,13 @@ import type { ComponentProps, ReactNode } from "react"
 
 import { cn } from "@/lib/cn"
 
-type Variant = "primary" | "outline" | "ghost"
+type Variant = "primary" | "outline" | "ghost" | "danger"
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-white hover:bg-primary-hover disabled:opacity-60",
   outline: "border border-line bg-white text-ink hover:bg-canvas",
   ghost: "text-ink hover:bg-canvas",
+  danger: "bg-bad text-white hover:bg-red-800 disabled:opacity-60",
 }
 
 const base =
