@@ -95,7 +95,7 @@ const PASSENGER_PERMISSIONS_SAMPLE = {
 
 const PASSENGER_TRIP_SAMPLE = {
   id: 1042,
-  trip_number: "UR-839210",
+  trip_number: "BP-839210",
   trip_date: "2026-07-16",
   trip_time_only: "09:00:00",
   appointment_date: "2026-07-16",
@@ -156,7 +156,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
       {
         ok: true,
         data: {
-          service: "urbanroutes-portal-api",
+          service: "bypass-portal-api",
           version: "v1",
           timestamp: "2026-12-10T14:05:12.411Z",
           olaMapsConfigured: true,
@@ -244,7 +244,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
           items: [
             {
               id: 1042,
-              trip_number: "UR-839210",
+              trip_number: "BP-839210",
               trip_date: "2026-12-10",
               trip_time_only: "09:30:00",
               appointment_date: "2026-12-10",
@@ -342,8 +342,8 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
         data: {
           id: 1043,
           org_id: 3,
-          trip_number: "UR-912480",
-          unique_trip_number: "3_UR-912480",
+          trip_number: "BP-912480",
+          unique_trip_number: "3_BP-912480",
           trip_status: "pending",
           pick_up_otp: "5391",
         },
@@ -372,7 +372,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
         ok: true,
         data: {
           id: 1042,
-          trip_number: "UR-839210",
+          trip_number: "BP-839210",
           trip_status: "pickedUp",
           passenger_id: 88,
           driver_id: 19,
@@ -601,7 +601,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
           trip: {
             id: 1042,
             driver_id: 19,
-            trip_number: "UR-839210",
+            trip_number: "BP-839210",
             trip_status: "pickedUp",
             pickup_latlong: "39.9612,-82.9988",
             drop_latlong: "39.9945,-83.0182",
@@ -812,7 +812,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
         data: {
           trip: {
             id: 1042,
-            trip_number: "UR-839210",
+            trip_number: "BP-839210",
             driver_id: 24,
             trip_status: "pending",
             pick_up_otp: "4812",
@@ -956,7 +956,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
               trip_id: 1042,
               reason: "Vehicle maintenance issue",
               is_resolved: false,
-              trip: { id: 1042, trip_number: "UR-839210", trip_date: "2026-12-10", trip_status: "pending" },
+              trip: { id: 1042, trip_number: "BP-839210", trip_date: "2026-12-10", trip_status: "pending" },
             },
           ],
           limit: 50,
@@ -2241,7 +2241,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
       {
         userId: 42,
         title: "Trip Assigned",
-        message: "Trip #UR-839210 assigned for 09:30 AM",
+        message: "Trip #BP-839210 assigned for 09:30 AM",
         tripId: 1042,
         userType: "driver",
         orgId: 3,
@@ -2479,7 +2479,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
         data: {
           user: { id: 88, name: "Alex Rivera", email: "alex@example.com", mobile: "+16145550133", address: { street: "1 Main St", city: "Columbus", state: "OH", zipcode: "43004" }, isActive: true },
           passenger: { id: 77, dob: "1951-04-02", clientCode: "C-1042", county: "Franklin", homeAddress: "1 Main St, Columbus OH", homeAddress2: null, dropOffAddress: "9 Care Way, Columbus OH", dropOffPhone: "6145550101", isActive: true },
-          org: { id: 3, name: "Urban Routes", logo: null },
+          org: { id: 3, name: "ByPass", logo: null },
         },
       },
       null,

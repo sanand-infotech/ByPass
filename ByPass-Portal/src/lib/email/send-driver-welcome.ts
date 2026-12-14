@@ -19,7 +19,7 @@ export async function sendDriverWelcome(w: DriverWelcome): Promise<void> {
   const fromEmail = process.env.SMTP_FROM_EMAIL
   if (!fromEmail) throw new Error("SMTP_FROM_EMAIL is not configured.")
 
-  const org = w.orgName?.trim() || "Urban Route"
+  const org = w.orgName?.trim() || "Sanand"
   await getTransport().sendMail({
     from: { name: org, address: fromEmail },
     to: { name: w.driverName, address: w.to },
@@ -43,7 +43,7 @@ function plainText(w: DriverWelcome, org: string): string {
     "",
     `Welcome to ${org}! A driver account has been created for you.`,
     "",
-    "Sign in to the Urban Captain driver app with:",
+    "Sign in to the ByPass driver app with:",
     `  Email: ${w.to}`,
     `  Temporary password: ${w.temporaryPassword}`,
     "",
@@ -69,7 +69,7 @@ function htmlTemplate(w: DriverWelcome, org: string): string {
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:12px;padding:32px">
 <tr><td>
 <h1 style="font-size:22px;margin:0 0 16px">Welcome to ${e(org)}, ${e(w.driverName)}!</h1>
-<p style="font-size:15px;line-height:1.5;margin:0 0 16px">A driver account has been created for you. Sign in to the <b>Urban Captain</b> driver app with these details:</p>
+<p style="font-size:15px;line-height:1.5;margin:0 0 16px">A driver account has been created for you. Sign in to the <b>ByPass</b> driver app with these details:</p>
 <table cellpadding="0" cellspacing="0" style="width:100%;background:#f4f5f7;border-radius:8px;padding:16px;margin:0 0 16px;font-size:15px">
 <tr><td style="padding:4px 0;color:#555;width:160px">Email</td><td style="padding:4px 0"><b>${e(w.to)}</b></td></tr>
 <tr><td style="padding:4px 0;color:#555">Temporary password</td><td style="padding:4px 0;font-family:Menlo,Consolas,monospace"><b>${e(w.temporaryPassword)}</b></td></tr>

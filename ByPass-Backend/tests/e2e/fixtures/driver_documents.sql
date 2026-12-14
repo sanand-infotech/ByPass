@@ -1,6 +1,6 @@
--- Live in production (applied by the portal team from urbanroutes-portal/scripts/database_migration_driver_documents.sql)
+-- Live in production (applied by the portal team from the portal repo scripts/database_migration_driver_documents.sql)
 -- Kept in sync with production (2026-12-11): review_status also allows 'rejected'.
--- but missing from database/remote/urbroute-public-schema.sql (captured 2026-12-10). Copied verbatim for the e2e stack.
+-- but missing from database/remote/base-public-schema.sql (captured 2026-12-10). Copied verbatim for the e2e stack.
 -- Migration: driver_documents and driver_vehicle_details
 -- Run this against your Supabase project (SQL Editor or supabase db push).
 -- Creates the two tables needed by the /api/v1/drivers/documents and
@@ -117,7 +117,7 @@ insert into storage.buckets (id, name, public)
 values ('driver-documents', 'driver-documents', false)
 on conflict (id) do nothing;
 
--- Public bucket that exists in production (discovery/storage_buckets.urbroute.json).
+-- Public bucket that exists in production (recorded in discovery/ by scripts/pull-remote.sh).
 insert into storage.buckets (id, name, public)
 values ('signatures', 'signatures', true)
 on conflict (id) do nothing;

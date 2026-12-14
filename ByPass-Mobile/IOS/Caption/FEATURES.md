@@ -1,4 +1,4 @@
-# Urban Captain (Swift) — Feature and API Inventory
+# ByPass (Swift) — Feature and API Inventory
 
 Source of truth: `routeme/user` (Flutter). Same Supabase project, tables, RPCs and
 endpoints. Images and logos are copied from `routeme/user/assets`.
@@ -81,7 +81,7 @@ Keys live in `routeme/user/api-keys.json`; the Swift app reads them from
 
 ## Whole-repo scan (`routeme/`)
 
-The monorepo has three Flutter apps. Only **`user/` (Urban Captain, driver)** is being ported.
+The monorepo has three Flutter apps. Only **`user/` (ByPass, driver)** is being ported.
 The other two are context, since they read or write the same data:
 
 | App | Role | Relation to the driver app |

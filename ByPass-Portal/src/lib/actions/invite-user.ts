@@ -36,7 +36,7 @@ export type InviteUserResult =
 export async function inviteUser(payload: InviteUserPayload): Promise<InviteUserResult> {
   const supabase = await createClient()
 
-  const backendURL = process.env.URBANROUTES_BACKEND_URL?.trim()
+  const backendURL = process.env.BYPASS_BACKEND_URL?.trim()
   if (backendURL) {
     const { data: { user }, error: userError } = await supabase.auth.getUser()
     const { data: { session }, error: sessionError } = await supabase.auth.getSession()

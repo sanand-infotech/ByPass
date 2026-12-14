@@ -75,7 +75,7 @@ function snapNumber(item: PaymentRunItem, key: "trip_revenue" | "platform_margin
   return Number.isFinite(n) ? n : null
 }
 
-function fmtMoney(amount: number, currency = "USD") {
+function fmtMoney(amount: number, currency = "INR") {
   try {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -104,7 +104,7 @@ export function PaymentReportsView({
   const [adjReason, setAdjReason] = useState("")
   const [payRef, setPayRef] = useState("")
 
-  const currency = selectedPeriod?.currency || "USD"
+  const currency = selectedPeriod?.currency || "INR"
 
   const unpaidItems = items.filter((i) => !i.is_paid)
   const totalNet = items.reduce((s, i) => s + Number(i.net_amount ?? 0), 0)

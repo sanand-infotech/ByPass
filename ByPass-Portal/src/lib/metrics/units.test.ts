@@ -43,8 +43,9 @@ test("money formats per currency", () => {
 })
 
 test("unknown values fall back safely", () => {
-  assert.equal(asCurrency("jpy"), "USD")
+  assert.equal(asCurrency("jpy"), "INR")
   assert.equal(asCurrency(" inr "), "INR")
-  assert.equal(asDistanceUnit("KM"), "mile")
+  assert.equal(asDistanceUnit("KM"), "km")
+  assert.equal(asDistanceUnit("mile"), "mile")
   assert.equal(asDistanceUnit("km"), "km")
 })

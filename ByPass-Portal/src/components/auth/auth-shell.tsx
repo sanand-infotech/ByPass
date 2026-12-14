@@ -12,7 +12,7 @@ const HIGHLIGHTS = [
 ]
 
 /**
- * Split layout for the sign-in screens: a plum brand panel on large screens,
+ * Split layout for the sign-in screens: a navy brand panel on large screens,
  * and the form on the page background. Phones just get the form.
  */
 export function AuthShell({
@@ -32,8 +32,8 @@ export function AuthShell({
         <div aria-hidden="true" className="bg-ink-glow absolute inset-0 -z-10" />
         <div aria-hidden="true" className="bg-grid-fade absolute inset-0 -z-10" />
 
-        <Link href="/" aria-label="Urbroute home" className="w-fit">
-          <BrandLogo onDark className="h-auto w-44" priority />
+        <Link href="/" aria-label="ByPass home" className="w-fit">
+          <BrandLogo onDark size="lg" tagline />
         </Link>
 
         <div className="stagger-children max-w-md">
@@ -57,7 +57,7 @@ export function AuthShell({
         </div>
 
         <p className="text-ink-muted text-sm">
-          Drivers use the Urban Route driver app on iOS and Android.
+          Drivers use the ByPass driver app on iOS and Android.
         </p>
       </aside>
 
@@ -75,8 +75,8 @@ export function AuthShell({
 
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="animate-page-enter w-full max-w-sm">
-            <Link href="/" aria-label="Urbroute home" className="mb-10 flex justify-center lg:hidden">
-              <BrandLogo className="h-auto w-44" priority />
+            <Link href="/" aria-label="ByPass home" className="mb-10 flex justify-center lg:hidden">
+              <BrandLogo size="lg" tagline />
             </Link>
             <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
             <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{description}</p>

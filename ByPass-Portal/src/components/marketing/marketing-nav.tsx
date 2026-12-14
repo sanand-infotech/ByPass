@@ -66,7 +66,7 @@ export function MarketingMobileNav() {
       <SheetContent side="right" className="w-76">
         <SheetHeader className="border-b pb-4">
           <SheetTitle className="flex items-center">
-            <BrandLogo className="h-auto w-36" />
+            <BrandLogo tagline />
           </SheetTitle>
         </SheetHeader>
         <nav aria-label="Main" className="flex flex-col gap-1 px-4">

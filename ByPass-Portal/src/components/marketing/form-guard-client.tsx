@@ -9,8 +9,8 @@ import { rememberSentMs, type PublicForm } from "@/lib/security/form-policy"
 // shows "already sent" instead of the form, and stamps when the form was shown (the server's time trap).
 // The server enforces the same rules on its own; this layer only keeps honest people from resending.
 
-const EVENT = "urbroute:form-sent"
-const storageKey = (form: PublicForm) => `urbroute:sent:${form}`
+const EVENT = "bypass:form-sent"
+const storageKey = (form: PublicForm) => `bypass:sent:${form}`
 
 function readSent(form: PublicForm): boolean {
   try {

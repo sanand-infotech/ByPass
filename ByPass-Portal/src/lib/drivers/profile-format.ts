@@ -84,10 +84,10 @@ export function averageRating(items: (ParsedFeedback | null)[]): number | null {
   return Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10
 }
 
-export function formatMoney(amount: number, currency = "USD"): string {
+export function formatMoney(amount: number, currency = "INR"): string {
   try {
-    return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(amount)
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { style: "currency", currency }).format(amount)
   } catch {
-    return `$${amount.toFixed(2)}`
+    return currency + " " + amount.toFixed(2)
   }
 }

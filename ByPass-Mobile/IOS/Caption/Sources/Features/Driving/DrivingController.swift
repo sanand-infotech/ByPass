@@ -42,7 +42,7 @@ final class DrivingController: NSObject, CLLocationManagerDelegate {
             pendingStart = true
             manager.requestWhenInUseAuthorization()
         case .denied, .restricted:
-            message = "Location is off for Urban Captain. Turn it on in Settings so your office can see your route."
+            message = "Location is off for ByPass. Turn it on in Settings so your office can see your route."
         default:
             beginUpdates()
         }
@@ -118,7 +118,7 @@ final class DrivingController: NSObject, CLLocationManagerDelegate {
                 self.beginUpdates()
             case .denied, .restricted:
                 self.pendingStart = false
-                self.message = "Location is off for Urban Captain. Turn it on in Settings so your office can see your route."
+                self.message = "Location is off for ByPass. Turn it on in Settings so your office can see your route."
             default:
                 break
             }

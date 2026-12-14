@@ -176,7 +176,7 @@ making changes.
 
 Only one Supabase project exists today (production). Two options for staging:
 1. **A second Supabase project (recommended).**
-   - Create `urbanroutes-staging`.
+   - Create `bypass-staging`.
    - Run `scripts/pull-remote.sh <prod-ref> --baseline` once.
    - Apply migrations to staging with the workflow (`staging` environment, target `latest`).
    - Deploy the functions to staging and set their secrets with test values (a test Firebase project, a Twilio test account).

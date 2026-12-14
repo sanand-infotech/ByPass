@@ -18,7 +18,7 @@ export async function sendDemoRequest(req: DemoRequest) {
   const transport = getTransport()
 
   await transport.sendMail({
-    from: { name: "Urban Route Website", address: fromEmail },
+    from: { name: "ByPass Website", address: fromEmail },
     to: toEmail,
     replyTo: { name: req.name, address: req.email },
     subject: `Demo request - ${req.company} (${req.name})`,
@@ -28,10 +28,10 @@ export async function sendDemoRequest(req: DemoRequest) {
 
   try {
     await transport.sendMail({
-      from: { name: "Urban Route", address: fromEmail },
+      from: { name: "ByPass", address: fromEmail },
       to: { name: req.name, address: req.email },
       replyTo: toEmail,
-      subject: "We've got your demo request - Urban Route",
+      subject: "We've got your demo request - ByPass",
       html: confirmationTemplate(req.name),
     })
   } catch (err) {
@@ -75,13 +75,13 @@ function requestTemplate(req: DemoRequest) {
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbfaf7;">
       <div style="background:#2a1f44;padding:28px;text-align:center;">
         <h1 style="color:#fff;margin:0;font-size:24px;">New demo request</h1>
-        <p style="color:#f7b267;margin:8px 0 0 0;">From the Urban Route website</p>
+        <p style="color:#f7b267;margin:8px 0 0 0;">From the ByPass website</p>
       </div>
       <div style="padding:28px;">
         <div style="background:#fff;padding:22px;border-radius:12px;border-left:4px solid #f39c4a;">
           <table style="width:100%;border-collapse:collapse;">${table}</table>
         </div>
-        <div style="background:#fff;padding:22px;border-radius:12px;margin-top:18px;border-left:4px solid #6a4ce2;">
+        <div style="background:#fff;padding:22px;border-radius:12px;margin-top:18px;border-left:4px solid #2347E8;">
           <h2 style="margin:0 0 10px 0;font-size:16px;color:#222;">Message</h2>
           <p style="margin:0;line-height:1.6;color:#333;">${message}</p>
         </div>
@@ -101,10 +101,10 @@ function confirmationTemplate(name: string) {
         <p style="margin-top:0;">Hi ${escapeHtml(name)},</p>
         <p>We've received your demo request. Someone from our team will be in touch shortly to find a time that suits you.</p>
         <p>In the meantime, simply reply to this email if there's anything you'd like us to cover.</p>
-        <p style="margin-bottom:0;">Best regards,<br>The Urban Route Team</p>
+        <p style="margin-bottom:0;">Best regards,<br>The ByPass Team</p>
       </div>
       <div style="padding:16px;text-align:center;border-top:1px solid #eee;">
-        <p style="font-size:12px;color:#888;margin:0;">© ${new Date().getFullYear()} Urban Route</p>
+        <p style="font-size:12px;color:#888;margin:0;">© ${new Date().getFullYear()} ByPass</p>
       </div>
     </div>
   `

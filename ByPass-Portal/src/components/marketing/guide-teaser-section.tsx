@@ -7,7 +7,7 @@ const AUDIENCES = [
   { icon: CarFront, label: "Drivers", text: "First sign-in, pull-out, running trips and paperwork." },
 ]
 
-/** Home-page pointer to the public Urbroute Guide (/guide). */
+/** Home-page pointer to the public ByPass Guide (/guide). */
 export function GuideTeaserSection() {
   return (
     <section id="guide" aria-labelledby="guide-teaser-heading" className="scroll-mt-20 px-4 pb-20 md:px-6 md:pb-28">
@@ -15,7 +15,7 @@ export function GuideTeaserSection() {
         <div>
           <p className="text-primary inline-flex items-center gap-2 text-xs font-bold tracking-[0.18em] uppercase">
             <BookOpen className="size-4" aria-hidden="true" />
-            Urbroute Guide
+            ByPass Guide
           </p>
           <h2 id="guide-teaser-heading" className="mt-3 text-3xl font-extrabold tracking-tight text-balance md:text-4xl">
             Answers for every seat in the operation

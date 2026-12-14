@@ -36,7 +36,7 @@ function getConnectionUrl(database?: string): string {
     !username.endsWith(`.${projectId}`)
   ) {
     throw new Error(
-      "The configured database URL must be a Supabase pooler URL for the urbroute project.",
+      "The configured database URL must be a Supabase pooler URL for the ByPass project.",
     );
   }
 
@@ -59,7 +59,7 @@ async function withReadOnlyDatabase<T>(
     prepare: false,
     ssl: "require",
     connection: {
-      application_name: "urbroute-portal-schema-browser",
+      application_name: "bypass-portal-schema-browser",
       statement_timeout: 15_000,
       idle_in_transaction_session_timeout: 15_000,
     },

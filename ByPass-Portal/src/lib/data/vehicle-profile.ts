@@ -265,7 +265,7 @@ export async function getVehicleProfile(orgId: number, vehicleId: number): Promi
       if (error) return { data: null, error: error.message }
       const rows = data ?? []
       return {
-        data: { lines: rows.length, net: round2(rows.reduce((a, r) => a + Number(r.net_amount ?? 0), 0)), currency: rows[0]?.currency ?? "USD" },
+        data: { lines: rows.length, net: round2(rows.reduce((a, r) => a + Number(r.net_amount ?? 0), 0)), currency: rows[0]?.currency ?? "INR" },
       }
       }
 

@@ -71,7 +71,7 @@ export function ratesForSource(source: FundingSourceRules | null | undefined, ru
 }
 
 /** The zone used when an org has not saved one (the settings form's default too). */
-export const DEFAULT_ORG_TIME_ZONE = "America/New_York"
+export const DEFAULT_ORG_TIME_ZONE = "Asia/Kolkata"
 
 /**
  * The org's IANA time zone: org.time_zone (set by the owner in Settings), else the older

@@ -4,7 +4,7 @@
   // https://supabase.com/docs/guides/local-development/cli/config
   // A string used to distinguish different Supabase projects on the same host. Defaults to the
   // working directory name when running `supabase init`.
-  "project_id": "urbanroutes",
+  "project_id": "bypass",
 
   "api": {
     "enabled": true,
@@ -301,7 +301,7 @@
       // If enabled, users need to confirm their phone number before signing in.
       "enable_confirmations": false,
       // Template for sending OTP to users
-      "template": "Your code for urbanroutes is {{ .Code }}",
+      "template": "Your code for ByPass is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
       "max_frequency": "5s",
 
@@ -444,7 +444,7 @@
   },
 
   // Edge Functions. verify_jwt = the gateway rejects calls without a valid JWT.
-  // Verified against the active urbroute project. The legacy local alias below is
+  // Verified against the earlier production project this schema came from. The legacy local alias below is
   // excluded from the production deploy script.
   "functions": {
     "create_user": { "enabled": true, "verify_jwt": true },
@@ -453,7 +453,7 @@
     "send_sms": { "enabled": true, "verify_jwt": true },
     "assign-trip-drriver": { "enabled": true, "verify_jwt": true },
     "super-responder": { "enabled": true, "verify_jwt": true },
-    // Not deployed under this slug in urbroute; the live geocoder uses super-responder.
+    // Not deployed under this slug; the live geocoder uses super-responder.
     "get_location_from_address": { "enabled": true, "verify_jwt": true }
   },
   "edge_runtime": {

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- ByPass mark: a route that arcs around a blocked point on the straight road, then carries on. -->
+  <rect width="48" height="48" rx="12" fill="#2347E8"/>
+  <g transform="translate(0 -3)">
+    <path d="M7 32 H41" stroke="#fff" stroke-opacity="0.4" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.5 5.5"/>
+    <circle cx="24" cy="32" r="3.4" fill="#FBBF24"/>
+    <path d="M7 32 C14 32 14.5 18.5 24 18.5 C33.5 18.5 34 32 40.5 32" stroke="#fff" stroke-width="3.8" fill="none" stroke-linecap="round"/>
+    <path d="M36.4 27.9 L40.5 32 L36.4 36.1" stroke="#fff" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

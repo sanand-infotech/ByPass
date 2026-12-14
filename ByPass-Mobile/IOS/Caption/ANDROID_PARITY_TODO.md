@@ -197,7 +197,7 @@ Each button only shows when it's configured (`auth.googleWebClientId`, `auth.app
 - Google: get a Google ID token with a nonce (the SHA-256 hex of a random value goes to Google, the raw value
   to Supabase), then `signInWithIdToken(provider: .google, idToken:, nonce:)`.
 - Apple: on Android it opens the browser (Supabase OAuth, PKCE) and returns via
-  `urbancaptain://login-callback`. **On iOS use native Sign in with Apple** (`ASAuthorizationAppleIDProvider`
+  `bypass://login-callback`. **On iOS use native Sign in with Apple** (`ASAuthorizationAppleIDProvider`
   with a hashed nonce, then `signInWithIdToken(provider: .apple, ...)`). No browser is needed.
 - Driver accounts are created by the office. Supabase links a Google or Apple identity to the existing driver
   when the verified email matches. If `GET /api/v1/me` then answers 403 `user_inactive`, sign straight back
@@ -263,7 +263,7 @@ or give a real test driver account in App Store Connect.
   - Privacy: Privacy policy, Terms of service, Delete account.
 - The URLs come from config (`links.privacyUrl`, `links.termsUrl`, `links.supportEmail`).
 
-**Blocker for both stores:** `https://www.urbroute.com/privacy` and `/terms` are placeholders on the portal ("not
+**Blocker for both stores:** `https://YOUR-BYPASS-PORTAL-HOST/privacy` and `/terms` are placeholders on the portal ("not
 published here yet"). Publish the real policy and terms before submitting either app. Also fill in the
 privacy "nutrition label" in App Store Connect.
 

@@ -87,7 +87,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Could not revalidate the live selection. Verify the urbroute database connection and try again.",
+          "Could not revalidate the live selection. Verify the ByPass database connection and try again.",
       },
       { status: 503 },
     );

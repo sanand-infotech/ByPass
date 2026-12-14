@@ -68,8 +68,8 @@ struct LoginView: View {
                 .shadow(color: Brand.yellow.opacity(0.35), radius: 10, y: 4)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Urban Route").font(AppFont.semibold(16)).foregroundStyle(Brand.ink)
-                Text("Captain · Driver app").font(AppFont.regular(13)).foregroundStyle(Brand.muted)
+                Text("ByPass").font(AppFont.semibold(16)).foregroundStyle(Brand.ink)
+                Text("by Sanand").font(AppFont.regular(13)).foregroundStyle(Brand.muted)
             }
         }
         .padding(.top, 32)
@@ -342,8 +342,9 @@ struct LoginView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private func linkButton(_ title: String, _ url: URL) -> some View {
-        Button(title) { openURL(url) }
+    private func linkButton(_ title: String, _ url: URL?) -> some View {
+        Button(title) { if let url { openURL(url) } }
+            .disabled(url == nil)
             .buttonStyle(.borderless)
             .foregroundStyle(Brand.muted)
     }

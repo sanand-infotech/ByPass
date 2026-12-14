@@ -1,4 +1,4 @@
-// Hand-authored Supabase types for the `routeme-one` / urbroute project.
+// Hand-authored Supabase types for the ByPass project.
 //
 // Source of truth: /routeme/schema.sql plus every
 // /routeme/desktopadmin/database_migration_*.sql file (these add columns and
@@ -82,6 +82,17 @@ export type OrgRow = {
   latitude?: number | null
   longitude?: number | null
   updated_at?: string | null
+  /** ByPass root console (migration 20261219000100): run by Sanand ("managed") or by the org itself. */
+  service_model?: OrgServiceModel
+}
+
+export type OrgServiceModel = "managed" | "portal_only"
+
+/** Sanand staff who use the ByPass root console (migration 20261219000100). */
+export type PlatformAdminsRow = {
+  user_id: string
+  created_at: string
+  note: string | null
 }
 
 export type UsersRow = {
@@ -747,7 +758,7 @@ export type TripEventsRow = {
   at: string
   actor_user_id: number | null
   actor_name: string | null
-  source: "portal" | "api" | "import"
+  source: "portal" | "api" | "import" | "platform"
   action: TripEventAction
   changes: Json
   note: string | null
@@ -818,6 +829,7 @@ export type Database = {
       notification_templates: Table<NotificationTemplatesRow>
       driver_shift_templates: Table<DriverShiftTemplatesRow>
       source_billing_profiles: Table<SourceBillingProfilesRow>
+      platform_admins: Table<PlatformAdminsRow>
     }
     Views: Record<string, never>
     Functions: Record<string, never>

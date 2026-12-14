@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// First-login password rules (same as the portal's password-policy.ts).
 struct FirstPasswordTests {

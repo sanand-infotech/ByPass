@@ -25,7 +25,7 @@ struct TripEarnings: Sendable, Hashable {
     /// The ledger figure when it exists, otherwise the live estimate.
     var headlineAmount: Double { confirmed?.netAmount ?? calculation.netAmount }
 
-    var currency: String { confirmed?.currency ?? calculation.profile?.currency ?? "USD" }
+    var currency: String { confirmed?.currency ?? calculation.profile?.currency ?? "INR" }
 
     /// Pass-throughs for the "Not payable" state.
     var isSkipped: Bool { calculation.skipped }

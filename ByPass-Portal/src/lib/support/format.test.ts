@@ -45,7 +45,7 @@ test("driver emergency and vehicle change tickets show their fields", () => {
     request: "trip_emergency",
     emergency: "breakdown",
     urgent: "true",
-    trip_label: "Trip UR-1001",
+    trip_label: "Trip BP-1001",
     passenger_on_board: "true",
     needs_replacement_vehicle: "true",
     location: "37.78360,-122.41005",
@@ -56,7 +56,7 @@ test("driver emergency and vehicle change tickets show their fields", () => {
   assert.equal(rows["Passenger on board"], "Yes")
   assert.equal(rows["Replacement vehicle"], "Needed")
   assert.equal(rows["Driver location"], "37.78360,-122.41005")
-  assert.equal(rows["Trip"], "Trip UR-1001")
+  assert.equal(rows["Trip"], "Trip BP-1001")
   assert.equal(isUrgentTicket(emergency), true)
 
   const change = { request: "vehicle_change", reason: "capacity", current_vehicle: "7ABC123 · Toyota Sienna" }

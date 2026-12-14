@@ -136,7 +136,7 @@ export default async function HomePage({ searchParams }: PageProps<"/home">) {
         </Button>
       </GreetingHero>
 
-      <KpiRow block={kpis} />
+      <KpiRow block={kpis} metrics={await getOrgMetrics(user.orgId)} />
 
       {/* Two independent columns on wide screens, so a long list on one side never leaves a gap on the
           other. On phones it is one column: today, what needs attention, then drivers and the chart. */}

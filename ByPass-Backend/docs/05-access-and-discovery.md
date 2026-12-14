@@ -1,12 +1,16 @@
 # Access, connection and discovery
 
+> **Before ByPass.** This report was written for the platform this code base came from, before the
+> ByPass rename. Project names and refs below refer to that earlier deployment, not to ByPass
+> (`xyizsznonwajgxjrakff`). See the [README](../README.md) for the current setup.
+
 ## What access is needed, and why
 
 | Credential | Where to get it | Needed for | Scope / risk |
 |---|---|---|---|
 | **Personal access token** | Dashboard → avatar → Account preferences → **Access Tokens** → Generate | Management API: list / download / deploy functions, secret names, auth config, `config diff` | Acts as **you** on **every** project in your account. Give it an expiry. Keep separate tokens for your laptop and for CI |
 | **Database password** | Dashboard → Project Settings → **Database** → Reset database password | `db dump`, `migration list`, `db push` (the CLI connects to Postgres as `postgres`) | Full database access. **Resetting it breaks anything that uses the old one**, so ask who else uses it first |
-| Project ref | the URL `https://<ref>.supabase.co`, currently `mnwsrhrzakuklllphvzv` (`urbroute`) | every command | not secret |
+| Project ref | the URL `https://<ref>.supabase.co`, for ByPass `xyizsznonwajgxjrakff` | every command | not secret |
 | Service-role key | Project Settings → API | **not needed** by any script or workflow here | bypasses RLS. Only Edge Function secrets should hold it |
 
 Least privilege:
@@ -77,4 +81,4 @@ unavailable `routeme-one` project referenced in the original audit. Function inv
 public schema, and Storage schema snapshots are recorded locally. The private public-data export is
 git-ignored. Four repository migrations do not match the remote migration history, and no reviewed
 baseline is committed yet; production migration deployment must remain blocked until the history is
-reconciled. See [10-urbroute-remote-recovery.md](10-urbroute-remote-recovery.md).
+reconciled. See [10-remote-recovery.md](10-remote-recovery.md).

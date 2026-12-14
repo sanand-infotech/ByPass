@@ -28,15 +28,15 @@ const THEMES = [
     value: "light",
     label: "Light",
     icon: Sun,
-    hint: "Warm, low-glare",
-    swatch: { bg: "oklch(0.968 0.006 80)", card: "oklch(0.992 0.0035 85)", side: "oklch(0.235 0.042 292)", accent: "oklch(0.5 0.17 292)" },
+    hint: "Cool, low-glare",
+    swatch: { bg: "oklch(0.968 0.006 250)", card: "oklch(0.992 0.0035 250)", side: "oklch(0.235 0.042 264)", accent: "oklch(0.52 0.2 264)" },
   },
   {
     value: "dark",
     label: "Dark",
     icon: Moon,
     hint: "Easy on the eyes at night",
-    swatch: { bg: "oklch(0.165 0.012 285)", card: "oklch(0.2 0.014 285)", side: "oklch(0.14 0.012 285)", accent: "oklch(0.72 0.15 295)" },
+    swatch: { bg: "oklch(0.165 0.012 262)", card: "oklch(0.2 0.014 262)", side: "oklch(0.14 0.012 262)", accent: "oklch(0.72 0.15 264)" },
   },
   {
     value: "system",

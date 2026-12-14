@@ -14,7 +14,7 @@ struct ConfirmedRunItem: Sendable, Hashable, Identifiable {
     var profileId: Int64? = nil
     var profileName: String? = nil
     var profileScope: PaymentProfileScope? = nil
-    var currency = "USD"
+    var currency = "INR"
     var distanceBilled: Double = 0
     var distanceUnit: PaymentDistanceUnit? = nil
     var billableMinutes: Double = 0
@@ -52,7 +52,7 @@ extension ConfirmedRunItem {
             profileId: optionalInt("profile_id"),
             profileName: PaymentJSON.stringOrNil(json["profile_name"]),
             profileScope: PaymentJSON.isNull(json["profile_scope"]) ? nil : PaymentProfileScope.parse(json["profile_scope"]),
-            currency: PaymentJSON.string(json["currency"], "USD"),
+            currency: PaymentJSON.string(json["currency"], "INR"),
             distanceBilled: double("distance_billed"),
             distanceUnit: PaymentJSON.isNull(json["distance_unit"]) ? nil : PaymentDistanceUnit.parse(json["distance_unit"]),
             billableMinutes: double("billable_minutes"),

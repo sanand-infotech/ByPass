@@ -1,6 +1,6 @@
 -- Rollback for supabase/migrations/20261211000100_rls_tenant_isolation.sql
 -- Restores the policies that existed before the migration and removes everything it added.
--- Policy text comes from database/remote/urbroute-public-schema.sql (production dump, 2026-12-10) and, for
+-- Policy text comes from database/remote/base-public-schema.sql (production dump, 2026-12-10) and, for
 -- driver_documents / driver_vehicle_details, from the portal's scripts/database_migration_driver_documents.sql.
 -- IMPORTANT: before applying the migration to production, a fresh read-only snapshot of live policies
 -- (database/backups/pre_20261211000100_policies.json) must be compared with this file; live wins if they differ.

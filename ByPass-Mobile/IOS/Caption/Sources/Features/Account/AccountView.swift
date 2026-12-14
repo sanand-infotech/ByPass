@@ -153,7 +153,7 @@ struct AccountView: View {
                         }
                         .accessibilityIdentifier("support-tickets")
                     }
-                    if let mail = AppConfig.supportMailURL(subject: "Urban Captain support") {
+                    if let mail = AppConfig.supportMailURL(subject: "ByPass support") {
                         Button {
                             openURL(mail)
                         } label: {
@@ -161,7 +161,7 @@ struct AccountView: View {
                         }
                     }
                     Button {
-                        openURL(AppConfig.helpURL)
+                        if let url = AppConfig.helpURL { openURL(url) }
                     } label: {
                         row(icon: "questionmark.circle", title: "Help website")
                     }
@@ -170,12 +170,12 @@ struct AccountView: View {
 
                 Section("Privacy") {
                     Button {
-                        openURL(AppConfig.privacyPolicyURL)
+                        if let url = AppConfig.privacyPolicyURL { openURL(url) }
                     } label: {
                         row(icon: "hand.raised", title: "Privacy policy")
                     }
                     Button {
-                        openURL(AppConfig.termsURL)
+                        if let url = AppConfig.termsURL { openURL(url) }
                     } label: {
                         row(icon: "doc.plaintext", title: "Terms of service")
                     }

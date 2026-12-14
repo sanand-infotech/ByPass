@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// Profile update validation (same rules as the database checks), ticket parsing and the ticket workflow.
 @MainActor

@@ -1,0 +1,6 @@
+ByPass-Mobile
+ByPass-Backend
+**/node_modules
+**/.next
+**/.env*
+!**/.env.example

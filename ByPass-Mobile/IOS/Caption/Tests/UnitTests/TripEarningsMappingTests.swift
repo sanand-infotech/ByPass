@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 private func decodeTrip(_ json: String) throws -> Trip {
     try JSONDecoder().decode(Trip.self, from: Data(json.utf8))
@@ -136,7 +136,7 @@ struct PaymentJSONTests {
         #expect(profile.roundMode == .up && profile.roundIncrement == 0.5)
         #expect(profile.effectiveFrom == local(2026, 1, 1))
         #expect(profile.distanceUnit == .km && profile.distanceSource == .plannedMiles)
-        #expect(profile.currency == "USD" && profile.priority == 100)
+        #expect(profile.currency == "INR" && profile.priority == 100)
     }
 
     @Test func runItemFromJSON() throws {

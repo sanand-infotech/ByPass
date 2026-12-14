@@ -1,12 +1,11 @@
 # Backend architecture
 
-UrbanRoutes is a non-emergency medical transport platform: dispatch, drivers, passengers and
-driver pay. This repository's recovered production snapshot is Supabase project `urbroute`
-(`mnwsrhrzakuklllphvzv`, PostgreSQL 17.6). A separate project named `routeme-one` appears in the
-earlier audit but is not accessible to the current CLI account. Verify each client application's
-configured Supabase URL before assuming it uses `urbroute`. Server-side APIs and business logic live
-in the portal (`urbanroutes-portal` on Vercel, `/api/v1/*`); the earlier plan for a separate Vercel
-backend in this repository was dropped. Supabase Edge Functions remain for the callers that use them.
+ByPass by Sanand is a transport platform: employee transport for client organisations (dispatch,
+drivers, passengers and driver pay), and over time public ByPass services (rides, certified drivers,
+parcels). The database is Supabase project `xyizsznonwajgxjrakff` (PostgreSQL 17), bootstrapped
+from the base schema in `database/remote/` plus every migration. Server-side APIs and business
+logic live in the portal (`ByPass-Portal` on Vercel, `/api/v1/*`); the earlier plan for a separate
+Vercel backend in this repository was dropped. Supabase Edge Functions remain for the callers that use them.
 
 ```
  Clients                                      Services
@@ -16,7 +15,7 @@ backend in this repository was dropped. Supabase Edge Functions remain for the c
      ├── direct CRUD under RLS                   │
      ├── function calls ───────────────────────► Edge Functions (create_user, send_sms, ...)
      │                                          │
-     └── REST API (/api/v1/*) ─────────────────► Portal on Vercel (urbanroutes-portal)
+     └── REST API (/api/v1/*) ─────────────────► Portal on Vercel (ByPass-Portal)
                                                 ├─ APIs, business logic, server-only service role
  Portal web UI ──────────────────────────────► ├─ Supabase (user session, RLS)
                                                 └─ SMTP, Ola Maps, Twilio, Firebase
@@ -70,6 +69,6 @@ backend/
   docs/                     this documentation
 ```
 
-Only the `urbroute` production Supabase project is configured. Staging requires a separate Supabase
+Only the ByPass production Supabase project (`xyizsznonwajgxjrakff`) is configured. Staging requires a separate Supabase
 project and environment secrets (see [07-github-actions.md](07-github-actions.md#environments)).
-Migration history is in sync with production (see [08](08-migrations-and-rollback.md)).
+Migration history is in sync with the ByPass project (see [08](08-migrations-and-rollback.md)).

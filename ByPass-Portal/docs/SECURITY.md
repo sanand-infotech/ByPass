@@ -1,6 +1,6 @@
 # Web security: what's in place and how to run it
 
-This covers the Urbroute portal at www.urbroute.com: the public site, the staff console and the `/api/v1` API used by the mobile apps. Everything here is either in the portal's code or a free (Hobby) Vercel feature. No paid service or new vendor is involved.
+This covers the ByPass portal at <your-bypass-domain>: the public site, the staff console and the `/api/v1` API used by the mobile apps. Everything here is either in the portal's code or a free (Hobby) Vercel feature. No paid service or new vendor is involved.
 
 ## 1. Review findings (December 2026)
 
@@ -44,7 +44,7 @@ This applies to Book a demo (home page), Careers, and password reset (both the p
 
 **Change the limits:** edit `src/lib/security/form-policy.ts`.
 
-**Database:** migration `20261216000100_public_form_submissions` in `urbroute-backend`. Until it is applied, the cookie, memory and bot layers still work. Only the "same email from another browser" and "across instances" checks wait for the table.
+**Database:** migration `20261216000100_public_form_submissions` in `ByPass-Backend`. Until it is applied, the cookie, memory and bot layers still work. Only the "same email from another browser" and "across instances" checks wait for the table.
 
 ## 3. Security headers (every response)
 
@@ -103,5 +103,5 @@ Suggested custom rules (3 slots):
 
 - **Forgot password says when an email has no account.** That's helpful for staff, but it confirms which emails exist. Consider a neutral message.
 - **Supabase Auth:** check Authentication → Rate Limits in the Supabase dashboard. Sign-in brute force is limited by Supabase, not by the portal.
-- **Map keys:** the Stadia key is public by design. Restrict it to `urbroute.com` in the Stadia dashboard.
+- **Map keys:** the Stadia key is public by design. Restrict it to `<your-bypass-domain>` in the Stadia dashboard.
 - **HSTS preload:** submit to the HSTS preload list once every subdomain is HTTPS-only. This is hard to undo, so it's left out on purpose.

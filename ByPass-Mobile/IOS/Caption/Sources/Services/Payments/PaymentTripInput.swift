@@ -63,7 +63,7 @@ struct PaymentTripInput: Sendable, Hashable {
     var outbound = PaymentLegInput()
     /// The return leg of a round trip. Nil for one-way trips.
     var inbound: PaymentLegInput? = nil
-    var currency = "USD"
+    var currency = "INR"
 
     /// Sentinel for "no clock time available".
     static let unknownTimeOfDay = -1

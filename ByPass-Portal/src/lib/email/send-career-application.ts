@@ -28,7 +28,7 @@ export async function sendCareerApplication(app: CareerApplication) {
   const transport = getTransport()
 
   await transport.sendMail({
-    from: { name: "Urban Route Careers", address: fromEmail },
+    from: { name: "ByPass Careers", address: fromEmail },
     to: hrEmail,
     replyTo: `${app.name} <${app.email}>`,
     subject: `New Job Application - ${app.name}`,
@@ -40,9 +40,9 @@ export async function sendCareerApplication(app: CareerApplication) {
   // fail the submission, since the application itself already went through.
   try {
     await transport.sendMail({
-      from: { name: "Urban Route Careers", address: fromEmail },
+      from: { name: "ByPass Careers", address: fromEmail },
       to: app.email,
-      subject: "Application Received - Urban Route",
+      subject: "Application Received - ByPass",
       html: confirmationTemplate(app.name),
     })
   } catch (err) {
@@ -55,7 +55,7 @@ function applicationTemplate(app: CareerApplication) {
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
       <div style="background: linear-gradient(135deg, #fbb040 0%, #f39c12 100%); padding: 30px; text-align: center;">
         <h1 style="color: white; margin: 0; font-size: 28px; font-weight: bold;">New Job Application</h1>
-        <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Urban Route Careers Portal</p>
+        <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">ByPass Careers Portal</p>
       </div>
       <div style="padding: 30px;">
         <div style="background-color: #f8f9fa; padding: 25px; border-radius: 10px; margin-bottom: 25px; border-left: 4px solid #fbb040;">
@@ -79,12 +79,12 @@ function applicationTemplate(app: CareerApplication) {
           <p style="font-size: 14px; color: #666; margin: 10px 0 0 0;">The resume file is attached to this email.</p>
         </div>
         <div style="margin-top: 30px; padding-top: 20px; border-top: 2px solid #e9ecef; text-align: center;">
-          <p style="font-size: 14px; color: #666; margin: 5px 0;">Application submitted via Urban Route Careers Portal</p>
+          <p style="font-size: 14px; color: #666; margin: 5px 0;">Application submitted via ByPass Careers Portal</p>
           <p style="font-size: 12px; color: #999; margin: 5px 0;">Timestamp: ${new Date().toISOString()}</p>
         </div>
       </div>
       <div style="background-color: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
-        <p style="font-size: 12px; color: #666; margin: 0;">© ${new Date().getFullYear()} Urban Route. All rights reserved.</p>
+        <p style="font-size: 12px; color: #666; margin: 0;">© ${new Date().getFullYear()} ByPass. All rights reserved.</p>
       </div>
     </div>
   `
@@ -95,12 +95,12 @@ function confirmationTemplate(name: string) {
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
       <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); padding: 30px; text-align: center;">
         <h1 style="color: white; margin: 0; font-size: 28px; font-weight: bold;">Application Received!</h1>
-        <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Thank you for your interest in Urban Route</p>
+        <p style="color: white; margin: 10px 0 0 0; opacity: 0.9;">Thank you for your interest in ByPass</p>
       </div>
       <div style="padding: 30px;">
         <h2 style="color: #333; margin-top: 0;">Hi ${escapeHtml(name)},</h2>
         <p style="color: #555; line-height: 1.6; font-size: 16px;">
-          Thank you for submitting your application to Urban Route! We've successfully received your resume and cover letter.
+          Thank you for submitting your application to ByPass! We've successfully received your resume and cover letter.
         </p>
         <div style="background-color: #f8f9fa; padding: 20px; border-radius: 10px; margin: 25px 0; border-left: 4px solid #28a745;">
           <h3 style="color: #333; margin-top: 0; font-size: 18px;">What happens next?</h3>
@@ -115,12 +115,12 @@ function confirmationTemplate(name: string) {
         </p>
         <div style="margin-top: 30px; padding: 20px; background-color: #e3f2fd; border-radius: 10px; text-align: center;">
           <p style="color: #333; margin: 0; font-weight: bold;">Questions about your application?</p>
-          <p style="color: #666; margin: 5px 0 0 0;">Contact us at careers@urbroute.com</p>
+          <p style="color: #666; margin: 5px 0 0 0;">Reply to this email to reach the hiring team</p>
         </div>
       </div>
       <div style="background-color: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
-        <p style="font-size: 14px; color: #333; margin: 0 0 10px 0; font-weight: bold;">Best regards,<br>The Urban Route Team</p>
-        <p style="font-size: 12px; color: #666; margin: 0;">© ${new Date().getFullYear()} Urban Route. All rights reserved.</p>
+        <p style="font-size: 14px; color: #333; margin: 0 0 10px 0; font-weight: bold;">Best regards,<br>The ByPass Team</p>
+        <p style="font-size: 12px; color: #666; margin: 0;">© ${new Date().getFullYear()} ByPass. All rights reserved.</p>
       </div>
     </div>
   `

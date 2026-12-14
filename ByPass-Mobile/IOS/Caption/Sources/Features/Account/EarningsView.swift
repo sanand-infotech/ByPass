@@ -266,7 +266,7 @@ struct EarningsView: View {
             let settlement = settlements.settlement(for: trip, earnings: earnings)
             status = settlement.title
             color = settlement.color
-            amount = settlement.amount.map { moneyText($0, currency: result?.currency ?? "USD") } ?? "—"
+            amount = settlement.amount.map { moneyText($0, currency: result?.currency ?? "INR") } ?? "—"
         } else if let result, result.confirmed != nil {
             status = result.paymentStatus
             amount = result.formattedHeadline
@@ -316,7 +316,7 @@ struct EarningsView: View {
     }
 
     private func formatted(_ amount: Double) -> String {
-        amount.formatted(.currency(code: "USD"))
+        amount.formatted(.currency(code: "INR"))
     }
 
     private func load() async {

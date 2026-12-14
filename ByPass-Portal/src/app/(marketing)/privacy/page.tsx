@@ -4,14 +4,14 @@ import Link from "next/link"
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
-    "How Urbroute collects, uses and protects information in the dispatch portal, the driver app and the passenger app.",
+    "How ByPass collects, uses and protects information in the dispatch portal, the driver app and the passenger app.",
 }
 
 // Written from what the portal, the driver apps (Android/iOS) and the passenger app actually collect and which
 // services they use. Have counsel review it before store submission, and update it whenever a new data type or
 // service provider is added.
 const LAST_UPDATED = "December 14, 2026"
-const COMPANY = process.env.NEXT_PUBLIC_LEGAL_ENTITY?.trim() || "Urban Route"
+const COMPANY = process.env.NEXT_PUBLIC_LEGAL_ENTITY?.trim() || "Sanand"
 const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || null
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -40,22 +40,22 @@ export default function PrivacyPage() {
       <p className="text-muted-foreground mt-2 text-sm">Last updated: {LAST_UPDATED}</p>
 
       <p className="mt-6 leading-relaxed">
-        Urbroute is software for non-emergency medical transportation (NEMT) and other scheduled passenger
-        transport. Transport companies (&ldquo;your office&rdquo;) use the Urbroute dispatch portal to schedule
-        trips, and their drivers and passengers use the Urbroute apps. This policy explains what information{" "}
-        {COMPANY} (&ldquo;we&rdquo;) processes through the portal at urbroute.com, the Urbroute driver app (Urban
+        ByPass is software for non-emergency medical transportation (NEMT) and other scheduled passenger
+        transport. Transport companies (&ldquo;your office&rdquo;) use the ByPass dispatch portal to schedule
+        trips, and their drivers and passengers use the ByPass apps. This policy explains what information{" "}
+        {COMPANY} (&ldquo;we&rdquo;) processes through the ByPass web portal, the ByPass driver app (Urban
         Captain) and the passenger app, why, who it is shared with, and the choices you have.
       </p>
 
       <Section id="roles" title="1. Who is responsible">
         <p>
-          Your office decides which trips, passengers and drivers are entered into Urbroute and what they are used
+          Your office decides which trips, passengers and drivers are entered into ByPass and what they are used
           for. For that information we act as a service provider (processor) to your office: we store and process it
           to run the service for them and on their instructions. Questions about trips, your driver record or your
           passenger record are usually best answered by your office.
         </p>
         <p>
-          We are responsible for the information we use to run and secure Urbroute itself, such as sign-in records
+          We are responsible for the information we use to run and secure ByPass itself, such as sign-in records
           and technical logs.
         </p>
       </Section>
@@ -107,7 +107,7 @@ export default function PrivacyPage() {
             "To keep people informed: trip notifications, reminders and status updates by push notification, SMS or email, and live ride tracking links your office sends to passengers.",
             "To verify drivers: storing the documents your office reviews and reminding drivers before they expire.",
             "To support you: answering support tickets and handling account requests.",
-            "To keep Urbroute secure and working: authentication, preventing misuse, troubleshooting and audit logs.",
+            "To keep ByPass secure and working: authentication, preventing misuse, troubleshooting and audit logs.",
             "To meet legal obligations, such as keeping trip and payment records required by law or by a transport contract.",
           ]}
         />
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
               tracking link, the driver&apos;s position during that ride.
             </>,
             <>
-              <span className="font-medium">Service providers</span> that run parts of Urbroute for us and may use
+              <span className="font-medium">Service providers</span> that run parts of ByPass for us and may use
               the data only to do so: Vercel (hosting of the portal and its APIs), Supabase (database, sign-in and
               file storage), Google Firebase Cloud Messaging and Apple Push Notification service (push
               notifications), Twilio (SMS), our email delivery provider, and Ola Maps, Stadia Maps and OpenStreetMap
@@ -157,7 +157,7 @@ export default function PrivacyPage() {
 
       <Section id="retention" title="5. How long we keep information">
         <p>
-          We keep information for as long as your office uses Urbroute and needs it to run its service, and for as
+          We keep information for as long as your office uses ByPass and needs it to run its service, and for as
           long as the law or its transport contracts require (for example trip, billing and payment records). When a
           driver&apos;s account is deleted, the account and the personal details linked to it (name, contact
           details, documents, photos and signature) are deleted; records that must be kept by law are kept only as
@@ -168,7 +168,7 @@ export default function PrivacyPage() {
       <Section id="security" title="6. How we protect information">
         <List
           items={[
-            "All connections to Urbroute are encrypted (HTTPS/TLS).",
+            "All connections to ByPass are encrypted (HTTPS/TLS).",
             "Each organisation's data is separated from every other organisation's at the database level, and people only see what their role allows.",
             "Driver documents are stored privately and opened only through short-lived links.",
             "Full bank account numbers cannot be read back by the app; drivers see a masked version, and only an office's payment administrator can see the full details needed to pay them.",
@@ -199,7 +199,7 @@ export default function PrivacyPage() {
 
       <Section id="children" title="8. Children">
         <p>
-          The Urbroute apps are not directed to children, and drivers and office users must be adults. Information
+          The ByPass apps are not directed to children, and drivers and office users must be adults. Information
           about a passenger who is a minor is entered by their office or guardian to arrange their ride, and is used
           only for that purpose.
         </p>

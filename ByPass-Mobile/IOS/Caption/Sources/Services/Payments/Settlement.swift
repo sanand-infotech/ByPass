@@ -2,8 +2,8 @@ import Foundation
 import Supabase
 
 /// "$25.00" style money text for the settlement screens, matching the rest of the app.
-func moneyText(_ amount: Double, currency: String = "USD") -> String {
-    amount.formatted(.currency(code: currency.isEmpty ? "USD" : currency))
+func moneyText(_ amount: Double, currency: String = "INR") -> String {
+    amount.formatted(.currency(code: currency.isEmpty ? "INR" : currency))
 }
 
 // MARK: - Schedule
@@ -19,7 +19,7 @@ struct SettlementSchedule: Equatable, Sendable {
     var frequency = "weekly"
     /// ISO weekday automatic settlements run on, when the office set one.
     var runWeekday: Int?
-    var currency = "USD"
+    var currency = "INR"
     var timeZone: TimeZone = .current
     /// True when read from the org's settings row.
     var fromOrg = false
@@ -128,7 +128,7 @@ struct EarlySettlementRequest: Identifiable, Hashable, Sendable {
     var paidAt: Date?
 
     init(id: Int64, createdAt: Date, scope: EarlySettlementScope, tripIds: [Int64], requestedAmount: Double,
-         currency: String = "USD", status: EarlySettlementStatus, note: String? = nil, resolutionNote: String? = nil,
+         currency: String = "INR", status: EarlySettlementStatus, note: String? = nil, resolutionNote: String? = nil,
          paymentReference: String? = nil, paidAt: Date? = nil) {
         self.id = id
         self.createdAt = createdAt
@@ -151,7 +151,7 @@ struct EarlySettlementRequest: Identifiable, Hashable, Sendable {
             scope: EarlySettlementScope(rawValue: PaymentJSON.string(json["scope"])) ?? .selectedTrips,
             tripIds: ids,
             requestedAmount: PaymentJSON.double(json["requested_amount"]),
-            currency: PaymentJSON.string(json["currency"], "USD"),
+            currency: PaymentJSON.string(json["currency"], "INR"),
             status: EarlySettlementStatus(rawValue: PaymentJSON.string(json["status"])) ?? .requested,
             note: PaymentJSON.stringOrNil(json["note"]),
             resolutionNote: PaymentJSON.stringOrNil(json["resolution_note"]),
@@ -304,7 +304,7 @@ struct LiveSettlementBackend: SettlementBackend {
         schedule.autoGenerate = PaymentJSON.bool(row["auto_generate"])
         schedule.frequency = PaymentJSON.string(row["auto_generate"] as? Bool == true ? row["auto_generate_frequency"] : row["default_frequency"], "weekly")
         schedule.runWeekday = PaymentJSON.intOrNil(row["auto_generate_weekday"]).map(Int.init)
-        schedule.currency = PaymentJSON.string(row["currency"], "USD")
+        schedule.currency = PaymentJSON.string(row["currency"], "INR")
         if let zone = PaymentJSON.stringOrNil(row["timezone"]).flatMap(TimeZone.init(identifier:)) { schedule.timeZone = zone }
         schedule.fromOrg = true
         return schedule

@@ -33,7 +33,7 @@ enum AppConfig {
         return url
     }
 
-    /// Portal REST API (`urbanroutes-portal`, `/api/v1`). Nil when PORTAL_BASE_URL or PORTAL_API_KEY is not set;
+    /// Portal REST API (`ByPass-Portal`, `/api/v1`). Nil when PORTAL_BASE_URL or PORTAL_API_KEY is not set;
     /// the documents screens then report "not connected".
     static func portal() -> (baseURL: URL, apiKey: String)? {
         guard let rawBase = try? value(for: "PORTAL_BASE_URL"),
@@ -58,14 +58,21 @@ enum AppConfig {
 
     // MARK: Links and store-review switches
 
-    /// Privacy policy, shown on the sign-in screen and in Account. `PRIVACY_POLICY_URL`.
-    static var privacyPolicyURL: URL { url(for: "PRIVACY_POLICY_URL") ?? URL(string: "https://www.urbroute.com/privacy")! }
+    /// Privacy policy, shown on the sign-in screen and in Account. `PRIVACY_POLICY_URL`, else the portal's /privacy.
+    static var privacyPolicyURL: URL? { url(for: "PRIVACY_POLICY_URL") ?? portalPage("privacy") }
 
-    /// Terms of service. `TERMS_URL`.
-    static var termsURL: URL { url(for: "TERMS_URL") ?? URL(string: "https://www.urbroute.com/terms")! }
+    /// Terms of service. `TERMS_URL`, else the portal's /terms.
+    static var termsURL: URL? { url(for: "TERMS_URL") ?? portalPage("terms") }
 
-    /// Help website. `HELP_URL`.
-    static var helpURL: URL { url(for: "HELP_URL") ?? URL(string: "https://www.urbroute.com")! }
+    /// Help website. `HELP_URL`, else the portal's home page.
+    static var helpURL: URL? { url(for: "HELP_URL") ?? portalPage(nil) }
+
+    /// A page on the ByPass portal (PORTAL_BASE_URL), used when a link is not set. Nil when the portal is not set.
+    private static func portalPage(_ path: String?) -> URL? {
+        guard let raw = optionalValue(for: "PORTAL_BASE_URL"), let base = URL(string: raw), base.scheme != nil else { return nil }
+        guard let path else { return base }
+        return base.appendingPathComponent(path)
+    }
 
     /// Support email address, or nil when not set (`SUPPORT_EMAIL`). Then the app offers no "Email support".
     static var supportEmail: String? {

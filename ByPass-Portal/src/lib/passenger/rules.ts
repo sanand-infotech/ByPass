@@ -9,7 +9,7 @@ import { buildTripInsert, serializeLatLon, type CreateTripInput } from "../trips
  * time and change cut-off need that zone. Ordering checks compare the strings directly.
  */
 
-export const DEFAULT_TIME_ZONE = "America/New_York"
+export const DEFAULT_TIME_ZONE = "Asia/Kolkata"
 
 export type PassengerRuleConfig = {
   /** Minimum minutes between "now" and the requested pickup when booking or rescheduling. */

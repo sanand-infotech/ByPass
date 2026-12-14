@@ -6,7 +6,7 @@ export function GuideContactCard() {
       <div>
         <h2 className="text-xl font-bold tracking-tight">Can&apos;t find what you need?</h2>
         <p className="text-muted-foreground mt-1.5 max-w-xl text-sm leading-relaxed">
-          Drivers: raise a support ticket from the Urban Captain app, and your office will pick it up. Office teams:
+          Drivers: raise a support ticket from the ByPass app, and your office will pick it up. Office teams:
           get in touch with us and we&apos;ll walk you through it.
         </p>
       </div>

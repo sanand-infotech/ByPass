@@ -556,7 +556,7 @@ export async function generatePaymentRunAction({
         profile_scope: calc.profileScope,
         trip_date: trip.tripDateStr,
         trip_type: trip.tripType,
-        currency: settings?.currency || calc.currency || "USD",
+        currency: settings?.currency || calc.currency || "INR",
         distance_billed: calc.distanceBilled,
         distance_unit: calc.distanceUnit,
         billable_minutes: calc.billableMinutes,

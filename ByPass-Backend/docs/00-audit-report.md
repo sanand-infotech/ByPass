@@ -1,5 +1,9 @@
 # Audit report: UrbanRoutes Supabase backend
 
+> **Before ByPass.** This report was written for the platform this code base came from, before the
+> ByPass rename. Project names and refs below refer to that earlier deployment, not to ByPass
+> (`xyizsznonwajgxjrakff`). See the [README](../README.md) for the current setup.
+
 Audit date: 2026-12-08. Project ref: `nvqmvahzoqktvjxpmasd` (dashboard name "routeme-one").
 
 This report records **what was actually observed**, how it was observed, and what is still unknown.

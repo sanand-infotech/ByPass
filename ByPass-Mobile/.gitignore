@@ -9,7 +9,7 @@ api-keys.json
 *.keystore
 key.properties
 
-# Xcode / Swift (UrbanCaptain.xcodeproj is generated from project.yml with XcodeGen)
+# Xcode / Swift (ByPass.xcodeproj is generated from project.yml with XcodeGen)
 *.xcodeproj
 *.xcworkspace/xcuserdata/
 xcuserdata/
@@ -29,3 +29,6 @@ build/
 
 # macOS
 .DS_Store
+
+# Kotlin compiler caches
+.kotlin/

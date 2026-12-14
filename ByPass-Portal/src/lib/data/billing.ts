@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getDispatchRules, getFundingSourceRules, ratesForSource } from "@/lib/data/dispatch-settings"
 import { getDriverSignatures, getTripSignatures, type TripSignatures } from "@/lib/data/signatures"
 import { missingColumn } from "@/lib/supabase/optional-columns"
+import { readOrgMetrics } from "@/lib/data/org-metrics"
 import { activeProfiles, getSourceBillingProfiles } from "@/lib/data/source-billing"
 import { profileChargeForRow } from "@/lib/billing/source-profile"
 import { presentText } from "@/lib/trips/legs"
@@ -271,7 +272,7 @@ export async function getBillData(
 
   if (kind !== "driver") {
     const tripSourceIds = [...new Set(rows.map((r) => r.funding_source).filter((id): id is number => id != null))]
-    const [sources, billed, payer, checks, profiles] = await Promise.all([
+    const [sources, billed, payer, checks, profiles, metrics] = await Promise.all([
       kind === "source" ? getFundingSourceRules(supabase, orgId, [partyId]) : Promise.resolve(null),
       rows.length
         ? supabase.from("trips").select("id, billed_at").eq("org_id", orgId).in("id", rows.map((r) => r.id))
@@ -282,6 +283,7 @@ export async function getBillData(
         : Promise.resolve({ data: null }),
       verification(rows),
       getSourceBillingProfiles(supabase, orgId, tripSourceIds).then(activeProfiles),
+      readOrgMetrics(supabase, orgId),
     ])
     const source = sources?.get(partyId) ?? null
     const billingEnabled = !(billed.error && missingColumn(billed.error) === "billed_at")
@@ -293,7 +295,7 @@ export async function getBillData(
       drivers: checks.drivers,
       timeZone,
       signatureImages: checks.signatureImages,
-      currency: "USD",
+      currency: metrics.currency,
       defaultRates: ratesForSource(source, rules),
       copay: source?.copay ?? null,
       billingEnabled,
@@ -429,7 +431,7 @@ export async function getBillData(
     kind,
     party,
     pay,
-    currency: items?.find((i) => i.currency)?.currency ?? "USD",
+    currency: items?.find((i) => i.currency)?.currency ?? "INR",
     issuer: issuerDetails(rules),
     drivers: checks.drivers,
     timeZone,

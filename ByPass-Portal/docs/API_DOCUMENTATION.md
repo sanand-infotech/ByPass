@@ -1,6 +1,6 @@
-# Urbroute Dispatch Portal — API & Mobile Integration Reference
+# ByPass Dispatch Portal — API & Mobile Integration Reference
 
-Complete technical documentation for all HTTP endpoints exposed by the Urbroute Dispatch Portal (`Next.js App Router`) and its Supabase Edge Function integrations, designed for **iOS / Android / Flutter mobile apps** and external dispatch clients.
+Complete technical documentation for all HTTP endpoints exposed by the ByPass Dispatch Portal (`Next.js App Router`) and its Supabase Edge Function integrations, designed for **iOS / Android / Flutter mobile apps** and external dispatch clients.
 
 ---
 
@@ -95,7 +95,7 @@ curl -sS https://your-portal-domain.com/api/v1/health \
 {
   "ok": true,
   "data": {
-    "service": "urbanroutes-portal-api",
+    "service": "bypass-portal-api",
     "version": "v1",
     "timestamp": "2026-12-10T14:05:12.411Z",
     "olaMapsConfigured": true
@@ -515,7 +515,7 @@ class PortalApiClient {
     required this.apiKey,
   });
 
-  final String baseUrl; // e.g. https://dispatch.urbroute.com
+  final String baseUrl; // e.g. https://<your-bypass-domain>
   final String apiKey;  // matches PORTAL_REST_API_KEYS
 
   Map<String, String> _headers() {

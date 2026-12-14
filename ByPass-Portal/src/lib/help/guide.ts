@@ -1,5 +1,5 @@
-// Content for the public Urbroute Guide (/guide). Kept free of imports so the node:test runner can load it.
-// Every article describes Urbroute's own screens, labels and behaviour; when a screen or label is renamed in the
+// Content for the public ByPass Guide (/guide). Kept free of imports so the node:test runner can load it.
+// Every article describes ByPass's own screens, labels and behaviour; when a screen or label is renamed in the
 // portal or the driver app, update the matching article here.
 
 export type GuideAudience = "dispatcher" | "admin" | "driver"
@@ -121,7 +121,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     body: [
       {
         type: "p",
-        text: "A few organization-wide choices shape how distances, fares and pay show up everywhere in Urbroute. Make them before you book trips so every report starts out consistent.",
+        text: "A few organization-wide choices shape how distances, fares and pay show up everywhere in ByPass. Make them before you book trips so every report starts out consistent.",
       },
       {
         type: "steps",
@@ -258,7 +258,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         items: [
           "Open Drivers in the People group and choose Add Driver.",
           "Enter the driver's name, phone and email, and any license details you keep on file.",
-          "Save. The driver receives a welcome email with a temporary password and is asked to set their own the first time they sign in to the Urban Captain driver app.",
+          "Save. The driver receives a welcome email with a temporary password and is asked to set their own the first time they sign in to the ByPass driver app.",
           "Assign a payment profile so their trips are paid correctly.",
           "Once they upload documents and vehicle paperwork from the app, review them in Driver Verification.",
         ],
@@ -384,7 +384,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         items: [
           "Open Import Trips in the Admin group.",
           "Choose your CSV or Excel (.xlsx) file.",
-          "Match the columns in your file to Urbroute's fields (passenger, addresses, times, funding source and so on).",
+          "Match the columns in your file to ByPass's fields (passenger, addresses, times, funding source and so on).",
           "Check the preview. Rows with problems are flagged so you can fix them before importing.",
           "Import. Addresses can be geocoded during import so the trips appear on the map.",
         ],
@@ -619,15 +619,15 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
   {
     slug: "driver-first-sign-in",
     title: "Driver: your first sign-in",
-    summary: "Install Urban Captain, sign in with the temporary password and set your own.",
+    summary: "Install ByPass, sign in with the temporary password and set your own.",
     category: "driver-app",
     audience: ["driver"],
-    keywords: ["install", "download", "login", "temporary password", "first time", "urban captain", "app"],
+    keywords: ["install", "download", "login", "temporary password", "first time", "bypass", "app"],
     body: [
       {
         type: "steps",
         items: [
-          "Install the Urban Captain driver app on your phone.",
+          "Install the ByPass driver app on your phone.",
           "Open the welcome email from your transport company and sign in with that email and the temporary password.",
           "Choose a new password (6 to 18 characters) and confirm it.",
           "Allow location access so dispatch can see where you are while you're on duty.",

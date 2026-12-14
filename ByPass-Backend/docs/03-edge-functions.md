@@ -1,6 +1,6 @@
 # Edge Functions
 
-The six functions below are deployed in the accessible `urbroute` Supabase project and are tracked
+The six functions below are tracked for deployment (not yet deployed to the ByPass project) and live
 under `supabase/functions/`. Shared code lives in `_shared/`; each function has its own entrypoint,
 handler, and service where appropriate. `get_location_from_address` is a legacy local alias for
 geocoding, not a deployed function, and the deploy-all script skips it.

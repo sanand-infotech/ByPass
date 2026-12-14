@@ -58,7 +58,7 @@ type Props = {
 
 const PARTY_PARAM: Record<BillKind, string> = { source: "source", driver: "driver", passenger: "passenger" }
 
-function money(n: number, currency = "USD") {
+function money(n: number, currency = "INR") {
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(n)
   } catch {

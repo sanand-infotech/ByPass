@@ -29,9 +29,9 @@ extension Color {
 
 /// Brand palette. Colours adapt to light and dark mode; `onYellow` stays dark on the accent.
 enum Brand {
-    static let yellow = Color(hex: 0xFBB040)
-    static let onYellow = Color(hex: 0x000022)
-    static let ink = Color.adaptive(light: 0x000022, dark: 0xF2F2F7)
+    static let yellow = Color(hex: 0xFBBF24)
+    static let onYellow = Color(hex: 0x141E32)
+    static let ink = Color.adaptive(light: 0x141E32, dark: 0xF2F2F7)
     static let slate = Color.adaptive(light: 0x334155, dark: 0xCBD5E1)
     static let canvas = Color.adaptive(light: 0xF4F5F8, dark: 0x000000)
     static let surface = Color.adaptive(light: 0xFFFFFF, dark: 0x1C1C1E)
@@ -39,7 +39,7 @@ enum Brand {
     static let muted = Color.adaptive(light: 0x64748B, dark: 0x94A3B8)
     static let success = Color(hex: 0x16CB6A)
     static let danger = Color(hex: 0xF05252)
-    static let info = Color(hex: 0x0363D2)
+    static let info = Color(hex: 0x2347E8)
     static let warning = Color(hex: 0xFFB020)
 }
 

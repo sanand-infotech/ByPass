@@ -1,6 +1,6 @@
-name: UrbanCaptain
+name: ByPass
 options:
-  bundleIdPrefix: com.urbroute
+  bundleIdPrefix: com.sanand
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -15,7 +15,7 @@ packages:
     url: https://github.com/firebase/firebase-ios-sdk
     from: "11.0.0"
 targets:
-  UrbanCaptain:
+  ByPass:
     type: application
     platform: iOS
     sources:
@@ -30,7 +30,7 @@ targets:
     info:
       path: Sources/App/Info.plist
       properties:
-        CFBundleDisplayName: Urban Captain
+        CFBundleDisplayName: ByPass
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
         UILaunchScreen:
@@ -45,10 +45,10 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSLocationWhenInUseUsageDescription: "Urban Captain uses your location while the app is open to show your position on the map and to navigate to pickup points."
+        NSLocationWhenInUseUsageDescription: "ByPass uses your location while the app is open to show your position on the map and to navigate to pickup points."
         NSCameraUsageDescription: "Take photos of your profile, driving licence, ID and vehicle papers for your driver record."
-        NSLocationAlwaysAndWhenInUseUsageDescription: "Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
-        NSLocationAlwaysUsageDescription: "Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "ByPass uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
+        NSLocationAlwaysUsageDescription: "ByPass uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
         UIBackgroundModes:
           - location
           - remote-notification
@@ -67,10 +67,10 @@ targets:
         GOOGLE_IOS_CLIENT_ID: $(GOOGLE_IOS_CLIENT_ID)
     # Keychain access group so the Supabase session can be saved between launches (without it: error -34018).
     entitlements:
-      path: Sources/App/UrbanCaptain.entitlements
+      path: Sources/App/ByPass.entitlements
       properties:
         keychain-access-groups:
-          - $(AppIdentifierPrefix)com.urbroute.captain.swift
+          - $(AppIdentifierPrefix)com.sanand.bypass
         # Push Notifications capability (APNs). Xcode switches it to production when archiving for the App Store.
         aps-environment: development
         # Sign in with Apple (native, ID token -> Supabase). Shown only when APPLE_SIGN_IN_ENABLED = YES.
@@ -78,48 +78,48 @@ targets:
           - Default
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift
+        PRODUCT_BUNDLE_IDENTIFIER: com.sanand.bypass
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: RHLPT88684
-  UrbanCaptainTests:
+  ByPassTests:
     type: bundle.unit-test
     platform: iOS
     sources:
       - Tests/UnitTests
     dependencies:
-      - target: UrbanCaptain
+      - target: ByPass
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.sanand.bypass.tests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: RHLPT88684
-  UrbanCaptainUITests:
+  ByPassUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
       - Tests/UITests
     dependencies:
-      - target: UrbanCaptain
+      - target: ByPass
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift.uitests
+        PRODUCT_BUNDLE_IDENTIFIER: com.sanand.bypass.uitests
         SWIFT_VERSION: "6.0"
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: RHLPT88684
-        TEST_TARGET_NAME: UrbanCaptain
+        TEST_TARGET_NAME: ByPass
 schemes:
-  UrbanCaptain:
+  ByPass:
     build:
       targets:
-        UrbanCaptain: all
-        UrbanCaptainTests: [test]
-        UrbanCaptainUITests: [test]
+        ByPass: all
+        ByPassTests: [test]
+        ByPassUITests: [test]
     test:
       targets:
-        - UrbanCaptainTests
-        - UrbanCaptainUITests
+        - ByPassTests
+        - ByPassUITests

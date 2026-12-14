@@ -138,7 +138,7 @@ export async function getEarningsBlock(orgId: number): Promise<Block<EarningsBlo
   const { dateStr } = serverToday()
   return {
     data: {
-      currency: rows[0]?.currency ?? "USD",
+      currency: rows[0]?.currency ?? "INR",
       today: summarizeEarnings(rows.filter((r) => r.trip_date?.slice(0, 10) === dateStr), null),
       week: summarizeEarnings(rows, rangeStartDate("7d")),
       lifetime: summarizeEarnings(rows, null),

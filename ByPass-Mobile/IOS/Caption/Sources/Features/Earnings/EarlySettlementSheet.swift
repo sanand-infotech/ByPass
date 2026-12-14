@@ -165,7 +165,7 @@ struct EarlySettlementSheet: View {
             HStack {
                 Text("\(chosen.count) trip\(chosen.count == 1 ? "" : "s")").font(AppFont.regular(14)).foregroundStyle(Brand.muted)
                 Spacer()
-                Text(moneyText(total, currency: settlements?.schedule.currency ?? "USD"))
+                Text(moneyText(total, currency: settlements?.schedule.currency ?? "INR"))
                     .font(AppFont.bold(18)).foregroundStyle(Brand.ink)
                     .accessibilityIdentifier("early-total")
             }
@@ -198,7 +198,7 @@ struct EarlySettlementSheet: View {
     private func amountText(_ trip: Trip) -> String {
         let status = settlements?.settlement(for: trip, earnings: earnings)
         if case .settledPending(let line) = status { return moneyText(line.outstanding, currency: line.currency) }
-        return status?.amount.map { moneyText($0, currency: "USD") } ?? "—"
+        return status?.amount.map { moneyText($0, currency: "INR") } ?? "—"
     }
 
     private func send() async {

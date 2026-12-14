@@ -1,22 +1,32 @@
-# UrbanRoutes backend
+# ByPass backend
 
-Version-controlled Supabase backend for UrbanRoutes: database migrations, rollbacks, Edge
-Functions, database tests and the GitHub Actions that deploy them. Production is the Supabase
-project `urbroute` (`mnwsrhrzakuklllphvzv`).
+Version-controlled Supabase backend for **ByPass by Sanand**: database migrations, rollbacks, Edge
+Functions, database tests and the GitHub Actions that deploy them. The ByPass Supabase project is
+`xyizsznonwajgxjrakff`.
 
-Server-side APIs and business logic live in the **portal** (`urbanroutes-portal`, Vercel project
-`urbanroutes-portal`, `/api/v1/*`), not in this repository. Supabase provides auth, Postgres
-(with RLS as the data boundary), Storage, and the Edge Functions below. Clients:
-- the native driver apps (`urbanroutes-mobile/`);
-- the web portal (`urbanroutes-portal/`);
-- the Flutter apps (`routeme/`).
+Server-side APIs and business logic live in the **portal** (`ByPass-Portal`, `/api/v1/*` on Vercel),
+not in this repository. Supabase provides auth, Postgres (with RLS as the data boundary), Storage,
+and the Edge Functions below. Clients:
+- the ByPass mobile apps, Android and iOS (`ByPass-Mobile/`);
+- the client organisation portal (`ByPass-Portal/`);
+- the ByPass root console run by Sanand (`ByPass/`, planned).
+
+## Bootstrapping a new ByPass database
+
+`database/deploy/bypass_bootstrap/build.sh` assembles, in order, the base public schema
+(`database/remote/base-public-schema.sql`), the fixtures for objects that predate migrations
+(`tests/e2e/fixtures/*.sql`) and every file in `supabase/migrations`, into
+`database/deploy/bypass_bootstrap/out/` (git-ignored). No rows are included. Apply them to an
+empty project in that order, then record the migrations with `supabase migration repair`.
+The ByPass project was set up this way on 2026-12-14, followed by
+`20261218000100_bypass_india_defaults` (INR, km and Asia/Kolkata as column defaults).
 
 ## Status (2026-12-14)
 
 | Area | State |
 |---|---|
-| Database | All 17 migrations in `supabase/migrations` are applied to production and recorded (`supabase migration list`: local = remote) |
-| Edge Functions | Six active functions; `get_location_from_address` is a legacy local alias, excluded from production deploys |
+| Database | Base schema plus all migrations in `supabase/migrations` are applied to the ByPass project and recorded (`supabase migration list`: local = remote) |
+| Edge Functions | Not deployed to the ByPass project yet. Six functions are production candidates; `get_location_from_address` is a legacy local alias, excluded from deploys |
 | CI/CD | **Validate** and **Database tests** run on pushes and pull requests to `main`; every deploy and query workflow is manual-only |
 | Secrets | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD`; deploying `trips_notifications` also needs `FCM_SERVICE_ACCOUNT_JSON` |
 | Environments | Production only. Staging needs a separate Supabase project and its own secrets |
@@ -76,8 +86,8 @@ Deploys check remote history against the oldest migration (`scripts/ci/history-a
 | [07 GitHub Actions and secrets](docs/07-github-actions.md) | workflows, environments, secrets |
 | [08 Migrations and rollback](docs/08-migrations-and-rollback.md) | writing migrations, hand-applied releases, rollback |
 | [09 Troubleshooting](docs/09-troubleshooting.md) | errors and runbooks |
-| [10 Remote recovery](docs/10-urbroute-remote-recovery.md) | how production was recovered into this repo |
-| [00 Audit](docs/00-audit-report.md), [11 Gap analysis](docs/11-full-stack-gap-analysis.md) | historical reports |
+| [10 Remote recovery](docs/10-remote-recovery.md) | how the base schema was recovered into this repo (before ByPass) |
+| [00 Audit](docs/00-audit-report.md), [11 Gap analysis](docs/11-full-stack-gap-analysis.md) | historical reports (written before the ByPass rename) |
 
 ## Ground rules
 

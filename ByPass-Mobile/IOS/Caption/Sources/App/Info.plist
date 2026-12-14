@@ -9,7 +9,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Urban Captain</string>
+	<string>ByPass</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -33,11 +33,11 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of your profile, driving licence, ID and vehicle papers for your driver record.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
+	<string>ByPass uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
+	<string>ByPass uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Urban Captain uses your location while the app is open to show your position on the map and to navigate to pickup points.</string>
+	<string>ByPass uses your location while the app is open to show your position on the map and to navigate to pickup points.</string>
 	<key>PORTAL_API_KEY</key>
 	<string>$(PORTAL_API_KEY)</string>
 	<key>PORTAL_API_PREFIX</key>

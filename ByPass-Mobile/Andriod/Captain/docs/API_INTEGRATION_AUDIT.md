@@ -1,6 +1,6 @@
 # Android Captain ↔ Portal API integration audit
 
-Date: 2026-12-11 · App branch: `main` (6c414af, PR #5) · Portal: `origin/main` (76d99cd) of `urbanroutes-portal`, deployed on Vercel at `https://www.urbroute.com` (moved from `urbanroutes-portal.vercel.app`) · Supabase project `urbroute` (`mnwsrhrzakuklllphvzv`).
+Date: 2026-12-11 · App branch: `main` (6c414af, PR #5) · Portal: `origin/main` (76d99cd) of `ByPass-Portal`, deployed on Vercel at `https://www.urbroute.com` (moved from `ByPass-Portal.vercel.app`) · Supabase project `urbroute` (`mnwsrhrzakuklllphvzv`).
 
 ## 1. Architecture
 
@@ -17,7 +17,7 @@ Android app ──x-api-key + Supabase JWT──▶ Portal /api/v1/* (Next.js on
 
 | Property | Value / source | Status |
 |---|---|---|
-| `portal.baseUrl` | `https://www.urbroute.com`: the production domain of Vercel project `urbanroutes-portal` (team `urb7`). Use the `www` host: `urbroute.com` answers 308 and a redirect drops the Authorization header | Set in `local.properties` |
+| `portal.baseUrl` | `https://www.urbroute.com`: the production domain of Vercel project `ByPass-Portal` (team `urb7`). Use the `www` host: `urbroute.com` answers 308 and a redirect drops the Authorization header | Set in `local.properties` |
 | `portal.apiKey` | The single key in Vercel env `PORTAL_REST_API_KEYS` (Production + Preview) | Set in `local.properties` (git-ignored, not printed anywhere) |
 | `portal.apiPrefix` | `/api/v1` (default) | OK |
 | `supabase.url` / `supabase.anonKey` | Project `urbroute`, the same project the iOS app and the `backend/` repo use | Already set |
@@ -96,7 +96,7 @@ Checks after the fixes: `assembleDebug` ✓, `testDebugUnitTest` ✓, `lintDebug
    - **Signatures:** `POST /storage/signatures` has no role check and no `orgs/<orgId>/` path check.
    - **Org-wide lists:** `GET /passengers`, `/drivers`, `/drivers/:id`, `/vehicles` and `/funding-sources` have no role check, so a driver token can read org-wide data, including passenger details.
 5. **Dead notification path.** `Notifier.sendViaBackend` posts to `${backend.url}/api/v1/notifications`, which does not exist. It is harmless while `backend.url` is unset; remove it or point it at `/api/v1/notifications/trip`.
-6. **Push notifications** need `app/google-services.json` for Android package `com.urbroute.captain`. The Firebase project `routeme-one` currently only has the Flutter packages registered.
+6. **Push notifications** need `app/google-services.json` for Android package `com.sanand.bypass`. The Firebase project `routeme-one` currently only has the Flutter packages registered.
 7. **Smaller items:**
    - `getPayoutDisputes` downloads 200 run items just to read the disputes.
    - Disputes are capped at 100 with no paging.

@@ -68,6 +68,8 @@ describe("feedback", () => {
 })
 
 test("formatMoney", () => {
-  assert.equal(formatMoney(1234.5), "$1,234.50")
-  assert.equal(formatMoney(5, "NOPE"), "$5.00")
+  assert.equal(formatMoney(1234.5), "₹1,234.50")
+  assert.equal(formatMoney(123456.5), "₹1,23,456.50")
+  assert.equal(formatMoney(1234.5, "USD"), "$1,234.50")
+  assert.equal(formatMoney(5, "NOPE"), "NOPE 5.00")
 })

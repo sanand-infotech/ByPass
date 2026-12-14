@@ -1,5 +1,5 @@
 import XCTest
-@testable import UrbanCaptain
+@testable import ByPass
 
 final class SetupGateTests: XCTestCase {
     func testRunsOnlyOnFirstSignInWhenSomethingIsMissing() {

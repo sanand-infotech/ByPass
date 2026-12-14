@@ -12,7 +12,7 @@ import { CareersForm } from "@/components/marketing/careers-form"
 
 export const metadata: Metadata = {
   title: "Careers",
-  description: "Join the Urban Route team.",
+  description: "Join the ByPass team.",
 }
 
 const BENEFITS = [
@@ -54,8 +54,8 @@ export default function CareersPage() {
       <div className="mx-auto max-w-2xl text-center">
         <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Join Our Team</h1>
         <p className="text-muted-foreground mt-4 text-lg">
-          Shape the future of NEMT technology and help us build solutions that
-          make a real difference in people&apos;s lives.
+          Help us build one platform for moving people, vehicles and parcels,
+          for organisations and for everyone.
         </p>
       </div>
 
@@ -63,9 +63,9 @@ export default function CareersPage() {
         <div>
           <h2 className="text-primary text-2xl font-semibold">Why Work With Us?</h2>
           <p className="text-muted-foreground mt-6">
-            At Urban Route, we&apos;re revolutionizing non-emergency medical
-            transportation. Join our passionate team and help us build
-            technology that makes a real difference in people&apos;s lives.
+            At ByPass by Sanand, we&apos;re building transport that people can
+            trust: verified drivers, live tracking and fair prices, for daily
+            commutes and long trips alike.
           </p>
 
           <div className="mt-8 grid gap-6">

@@ -3,7 +3,7 @@ import Link from "next/link"
 
 export const metadata: Metadata = {
   title: "Delete your driver account",
-  description: "How Urbroute drivers request deletion of their account and personal data.",
+  description: "How ByPass drivers request deletion of their account and personal data.",
 }
 
 // Public page for the app stores' account-deletion requirement (Google Play asks for a web URL where users can
@@ -15,7 +15,7 @@ export default function AccountDeletionPage() {
     <div className="mx-auto max-w-2xl px-4 py-16 md:px-6">
       <h1 className="text-3xl font-bold tracking-tight">Delete your driver account</h1>
       <p className="text-muted-foreground mt-4">
-        Urbroute driver accounts are created and managed by the transport company (your office) you drive for.
+        ByPass driver accounts are created and managed by the transport company (your office) you drive for.
         A deletion request goes to your office, which deletes the account.
       </p>
 
@@ -23,7 +23,7 @@ export default function AccountDeletionPage() {
         <h2 className="text-xl font-semibold">How to request deletion</h2>
         <ol className="mt-4 list-decimal space-y-3 pl-5">
           <li>
-            <span className="font-medium">In the Urbroute driver app:</span> open{" "}
+            <span className="font-medium">In the ByPass driver app:</span> open{" "}
             <span className="font-medium">Account › Privacy › Delete account</span>, read what happens, and send the
             request. You can follow it under <span className="font-medium">Account › Support tickets</span>.
           </li>

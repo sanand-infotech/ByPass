@@ -46,7 +46,7 @@ struct TripEarningsDisplay: Equatable {
 
     var amountText: String {
         guard let amount else { return "—" }
-        return amount.formatted(.currency(code: currency.isEmpty ? "USD" : currency))
+        return amount.formatted(.currency(code: currency.isEmpty ? "INR" : currency))
     }
 }
 
@@ -62,7 +62,7 @@ extension TripEarningsViewModel {
         guard result.hasProfiles else {
             // Still loading the first time; afterwards the org simply has no pay rate for drivers.
             if lastSynced == nil && lastError == nil { return nil }
-            return TripEarningsDisplay(amount: nil, currency: "USD", caption: "No pay rate", isConfirmed: false)
+            return TripEarningsDisplay(amount: nil, currency: "INR", caption: "No pay rate", isConfirmed: false)
         }
         if result.isSkipped || !result.isBillable {
             return TripEarningsDisplay(amount: nil, currency: result.currency, caption: "Not payable", isConfirmed: false)

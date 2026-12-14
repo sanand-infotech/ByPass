@@ -32,7 +32,7 @@ export function ContactSection() {
           <div className="reveal text-center lg:pt-4 lg:text-left">
             <p className="text-sidebar-primary text-xs font-bold tracking-[0.18em] uppercase">Book a demo</p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance md:text-5xl md:leading-[1.08]">
-              See Urban Route on <span className="text-ink-gradient">your own trips</span>
+              See ByPass on <span className="text-ink-gradient">your own trips</span>
             </h2>
             <p className="text-ink-muted mx-auto mt-5 max-w-lg text-base leading-relaxed sm:text-lg lg:mx-0">
               Tell us a little about your operation and we&apos;ll show you how
@@ -54,7 +54,7 @@ export function ContactSection() {
             </ul>
 
             <p className="text-ink-muted mt-10 text-sm">
-              Already using Urban Route?{" "}
+              Already using ByPass?{" "}
               <Link href="/login" className="text-ink-foreground font-semibold underline underline-offset-4 hover:no-underline">
                 Log in to the console
               </Link>

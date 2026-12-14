@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import UrbanCaptain
+@testable import ByPass
 
 /// Ports of the desktop admin payment tests (desktopadmin/test/payment/), which pin the formula the
 /// driver app must reproduce to the cent.
@@ -348,7 +348,7 @@ struct TripEarningsTests {
         #expect(earnings.headlineAmount == 40)
         #expect(!earnings.isConfirmed)
         #expect(earnings.paymentStatus == "Not finalised yet")
-        #expect(earnings.currency == "USD")
+        #expect(earnings.currency == "INR")
         #expect(!earnings.looksWrong)
     }
 
