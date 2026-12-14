@@ -24,8 +24,8 @@ test("createTripSchema applies the same defaults as the REST API", () => {
 test("buildTripInsert: one-way trip has no return leg and no OTP without a driver", () => {
   const row = buildTripInsert(3, createTripSchema.parse(base), { now: 1765700000123 })
   assert.equal(row.org_id, 3)
-  assert.equal(row.trip_number, "UR-000123")
-  assert.equal(row.unique_trip_number, "3_UR-000123")
+  assert.equal(row.trip_number, "BP-000123")
+  assert.equal(row.unique_trip_number, "3_BP-000123")
   assert.equal(row.trip_status, "pending")
   assert.equal(row.appointment_date, "2026-12-14")
   assert.equal(row.appointment_time_only, "09:30")
@@ -48,9 +48,9 @@ test("helpers", () => {
   assert.equal(serializeLatLon(null), null)
   assert.equal(serializeLatLon("1,2"), "1,2")
   assert.match(randomOtp(), /^\d{4}$/)
-  assert.deepEqual(tripAssignedMessage({ tripNumber: "UR-1", date: "2026-12-14", time: "09:30:00", passengerName: "Jo" }), {
+  assert.deepEqual(tripAssignedMessage({ tripNumber: "BP-1", date: "2026-12-14", time: "09:30:00", passengerName: "Jo" }), {
     title: "New trip assigned",
-    message: "Trip UR-1 for Jo on 2026-12-14 at 09:30 has been assigned to you.",
+    message: "Trip BP-1 for Jo on 2026-12-14 at 09:30 has been assigned to you.",
   })
 })
 

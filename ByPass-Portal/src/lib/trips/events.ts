@@ -12,7 +12,7 @@ export type TripEventInput = {
   action: TripEventAction
   userId?: number | null
   actorName?: string | null
-  source?: "portal" | "api" | "import"
+  source?: "portal" | "api" | "import" | "platform"
   changes?: FieldChange[]
   note?: string | null
 }

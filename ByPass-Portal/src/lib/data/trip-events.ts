@@ -13,7 +13,7 @@ export type TripHistoryEntry = {
   kind: TripEventAction | "progress"
   title: string
   by: string | null
-  source: "portal" | "api" | "import" | "driver app" | null
+  source: "portal" | "api" | "import" | "platform" | "driver app" | null
   changes: { label: string; from: string; to: string }[]
   note: string | null
 }

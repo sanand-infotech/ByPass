@@ -65,7 +65,7 @@ export function buildTripInsert(
 ) {
   const now = opts.now ?? Date.now()
   const rand = opts.rand ?? Math.random
-  const generatedNumber = `UR-${now.toString().slice(-6)}`
+  const generatedNumber = `BP-${now.toString().slice(-6)}`
   const isRound = v.tripType === "round"
 
   return {

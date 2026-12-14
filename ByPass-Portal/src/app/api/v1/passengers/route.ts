@@ -1,19 +1,8 @@
-import { randomUUID } from "node:crypto"
 import type { NextRequest } from "next/server"
-import { z } from "zod"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
-
-const createPassengerSchema = z.object({
-  name: z.string().min(1),
-  mobile: z.string().nullable().optional(),
-  email: z.string().email().nullable().optional(),
-  clientCode: z.string().nullable().optional(),
-  address: z.record(z.string(), z.unknown()).nullable().optional(),
-  comment: z.string().nullable().optional(),
-  isActive: z.boolean().optional().default(true),
-})
+import { createPassengerRecord, createPassengerSchema } from "@/lib/passengers/create-record"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -103,47 +92,7 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const v = parsed.data
-  const passengerUuid = randomUUID()
-
-  const { error: userErr } = await ctx.supabase.from("users").insert({
-    uuid: passengerUuid,
-    org_id: ctx.orgId,
-    name: v.name,
-    mobile: v.mobile ?? null,
-    email: v.email ?? null,
-    address: v.address ?? null,
-    user_type: "passenger",
-    is_active: v.isActive,
-  } as never)
-
-  if (userErr) return apiError(userErr.message, 400)
-
-  const { data: passenger, error: passErr } = await ctx.supabase
-    .from("passengers")
-    .insert({
-      uuid: passengerUuid,
-      org_id: ctx.orgId,
-      client_code: v.clientCode ?? null,
-      comment: v.comment ?? null,
-      is_active: v.isActive,
-    } as never)
-    .select("*")
-    .single()
-
-  if (passErr) {
-    await ctx.supabase.from("users").delete().eq("uuid", passengerUuid)
-    return apiError(passErr.message, 400)
-  }
-
-  return apiOk(
-    {
-      ...passenger,
-      name: v.name,
-      email: v.email ?? null,
-      mobile: v.mobile ?? null,
-      address: v.address ?? null,
-    },
-    201
-  )
+  const created = await createPassengerRecord(ctx.supabase, ctx.orgId, parsed.data)
+  if (!created.ok) return apiError(created.error, 400)
+  return apiOk(created.passenger, 201)
 }
