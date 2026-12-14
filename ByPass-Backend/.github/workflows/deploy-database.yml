@@ -1,0 +1,391 @@
+# Applies version-controlled migrations from supabase/migrations to one environment.
+#
+# Actions → "Database Migrations" → Run workflow:
+#   target      apply every pending migration up to and including this one ("latest" = all)
+#   environment staging | production (GitHub Environments holding that project's secrets)
+#   mode        plan  → validate + show exactly what would run (no changes)
+#               apply → read-only plan, then an approval-gated job runs `supabase db push`
+#
+# Never runs ad-hoc SQL: only migration files that are committed here, in timestamp order,
+# each recorded in supabase_migrations.schema_migrations so it can never run twice.
+# Production can use repository secret SUPABASE_PROJECT_ID; other environments use
+# SUPABASE_PROJECT_REF. Both use SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD.
+name: Database Migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Apply pending migrations up to and including
+        type: choice
+        required: true
+        default: latest
+        options:
+          # Generated from supabase/migrations by `node scripts/sync-workflow-options.mjs`.
+          # BEGIN GENERATED: migrations
+          - latest
+          - 20261215000100_org_metrics_and_revenue_share
+          - 20261213000600_portal_email_exists
+          - 20261213000500_notifications_tracking_shifts
+          - 20261213000400_dispatch_rules_and_trip_history
+          - 20261213000300_vehicle_paperwork_and_assignments
+          - 20261213000200_notifications_inbox
+          - 20261213000100_passenger_trip_access
+          - 20261212000200_driver_location_history
+          - 20261212000100_pull_in_out_vehicle_odometer
+          - 20261211000400_driver_payout_methods
+          - 20261211000300_guard_driver_review_rejected
+          - 20261211000200_storage_driver_documents_scope
+          - 20261211000100_rls_tenant_isolation
+          - 20261209000300_payment_driver_settlement
+          - 20261209000200_driver_support
+          - 20261209000100_pull_in_out_address
+          - 20261130_driver_email_exists
+          # END GENERATED: migrations
+      environment:
+        description: Target environment
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
+      mode:
+        description: plan = dry run only; apply = plan, then apply after approval
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - apply
+
+permissions:
+  contents: read
+  deployments: read
+
+# Never two migration runs against the same environment at once.
+concurrency:
+  group: db-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+  TARGET: ${{ inputs.target }}
+
+jobs:
+  validate:
+    name: Validate migrations (fresh database)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - name: Require configured deployment reviewers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ENVIRONMENT: ${{ inputs.environment }}
+        run: python3 scripts/ci/require_environment_reviewers.py
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Select migrations up to target
+        id: select_migrations
+        run: scripts/ci/select-migrations.sh "$TARGET"
+
+      - name: Apply all selected migrations to an empty local Postgres
+        id: validate_local_database
+        run: |
+          if ! ls supabase/migrations/*_remote_baseline.sql >/dev/null 2>&1; then
+            echo "::warning::No baseline migration yet (run scripts/pull-remote.sh --baseline). Skipping the fresh-database check: the migrations depend on tables that only the baseline creates."
+            exit 0
+          fi
+          supabase db start
+          supabase migration up --include-all
+          supabase db lint --level error --fail-on none
+          supabase stop --no-backup
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Database Migrations
+          SUMMARY_JOB: Validate migrations (fresh database)
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Target migration|${{ inputs.target }}
+            Environment|${{ inputs.environment }}
+            Mode|${{ inputs.mode }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Select migrations|${{ steps.select_migrations.outcome || 'not run' }}
+            Validate on fresh database|${{ steps.validate_local_database.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  plan:
+    name: Plan (${{ inputs.environment }})
+    needs: validate
+    outputs:
+      baseline_version: ${{ steps.preconditions.outputs.version }}
+      fingerprint: ${{ steps.dry_run.outputs.fingerprint }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # This read-only job must finish before the protected apply job can request approval.
+    # Preview credentials therefore need repository scope; see docs/07-github-actions.md.
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ inputs.environment == 'production' && secrets.SUPABASE_ACCESS_TOKEN || (inputs.environment == 'staging' && secrets.SUPABASE_STAGING_ACCESS_TOKEN) }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || (inputs.environment == 'staging' && secrets.SUPABASE_STAGING_PROJECT_REF) }}
+      DB_PASSWORD: ${{ inputs.environment == 'production' && secrets.SUPABASE_DB_PASSWORD || (inputs.environment == 'staging' && secrets.SUPABASE_STAGING_DB_PASSWORD) }}
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Preconditions
+        id: preconditions
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN is not set"; exit 1; }
+          [ -n "$PROJECT_REF" ] || { echo "::error::Project ref is not set for environment '${{ inputs.environment }}'"; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid Supabase project ref for environment '${{ inputs.environment }}'"; exit 1; }
+          [ -n "$DB_PASSWORD" ] || { echo "::error::SUPABASE_DB_PASSWORD is not set"; exit 1; }
+          baseline_version="$(scripts/ci/history-anchor.sh)"
+          echo "version=$baseline_version" >> "$GITHUB_OUTPUT"
+
+      - name: Migration history (remote vs repo)
+        id: migration_history
+        env:
+          BASELINE_VERSION: ${{ steps.preconditions.outputs.version }}
+        run: |
+          set -euo pipefail
+          supabase migration list --remote="$PROJECT_REF" --password "$DB_PASSWORD" | tee history.txt
+          python3 scripts/ci/check-history.py history.txt "$BASELINE_VERSION"
+
+      - name: Select migrations up to target
+        id: select_migrations
+        run: scripts/ci/select-migrations.sh "$TARGET"
+
+      - name: Dry run
+        id: dry_run
+        run: |
+          set -euo pipefail
+          supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --dry-run 2>&1 | tee dry-run.txt
+          grep -oE '[0-9]{8,}_[A-Za-z0-9_]+\.sql' dry-run.txt | sort -u > pending.txt || true
+          {
+            echo "### Migration plan → ${{ inputs.environment }} (target: \`$TARGET\`)"
+            echo "- Supabase project: \`$PROJECT_REF\`"
+            if [ ! -s pending.txt ]; then echo; echo "Nothing to apply: the database is up to date."; fi
+            while read -r f; do
+              echo; echo "<details><summary><code>$f</code></summary>"; echo; echo '```sql'
+              cat "supabase/migrations/$f"; echo '```'; echo "</details>"
+            done < pending.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          pending = Path("pending.txt").read_text(encoding="utf-8").splitlines()
+          items = [
+              {
+                  "name": name,
+                  "sha256": hashlib.sha256(
+                      (Path("supabase/migrations") / name).read_bytes()
+                  ).hexdigest(),
+              }
+              for name in sorted(pending)
+          ]
+          plan = {
+              "environment": os.environ["PLAN_ENVIRONMENT"],
+              "project_ref": os.environ["PROJECT_REF"],
+              "target": os.environ["TARGET"],
+              "migrations": items,
+          }
+          fingerprint = hashlib.sha256(
+              json.dumps(plan, sort_keys=True).encode("utf-8")
+          ).hexdigest()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"fingerprint={fingerprint}\n")
+          PY
+        env:
+          PLAN_ENVIRONMENT: ${{ inputs.environment }}
+
+      - uses: actions/upload-artifact@v4
+        id: save_plan
+        with:
+          name: plan-${{ inputs.environment }}-${{ github.run_id }}
+          path: |
+            history.txt
+            dry-run.txt
+            pending.txt
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Database Migrations
+          SUMMARY_JOB: Plan (${{ inputs.environment }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Target migration|${{ inputs.target }}
+            Environment|${{ inputs.environment }}
+            Mode|${{ inputs.mode }}
+            Apply job|${{ inputs.mode == 'apply' && 'runs after plan approval' || 'skipped because mode is plan' }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Preconditions|${{ steps.preconditions.outcome || 'not run' }}
+            Compare migration history|${{ steps.migration_history.outcome || 'not run' }}
+            Select migrations|${{ steps.select_migrations.outcome || 'not run' }}
+            Dry-run and SQL plan|${{ steps.dry_run.outcome || 'not run' }}
+            Save plan artifact|${{ steps.save_plan.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  apply:
+    name: Apply (${{ inputs.environment }})
+    if: inputs.mode == 'apply' && (inputs.environment != 'production' || github.ref == 'refs/heads/main')
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure required reviewers on this Environment; its gate follows the read-only plan.
+    environment: ${{ inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || (inputs.environment == 'staging' && secrets.SUPABASE_PROJECT_REF) }}
+      DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_YES: "1"
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Verify baseline and remote migration history
+        id: migration_history
+        env:
+          BASELINE_VERSION: ${{ needs.plan.outputs.baseline_version }}
+        run: |
+          set -euo pipefail
+          [ -n "$BASELINE_VERSION" ] || { echo "::error::Baseline version missing from plan job"; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid Supabase project ref for environment '${{ inputs.environment }}'"; exit 1; }
+          supabase migration list --remote="$PROJECT_REF" --password "$DB_PASSWORD" | tee history-before.txt
+          python3 scripts/ci/check-history.py history-before.txt "$BASELINE_VERSION"
+
+      - name: Select migrations up to target
+        id: select_migrations
+        run: scripts/ci/select-migrations.sh "$TARGET"
+
+      - name: Verify the reviewed plan before applying
+        id: verify_plan
+        env:
+          EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+          PLAN_ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          set -euo pipefail
+          supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --dry-run 2>&1 | tee recheck.txt
+          grep -oE '[0-9]{8,}_[A-Za-z0-9_]+\.sql' recheck.txt | sort -u > pending-recheck.txt || true
+          actual="$(python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          pending = Path("pending-recheck.txt").read_text(encoding="utf-8").splitlines()
+          plan = {
+              "environment": os.environ["PLAN_ENVIRONMENT"],
+              "project_ref": os.environ["PROJECT_REF"],
+              "target": os.environ["TARGET"],
+              "migrations": [
+                  {
+                      "name": name,
+                      "sha256": hashlib.sha256(
+                          (Path("supabase/migrations") / name).read_bytes()
+                      ).hexdigest(),
+                  }
+                  for name in sorted(pending)
+              ],
+          }
+          print(hashlib.sha256(json.dumps(plan, sort_keys=True).encode("utf-8")).hexdigest())
+          PY
+          )"
+          if [ "$actual" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::The migration plan changed after review. No database changes were applied; start a new run and review the updated plan."
+            exit 1
+          fi
+          echo "The reviewed migration plan still matches the remote database and repository."
+
+      - name: Schema snapshot before applying
+        id: schema_snapshot
+        run: supabase db dump --remote="$PROJECT_REF" --password "$DB_PASSWORD" -f pre-apply-schema.sql
+
+      - uses: actions/upload-artifact@v4
+        id: save_snapshot
+        with:
+          name: pre-apply-schema-${{ inputs.environment }}-${{ github.run_id }}
+          path: pre-apply-schema.sql
+          retention-days: 90
+
+      - name: Apply
+        id: apply_migrations
+        run: |
+          set -euo pipefail
+          supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" 2>&1 | tee apply.txt
+
+      - name: Verify
+        id: verify_migrations
+        run: |
+          set -euo pipefail
+          supabase db push --remote="$PROJECT_REF" --password "$DB_PASSWORD" --dry-run 2>&1 | tee verify.txt
+          if grep -qE '[0-9]{8,}_[A-Za-z0-9_]+\.sql' verify.txt; then
+            echo "::error::Some selected migrations are still pending after the push."
+            exit 1
+          fi
+          supabase migration list --remote="$PROJECT_REF" --password "$DB_PASSWORD" | tee history-after.txt
+          {
+            echo "### Applied to ${{ inputs.environment }} (target: \`$TARGET\`)"
+            echo; echo '```'; cat history-after.txt; echo '```'
+            echo; echo "Commit \`${GITHUB_SHA::7}\` · by @${GITHUB_ACTOR} · schema snapshot saved as an artifact for 90 days"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        id: save_apply_logs
+        if: always()
+        with:
+          name: apply-log-${{ inputs.environment }}-${{ github.run_id }}
+          path: |
+            apply.txt
+            verify.txt
+            history-after.txt
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Database Migrations
+          SUMMARY_JOB: Apply (${{ inputs.environment }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Target migration|${{ inputs.target }}
+            Environment|${{ inputs.environment }}
+            Mode|${{ inputs.mode }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Verify baseline and migration history|${{ steps.migration_history.outcome || 'not run' }}
+            Select migrations|${{ steps.select_migrations.outcome || 'not run' }}
+            Verify reviewed plan|${{ steps.verify_plan.outcome || 'not run' }}
+            Create schema snapshot|${{ steps.schema_snapshot.outcome || 'not run' }}
+            Save snapshot artifact|${{ steps.save_snapshot.outcome || 'not run' }}
+            Apply migrations|${{ steps.apply_migrations.outcome || 'not run' }}
+            Verify database state|${{ steps.verify_migrations.outcome || 'not run' }}
+            Save apply logs|${{ steps.save_apply_logs.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py

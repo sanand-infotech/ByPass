@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Urbroute "U" mark: the logo's purple, blue and orange strokes on the console's plum tile. -->
+  <defs>
+    <linearGradient id="purple" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="41">
+      <stop offset="0" stop-color="#c2407f"/>
+      <stop offset="1" stop-color="#5b2a8f"/>
+    </linearGradient>
+    <linearGradient id="blue" gradientUnits="userSpaceOnUse" x1="13" y1="0" x2="51" y2="0">
+      <stop offset="0" stop-color="#3a86e0"/>
+      <stop offset="1" stop-color="#7fd9f7"/>
+    </linearGradient>
+    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="0" y1="9" x2="0" y2="41">
+      <stop offset="0" stop-color="#ffab1f"/>
+      <stop offset="1" stop-color="#ff4f1f"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="#1e1632"/>
+  <path d="M19 15v20" stroke="url(#purple)" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <path d="M19 35a13 13 0 0 0 26 0" stroke="url(#blue)" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <path d="M45 15v20" stroke="url(#orange)" stroke-width="11" stroke-linecap="round" fill="none"/>
+</svg>

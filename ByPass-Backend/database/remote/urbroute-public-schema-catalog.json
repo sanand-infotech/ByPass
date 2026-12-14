@@ -1,0 +1,6284 @@
+{
+  "captured_at_utc": "2026-12-09T19:57:31Z",
+  "columns": [
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "desktop",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "desktop",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 3,
+      "table": "desktop",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "client_code",
+      "nullable": "YES",
+      "position": 4,
+      "table": "desktop",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "comment",
+      "nullable": "YES",
+      "position": 5,
+      "table": "desktop",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "uuid",
+      "nullable": "YES",
+      "position": 6,
+      "table": "desktop",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "full_passenger",
+      "nullable": "YES",
+      "position": 7,
+      "table": "desktop",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "full_vehicle",
+      "nullable": "YES",
+      "position": 8,
+      "table": "desktop",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "full_driver",
+      "nullable": "YES",
+      "position": 9,
+      "table": "desktop",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "full_dispatch",
+      "nullable": "YES",
+      "position": 10,
+      "table": "desktop",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "drivers",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "drivers",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "on",
+      "nullable": "YES",
+      "position": 3,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "mte",
+      "nullable": "YES",
+      "position": 4,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "me",
+      "nullable": "YES",
+      "position": 5,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trips",
+      "nullable": "YES",
+      "position": 6,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "underperformed",
+      "nullable": "YES",
+      "position": 7,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "run",
+      "nullable": "YES",
+      "position": 8,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "last_event",
+      "nullable": "YES",
+      "position": 9,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "next_event",
+      "nullable": "YES",
+      "position": 10,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "uuid",
+      "nullable": "YES",
+      "position": 11,
+      "table": "drivers",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 12,
+      "table": "drivers",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "client_code",
+      "nullable": "YES",
+      "position": 13,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "comment",
+      "nullable": "YES",
+      "position": 14,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "blood_group",
+      "nullable": "YES",
+      "position": 15,
+      "table": "drivers",
+      "type": "USER-DEFINED",
+      "udt_name": "blood_group",
+      "udt_schema": "public"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "organ_donor",
+      "nullable": "YES",
+      "position": 16,
+      "table": "drivers",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "license_no",
+      "nullable": "YES",
+      "position": 17,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "license_class",
+      "nullable": "YES",
+      "position": 18,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "license_issue_date",
+      "nullable": "YES",
+      "position": 19,
+      "table": "drivers",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "license_expiry_date",
+      "nullable": "YES",
+      "position": 20,
+      "table": "drivers",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "address",
+      "nullable": "YES",
+      "position": 21,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "dob",
+      "nullable": "YES",
+      "position": 22,
+      "table": "drivers",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "emergency_contact_name",
+      "nullable": "YES",
+      "position": 23,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "emergency_contact_number",
+      "nullable": "YES",
+      "position": 24,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "current_location",
+      "nullable": "YES",
+      "position": 25,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_inactive",
+      "nullable": "YES",
+      "position": 26,
+      "table": "drivers",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "last_location",
+      "nullable": "YES",
+      "position": 27,
+      "table": "drivers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pull_out_time",
+      "nullable": "YES",
+      "position": 28,
+      "table": "drivers",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pull_in_time",
+      "nullable": "YES",
+      "position": 29,
+      "table": "drivers",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "on_break",
+      "nullable": "YES",
+      "position": 30,
+      "table": "drivers",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "speed",
+      "nullable": "YES",
+      "position": 31,
+      "table": "drivers",
+      "type": "real",
+      "udt_name": "float4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "funding_sources",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "funding_sources",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "name",
+      "nullable": "YES",
+      "position": 3,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 4,
+      "table": "funding_sources",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "true",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_active",
+      "nullable": "YES",
+      "position": 5,
+      "table": "funding_sources",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_name",
+      "nullable": "YES",
+      "position": 6,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "contact_person",
+      "nullable": "YES",
+      "position": 7,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "contact_number",
+      "nullable": "YES",
+      "position": 8,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "email",
+      "nullable": "YES",
+      "position": 9,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "comment",
+      "nullable": "YES",
+      "position": 10,
+      "table": "funding_sources",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "login_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "login_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "login_history",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 3,
+      "table": "login_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'0.0.0.0'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "ip_address",
+      "nullable": "YES",
+      "position": 4,
+      "table": "login_history",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'0,0'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "location",
+      "nullable": "YES",
+      "position": 5,
+      "table": "login_history",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "user_id",
+      "nullable": "YES",
+      "position": 6,
+      "table": "login_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "org",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "org",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_name",
+      "nullable": "YES",
+      "position": 3,
+      "table": "org",
+      "type": "character varying",
+      "udt_name": "varchar",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "admin",
+      "nullable": "YES",
+      "position": 4,
+      "table": "org",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "logo",
+      "nullable": "YES",
+      "position": 5,
+      "table": "org",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "passengers",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "passengers",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "dob",
+      "nullable": "YES",
+      "position": 3,
+      "table": "passengers",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "home_address",
+      "nullable": "YES",
+      "position": 4,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "drop_off_address",
+      "nullable": "YES",
+      "position": 5,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "client_code",
+      "nullable": "YES",
+      "position": 6,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "drop_off_phone",
+      "nullable": "YES",
+      "position": 7,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "uuid",
+      "nullable": "YES",
+      "position": 8,
+      "table": "passengers",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 9,
+      "table": "passengers",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "comment",
+      "nullable": "YES",
+      "position": 10,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "home_address_2",
+      "nullable": "YES",
+      "position": 11,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "county",
+      "nullable": "YES",
+      "position": 12,
+      "table": "passengers",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "true",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_active",
+      "nullable": "NO",
+      "position": 13,
+      "table": "passengers",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_adjustments",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "payment_period_id",
+      "nullable": "NO",
+      "position": 4,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "NO",
+      "position": 5,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_id",
+      "nullable": "YES",
+      "position": 6,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "amount",
+      "nullable": "NO",
+      "position": 7,
+      "table": "payment_adjustments",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reason",
+      "nullable": "NO",
+      "position": 8,
+      "table": "payment_adjustments",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_deleted",
+      "nullable": "NO",
+      "position": 9,
+      "table": "payment_adjustments",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_by",
+      "nullable": "YES",
+      "position": 10,
+      "table": "payment_adjustments",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_by_email",
+      "nullable": "YES",
+      "position": 11,
+      "table": "payment_adjustments",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_audit_log",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "payment_period_id",
+      "nullable": "YES",
+      "position": 4,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "run_item_id",
+      "nullable": "YES",
+      "position": 5,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "YES",
+      "position": 6,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "action",
+      "nullable": "NO",
+      "position": 7,
+      "table": "payment_audit_log",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "actor_user_id",
+      "nullable": "YES",
+      "position": 8,
+      "table": "payment_audit_log",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "actor_email",
+      "nullable": "YES",
+      "position": 9,
+      "table": "payment_audit_log",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "details",
+      "nullable": "NO",
+      "position": 10,
+      "table": "payment_audit_log",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_periods",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_periods",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_periods",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "label",
+      "nullable": "NO",
+      "position": 4,
+      "table": "payment_periods",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'weekly'::payment_period_frequency",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "frequency",
+      "nullable": "NO",
+      "position": 5,
+      "table": "payment_periods",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_period_frequency",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "period_start",
+      "nullable": "NO",
+      "position": 6,
+      "table": "payment_periods",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "period_end",
+      "nullable": "NO",
+      "position": 7,
+      "table": "payment_periods",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'draft'::payment_period_status",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "status",
+      "nullable": "NO",
+      "position": 8,
+      "table": "payment_periods",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_period_status",
+      "udt_schema": "public"
+    },
+    {
+      "default": "'USD'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "currency",
+      "nullable": "NO",
+      "position": 9,
+      "table": "payment_periods",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_count",
+      "nullable": "NO",
+      "position": 10,
+      "table": "payment_periods",
+      "type": "integer",
+      "udt_name": "int4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_count",
+      "nullable": "NO",
+      "position": 11,
+      "table": "payment_periods",
+      "type": "integer",
+      "udt_name": "int4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "total_gross",
+      "nullable": "NO",
+      "position": 12,
+      "table": "payment_periods",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "total_adjustments",
+      "nullable": "NO",
+      "position": 13,
+      "table": "payment_periods",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "total_deductions",
+      "nullable": "NO",
+      "position": 14,
+      "table": "payment_periods",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "total_net",
+      "nullable": "NO",
+      "position": 15,
+      "table": "payment_periods",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "total_paid",
+      "nullable": "NO",
+      "position": 16,
+      "table": "payment_periods",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "generated_at",
+      "nullable": "YES",
+      "position": 17,
+      "table": "payment_periods",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "generated_by",
+      "nullable": "YES",
+      "position": 18,
+      "table": "payment_periods",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "generation_count",
+      "nullable": "NO",
+      "position": 19,
+      "table": "payment_periods",
+      "type": "integer",
+      "udt_name": "int4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "approved_at",
+      "nullable": "YES",
+      "position": 20,
+      "table": "payment_periods",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "approved_by",
+      "nullable": "YES",
+      "position": 21,
+      "table": "payment_periods",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "closed_at",
+      "nullable": "YES",
+      "position": 22,
+      "table": "payment_periods",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "closed_by",
+      "nullable": "YES",
+      "position": 23,
+      "table": "payment_periods",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "notes",
+      "nullable": "YES",
+      "position": 24,
+      "table": "payment_periods",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_profiles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_profiles",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "updated_at",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_profiles",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 4,
+      "table": "payment_profiles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "name",
+      "nullable": "NO",
+      "position": 5,
+      "table": "payment_profiles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'default'::payment_profile_scope",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "scope",
+      "nullable": "NO",
+      "position": 6,
+      "table": "payment_profiles",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_profile_scope",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "YES",
+      "position": 7,
+      "table": "payment_profiles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "vehicle_id",
+      "nullable": "YES",
+      "position": 8,
+      "table": "payment_profiles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "100",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "priority",
+      "nullable": "NO",
+      "position": 9,
+      "table": "payment_profiles",
+      "type": "integer",
+      "udt_name": "int4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "true",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_active",
+      "nullable": "NO",
+      "position": 10,
+      "table": "payment_profiles",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "effective_from",
+      "nullable": "YES",
+      "position": 11,
+      "table": "payment_profiles",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "effective_to",
+      "nullable": "YES",
+      "position": 12,
+      "table": "payment_profiles",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'USD'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "currency",
+      "nullable": "NO",
+      "position": 13,
+      "table": "payment_profiles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'mile'::payment_distance_unit",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "distance_unit",
+      "nullable": "NO",
+      "position": 14,
+      "table": "payment_profiles",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_distance_unit",
+      "udt_schema": "public"
+    },
+    {
+      "default": "'miles_covered'::payment_distance_source",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "distance_source",
+      "nullable": "NO",
+      "position": 15,
+      "table": "payment_profiles",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_distance_source",
+      "udt_schema": "public"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "base_fare",
+      "nullable": "NO",
+      "position": 16,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "per_unit_rate",
+      "nullable": "NO",
+      "position": 17,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "per_minute_rate",
+      "nullable": "NO",
+      "position": 18,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "minimum_fare",
+      "nullable": "NO",
+      "position": 19,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "max_billable_distance",
+      "nullable": "YES",
+      "position": 20,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "max_billable_minutes",
+      "nullable": "YES",
+      "position": 21,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "delay_threshold_minutes",
+      "nullable": "NO",
+      "position": 22,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "delay_rate",
+      "nullable": "NO",
+      "position": 23,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "free_wait_minutes",
+      "nullable": "NO",
+      "position": 24,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "wait_time_rate",
+      "nullable": "NO",
+      "position": 25,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "deadhead_rate",
+      "nullable": "NO",
+      "position": 26,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "night_multiplier",
+      "nullable": "NO",
+      "position": 27,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'21:00:00'::time without time zone",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "night_start",
+      "nullable": "NO",
+      "position": 28,
+      "table": "payment_profiles",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'06:00:00'::time without time zone",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "night_end",
+      "nullable": "NO",
+      "position": 29,
+      "table": "payment_profiles",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "weekend_multiplier",
+      "nullable": "NO",
+      "position": 30,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "holiday_multiplier",
+      "nullable": "NO",
+      "position": 31,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "round_trip_multiplier",
+      "nullable": "NO",
+      "position": 32,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "accessible_surcharge",
+      "nullable": "NO",
+      "position": 33,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "stretcher_surcharge",
+      "nullable": "NO",
+      "position": 34,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "true",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "stretcher_replaces_accessible",
+      "nullable": "NO",
+      "position": 35,
+      "table": "payment_profiles",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "extra_passenger_surcharge",
+      "nullable": "NO",
+      "position": 36,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pay_cancelled_trips",
+      "nullable": "NO",
+      "position": 37,
+      "table": "payment_profiles",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "cancellation_fee",
+      "nullable": "NO",
+      "position": 38,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "daily_guarantee",
+      "nullable": "NO",
+      "position": 39,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'per_calendar_day'::payment_guarantee_basis",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "guarantee_basis",
+      "nullable": "NO",
+      "position": 40,
+      "table": "payment_profiles",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_guarantee_basis",
+      "udt_schema": "public"
+    },
+    {
+      "default": "480",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "guarantee_shift_gap_minutes",
+      "nullable": "NO",
+      "position": 41,
+      "table": "payment_profiles",
+      "type": "integer",
+      "udt_name": "int4",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'nearest'::payment_round_mode",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "round_mode",
+      "nullable": "NO",
+      "position": 42,
+      "table": "payment_profiles",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_round_mode",
+      "udt_schema": "public"
+    },
+    {
+      "default": "0.01",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "round_increment",
+      "nullable": "NO",
+      "position": 43,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "extra_params",
+      "nullable": "NO",
+      "position": 44,
+      "table": "payment_profiles",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "notes",
+      "nullable": "YES",
+      "position": 45,
+      "table": "payment_profiles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_by",
+      "nullable": "YES",
+      "position": 46,
+      "table": "payment_profiles",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "updated_by",
+      "nullable": "YES",
+      "position": 47,
+      "table": "payment_profiles",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "included_distance",
+      "nullable": "NO",
+      "position": 48,
+      "table": "payment_profiles",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "auto_generate",
+      "nullable": "NO",
+      "position": 49,
+      "table": "payment_profiles",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_run_items",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "updated_at",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_run_items",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 4,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "payment_period_id",
+      "nullable": "NO",
+      "position": 5,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_id",
+      "nullable": "YES",
+      "position": 6,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "NO",
+      "position": 7,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "vehicle_id",
+      "nullable": "YES",
+      "position": 8,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "profile_id",
+      "nullable": "YES",
+      "position": 9,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "profile_name",
+      "nullable": "YES",
+      "position": 10,
+      "table": "payment_run_items",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "profile_scope",
+      "nullable": "YES",
+      "position": 11,
+      "table": "payment_run_items",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_profile_scope",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_date",
+      "nullable": "YES",
+      "position": 12,
+      "table": "payment_run_items",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_type",
+      "nullable": "YES",
+      "position": 13,
+      "table": "payment_run_items",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'USD'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "currency",
+      "nullable": "NO",
+      "position": 14,
+      "table": "payment_run_items",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "distance_billed",
+      "nullable": "NO",
+      "position": 15,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "distance_unit",
+      "nullable": "YES",
+      "position": 16,
+      "table": "payment_run_items",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_distance_unit",
+      "udt_schema": "public"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "billable_minutes",
+      "nullable": "NO",
+      "position": 17,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "base_amount",
+      "nullable": "NO",
+      "position": 18,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "distance_amount",
+      "nullable": "NO",
+      "position": 19,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "time_amount",
+      "nullable": "NO",
+      "position": 20,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "wait_amount",
+      "nullable": "NO",
+      "position": 21,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "delay_amount",
+      "nullable": "NO",
+      "position": 22,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "surcharge_amount",
+      "nullable": "NO",
+      "position": 23,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "multiplier",
+      "nullable": "NO",
+      "position": 24,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "adjustment_amount",
+      "nullable": "NO",
+      "position": 25,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "gross_amount",
+      "nullable": "NO",
+      "position": 26,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "deduction_amount",
+      "nullable": "NO",
+      "position": 27,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "net_amount",
+      "nullable": "NO",
+      "position": 28,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_paid",
+      "nullable": "NO",
+      "position": 29,
+      "table": "payment_run_items",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "paid_amount",
+      "nullable": "NO",
+      "position": 30,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "paid_at",
+      "nullable": "YES",
+      "position": 31,
+      "table": "payment_run_items",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "paid_by",
+      "nullable": "YES",
+      "position": 32,
+      "table": "payment_run_items",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "payment_reference",
+      "nullable": "YES",
+      "position": 33,
+      "table": "payment_run_items",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "payment_note",
+      "nullable": "YES",
+      "position": 34,
+      "table": "payment_run_items",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "snapshot",
+      "nullable": "NO",
+      "position": 35,
+      "table": "payment_run_items",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "deadhead_amount",
+      "nullable": "NO",
+      "position": 36,
+      "table": "payment_run_items",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "payment_settings",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "payment_settings",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 3,
+      "table": "payment_settings",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'USD'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "currency",
+      "nullable": "NO",
+      "position": 4,
+      "table": "payment_settings",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'UTC'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "timezone",
+      "nullable": "NO",
+      "position": 5,
+      "table": "payment_settings",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "1",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "week_start",
+      "nullable": "NO",
+      "position": 6,
+      "table": "payment_settings",
+      "type": "smallint",
+      "udt_name": "int2",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'weekly'::payment_period_frequency",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "default_frequency",
+      "nullable": "NO",
+      "position": 7,
+      "table": "payment_settings",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_period_frequency",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "default_profile_id",
+      "nullable": "YES",
+      "position": 8,
+      "table": "payment_settings",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "auto_generate",
+      "nullable": "NO",
+      "position": 9,
+      "table": "payment_settings",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'weekly'::payment_period_frequency",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "auto_generate_frequency",
+      "nullable": "NO",
+      "position": 10,
+      "table": "payment_settings",
+      "type": "USER-DEFINED",
+      "udt_name": "payment_period_frequency",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "auto_generate_weekday",
+      "nullable": "YES",
+      "position": 11,
+      "table": "payment_settings",
+      "type": "smallint",
+      "udt_name": "int2",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "auto_generate_day_of_month",
+      "nullable": "YES",
+      "position": 12,
+      "table": "payment_settings",
+      "type": "smallint",
+      "udt_name": "int2",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_by",
+      "nullable": "YES",
+      "position": 13,
+      "table": "payment_settings",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "pull_in_out_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "pull_in_out_history",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "YES",
+      "position": 3,
+      "table": "pull_in_out_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 4,
+      "table": "pull_in_out_history",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "odometer_reading",
+      "nullable": "YES",
+      "position": 5,
+      "table": "pull_in_out_history",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pull_type",
+      "nullable": "YES",
+      "position": 6,
+      "table": "pull_in_out_history",
+      "type": "USER-DEFINED",
+      "udt_name": "PullType",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "unique_identifier",
+      "nullable": "NO",
+      "position": 7,
+      "table": "pull_in_out_history",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "time",
+      "nullable": "YES",
+      "position": 8,
+      "table": "pull_in_out_history",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "lat_lon",
+      "nullable": "YES",
+      "position": 9,
+      "table": "pull_in_out_history",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "trip_payout_disputes",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "updated_at",
+      "nullable": "NO",
+      "position": 3,
+      "table": "trip_payout_disputes",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "NO",
+      "position": 4,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_id",
+      "nullable": "NO",
+      "position": 5,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "NO",
+      "position": 6,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reason",
+      "nullable": "NO",
+      "position": 7,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "details",
+      "nullable": "YES",
+      "position": 8,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "0",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reported_amount",
+      "nullable": "NO",
+      "position": 9,
+      "table": "trip_payout_disputes",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'USD'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reported_currency",
+      "nullable": "NO",
+      "position": 10,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reported_profile_id",
+      "nullable": "YES",
+      "position": 11,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reported_profile_name",
+      "nullable": "YES",
+      "position": 12,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "snapshot",
+      "nullable": "NO",
+      "position": 13,
+      "table": "trip_payout_disputes",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "confirmed_amount",
+      "nullable": "YES",
+      "position": 14,
+      "table": "trip_payout_disputes",
+      "type": "numeric",
+      "udt_name": "numeric",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "confirmed_run_item_id",
+      "nullable": "YES",
+      "position": 15,
+      "table": "trip_payout_disputes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'open'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "status",
+      "nullable": "NO",
+      "position": 16,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "resolution_note",
+      "nullable": "YES",
+      "position": 17,
+      "table": "trip_payout_disputes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "resolved_by",
+      "nullable": "YES",
+      "position": 18,
+      "table": "trip_payout_disputes",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "resolved_at",
+      "nullable": "YES",
+      "position": 19,
+      "table": "trip_payout_disputes",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "trip_routes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "trip_routes",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_id",
+      "nullable": "YES",
+      "position": 3,
+      "table": "trip_routes",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "lat_lon",
+      "nullable": "YES",
+      "position": 4,
+      "table": "trip_routes",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "trips",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "trips",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "charges_per_mile",
+      "nullable": "YES",
+      "position": 3,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "fixed_charges",
+      "nullable": "YES",
+      "position": 4,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "passenger_id",
+      "nullable": "YES",
+      "position": 5,
+      "table": "trips",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "funding_source",
+      "nullable": "YES",
+      "position": 6,
+      "table": "trips",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "authorization",
+      "nullable": "YES",
+      "position": 7,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "caller",
+      "nullable": "YES",
+      "position": 8,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "extra_passengers",
+      "nullable": "YES",
+      "position": 9,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'round'::\"tripType\"",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_type",
+      "nullable": "YES",
+      "position": 10,
+      "table": "trips",
+      "type": "USER-DEFINED",
+      "udt_name": "tripType",
+      "udt_schema": "public"
+    },
+    {
+      "default": "'appt'::\"tripWay\"",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_way",
+      "nullable": "YES",
+      "position": 11,
+      "table": "trips",
+      "type": "USER-DEFINED",
+      "udt_name": "tripWay",
+      "udt_schema": "public"
+    },
+    {
+      "default": "'amb'::\"spaceType\"",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "space_type",
+      "nullable": "YES",
+      "position": 12,
+      "table": "trips",
+      "type": "USER-DEFINED",
+      "udt_name": "spaceType",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 13,
+      "table": "trips",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pickup_comment",
+      "nullable": "YES",
+      "position": 14,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "drop_off_comment",
+      "nullable": "YES",
+      "position": 15,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "destination_name",
+      "nullable": "YES",
+      "position": 16,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "destination_phone",
+      "nullable": "YES",
+      "position": 17,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "wheel_chair",
+      "nullable": "YES",
+      "position": 18,
+      "table": "trips",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "YES",
+      "position": 19,
+      "table": "trips",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'0'::smallint",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "order_index",
+      "nullable": "YES",
+      "position": 20,
+      "table": "trips",
+      "type": "smallint",
+      "udt_name": "int2",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'0.0'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pickup_latlong",
+      "nullable": "YES",
+      "position": 21,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'0'::text",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "drop_latlong",
+      "nullable": "YES",
+      "position": 22,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "drop_off_address",
+      "nullable": "YES",
+      "position": 23,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pick_up_address",
+      "nullable": "YES",
+      "position": 24,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "location_verified_by_user",
+      "nullable": "YES",
+      "position": 25,
+      "table": "trips",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_pickup_comment",
+      "nullable": "YES",
+      "position": 26,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_drop_off_comment",
+      "nullable": "YES",
+      "position": 27,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'pending'::\"tripStatus\"",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_status",
+      "nullable": "YES",
+      "position": 28,
+      "table": "trips",
+      "type": "USER-DEFINED",
+      "udt_name": "tripStatus",
+      "udt_schema": "public"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "appt_completed",
+      "nullable": "YES",
+      "position": 29,
+      "table": "trips",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "pick_up_otp",
+      "nullable": "YES",
+      "position": 30,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_pick_up_otp",
+      "nullable": "YES",
+      "position": 31,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "passenger_feedback",
+      "nullable": "YES",
+      "position": 32,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "last_event",
+      "nullable": "YES",
+      "position": 33,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "last_event_for_driver",
+      "nullable": "YES",
+      "position": 34,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "last_event_for_admin",
+      "nullable": "YES",
+      "position": 35,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_feedback",
+      "nullable": "YES",
+      "position": 36,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "cancelled_by_passenger",
+      "nullable": "YES",
+      "position": 37,
+      "table": "trips",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "user_cancellation_reason",
+      "nullable": "YES",
+      "position": 38,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{\"pickup\": {\"miles\": 0, \"miles_covered\": 0, \"customer_miles\": \"0\"}, \"return\": {\"miles\": 0, \"miles_covered\": 0, \"customer_miles\": \"0\"}}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "mileage",
+      "nullable": "YES",
+      "position": 39,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{\"pickup\": {\"drop\": null, \"pickup\": null}, \"return\": {\"drop\": null, \"pickup\": null}}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "actual_time",
+      "nullable": "YES",
+      "position": 40,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_number",
+      "nullable": "YES",
+      "position": 41,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{\"pickup\": null, \"return\": null}'::jsonb",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "signature_timestamp",
+      "nullable": "YES",
+      "position": 42,
+      "table": "trips",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "appt_sign",
+      "nullable": "YES",
+      "position": 43,
+      "table": "trips",
+      "type": "ARRAY",
+      "udt_name": "_int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_sign",
+      "nullable": "YES",
+      "position": 44,
+      "table": "trips",
+      "type": "ARRAY",
+      "udt_name": "_int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "route",
+      "nullable": "YES",
+      "position": 45,
+      "table": "trips",
+      "type": "ARRAY",
+      "udt_name": "_jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "unique_trip_number",
+      "nullable": "YES",
+      "position": 46,
+      "table": "trips",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_date",
+      "nullable": "YES",
+      "position": 47,
+      "table": "trips",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_date",
+      "nullable": "YES",
+      "position": 48,
+      "table": "trips",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "appointment_date",
+      "nullable": "YES",
+      "position": 49,
+      "table": "trips",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_trip_date",
+      "nullable": "YES",
+      "position": 50,
+      "table": "trips",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_appointment_date",
+      "nullable": "YES",
+      "position": 51,
+      "table": "trips",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_time_only",
+      "nullable": "YES",
+      "position": 52,
+      "table": "trips",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "appointment_time_only",
+      "nullable": "YES",
+      "position": 53,
+      "table": "trips",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_trip_time_only",
+      "nullable": "YES",
+      "position": 54,
+      "table": "trips",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "return_appointment_time_only",
+      "nullable": "YES",
+      "position": 55,
+      "table": "trips",
+      "type": "time without time zone",
+      "udt_name": "time",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "trips_cancelled_by_users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "trips_cancelled_by_users",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "cancelled_by",
+      "nullable": "YES",
+      "position": 3,
+      "table": "trips_cancelled_by_users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "accepted_by",
+      "nullable": "YES",
+      "position": 4,
+      "table": "trips_cancelled_by_users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "reason",
+      "nullable": "YES",
+      "position": 5,
+      "table": "trips_cancelled_by_users",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 6,
+      "table": "trips_cancelled_by_users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "trip_id",
+      "nullable": "YES",
+      "position": 7,
+      "table": "trips_cancelled_by_users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_resolved",
+      "nullable": "YES",
+      "position": 8,
+      "table": "trips_cancelled_by_users",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 1,
+      "table": "users",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "email",
+      "nullable": "YES",
+      "position": 2,
+      "table": "users",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 3,
+      "table": "users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 4,
+      "table": "users",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "uuid",
+      "nullable": "YES",
+      "position": 5,
+      "table": "users",
+      "type": "uuid",
+      "udt_name": "uuid",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "mobile",
+      "nullable": "YES",
+      "position": 6,
+      "table": "users",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "user_type",
+      "nullable": "YES",
+      "position": 7,
+      "table": "users",
+      "type": "USER-DEFINED",
+      "udt_name": "user_type",
+      "udt_schema": "public"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "name",
+      "nullable": "YES",
+      "position": 8,
+      "table": "users",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "address",
+      "nullable": "YES",
+      "position": 9,
+      "table": "users",
+      "type": "jsonb",
+      "udt_name": "jsonb",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "fcmToken",
+      "nullable": "YES",
+      "position": 10,
+      "table": "users",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "'{}'::bigint[]",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "signature",
+      "nullable": "YES",
+      "position": 11,
+      "table": "users",
+      "type": "ARRAY",
+      "udt_name": "_int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "true",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "is_active",
+      "nullable": "YES",
+      "position": 12,
+      "table": "users",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "YES",
+      "name": "id",
+      "nullable": "NO",
+      "position": 1,
+      "table": "vehicles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "now()",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "created_at",
+      "nullable": "NO",
+      "position": 2,
+      "table": "vehicles",
+      "type": "timestamp with time zone",
+      "udt_name": "timestamptz",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "name",
+      "nullable": "YES",
+      "position": 3,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "make",
+      "nullable": "YES",
+      "position": 4,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "model",
+      "nullable": "YES",
+      "position": 5,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "color",
+      "nullable": "YES",
+      "position": 6,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "year",
+      "nullable": "YES",
+      "position": 7,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "smartphone_login",
+      "nullable": "YES",
+      "position": 8,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "vin",
+      "nullable": "YES",
+      "position": 9,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "others",
+      "nullable": "YES",
+      "position": 10,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "license_plate",
+      "nullable": "YES",
+      "position": 11,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "expiration",
+      "nullable": "YES",
+      "position": 12,
+      "table": "vehicles",
+      "type": "date",
+      "udt_name": "date",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "comment",
+      "nullable": "YES",
+      "position": 13,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": "false",
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "in_active",
+      "nullable": "YES",
+      "position": 14,
+      "table": "vehicles",
+      "type": "boolean",
+      "udt_name": "bool",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "logistic_care",
+      "nullable": "YES",
+      "position": 15,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "org_id",
+      "nullable": "YES",
+      "position": 16,
+      "table": "vehicles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "vehicle_group",
+      "nullable": "YES",
+      "position": 17,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "capacity_type",
+      "nullable": "YES",
+      "position": 18,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "mas_vehicle_type",
+      "nullable": "YES",
+      "position": 19,
+      "table": "vehicles",
+      "type": "text",
+      "udt_name": "text",
+      "udt_schema": "pg_catalog"
+    },
+    {
+      "default": null,
+      "generated": "NEVER",
+      "identity": "NO",
+      "name": "driver_id",
+      "nullable": "YES",
+      "position": 20,
+      "table": "vehicles",
+      "type": "bigint",
+      "udt_name": "int8",
+      "udt_schema": "pg_catalog"
+    }
+  ],
+  "constraints": [
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "desktop_pkey",
+      "table": "desktop",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (uuid) REFERENCES users(uuid)",
+      "name": "desktop_uuid_fkey",
+      "table": "desktop",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (uuid)",
+      "name": "desktop_uuid_key",
+      "table": "desktop",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "public_desktop_org_id_fkey",
+      "table": "desktop",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "drivers_pkey",
+      "table": "drivers",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "public_drivers_org_id_fkey",
+      "table": "drivers",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (uuid) REFERENCES users(uuid)",
+      "name": "public_drivers_uuid_fkey",
+      "table": "drivers",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "funding_sources_org_id_fkey",
+      "table": "funding_sources",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "funding_sources_pkey",
+      "table": "funding_sources",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "login_history_org_id_fkey",
+      "table": "login_history",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "login_history_pkey",
+      "table": "login_history",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)",
+      "name": "login_history_user_id_fkey",
+      "table": "login_history",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "Org_pkey",
+      "table": "org",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (admin)",
+      "name": "org_admin_key",
+      "table": "org",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (admin) REFERENCES auth.users(id)",
+      "name": "public_org_admin_fkey",
+      "table": "org",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "passengers_pkey",
+      "table": "passengers",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "public_passengers_org_id_fkey",
+      "table": "passengers",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (uuid) REFERENCES users(uuid)",
+      "name": "public_passengers_uuid_fkey",
+      "table": "passengers",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (amount <> 0::numeric)",
+      "name": "payment_adjustments_amount_check",
+      "table": "payment_adjustments",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL",
+      "name": "payment_adjustments_created_by_fkey",
+      "table": "payment_adjustments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE CASCADE",
+      "name": "payment_adjustments_driver_fkey",
+      "table": "payment_adjustments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "payment_adjustments_org_id_fkey",
+      "table": "payment_adjustments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (payment_period_id) REFERENCES payment_periods(id) ON DELETE CASCADE",
+      "name": "payment_adjustments_period_fkey",
+      "table": "payment_adjustments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "payment_adjustments_pkey",
+      "table": "payment_adjustments",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE SET NULL",
+      "name": "payment_adjustments_trip_fkey",
+      "table": "payment_adjustments",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "name": "payment_periods_approved_by_fkey",
+      "table": "payment_periods",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "name": "payment_periods_closed_by_fkey",
+      "table": "payment_periods",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE SET NULL",
+      "name": "payment_periods_generated_by_fkey",
+      "table": "payment_periods",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "payment_periods_org_id_fkey",
+      "table": "payment_periods",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "payment_periods_pkey",
+      "table": "payment_periods",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (period_end >= period_start)",
+      "name": "payment_periods_range_check",
+      "table": "payment_periods",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (org_id, period_start, period_end)",
+      "name": "payment_periods_unique_range",
+      "table": "payment_periods",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (accessible_surcharge >= 0::numeric)",
+      "name": "payment_profiles_accessible_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (base_fare >= 0::numeric)",
+      "name": "payment_profiles_base_fare_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (cancellation_fee >= 0::numeric)",
+      "name": "payment_profiles_cancellation_fee_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (daily_guarantee >= 0::numeric)",
+      "name": "payment_profiles_daily_guarantee_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (deadhead_rate >= 0::numeric)",
+      "name": "payment_profiles_deadhead_rate_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (delay_rate >= 0::numeric)",
+      "name": "payment_profiles_delay_rate_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (delay_threshold_minutes >= 0::numeric)",
+      "name": "payment_profiles_delay_threshold_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE CASCADE",
+      "name": "payment_profiles_driver_id_fkey",
+      "table": "payment_profiles",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (effective_to IS NULL OR effective_from IS NULL OR effective_to >= effective_from)",
+      "name": "payment_profiles_effective_range_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (extra_passenger_surcharge >= 0::numeric)",
+      "name": "payment_profiles_extra_passenger_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (free_wait_minutes >= 0::numeric)",
+      "name": "payment_profiles_free_wait_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (guarantee_shift_gap_minutes >= 0)",
+      "name": "payment_profiles_guarantee_gap_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (holiday_multiplier >= 0::numeric)",
+      "name": "payment_profiles_holiday_multiplier_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (included_distance >= 0::numeric)",
+      "name": "payment_profiles_included_distance_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (max_billable_distance IS NULL OR max_billable_distance >= 0::numeric)",
+      "name": "payment_profiles_max_distance_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (max_billable_minutes IS NULL OR max_billable_minutes >= 0::numeric)",
+      "name": "payment_profiles_max_minutes_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (minimum_fare >= 0::numeric)",
+      "name": "payment_profiles_minimum_fare_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (night_multiplier >= 0::numeric)",
+      "name": "payment_profiles_night_multiplier_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "payment_profiles_org_id_fkey",
+      "table": "payment_profiles",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (per_minute_rate >= 0::numeric)",
+      "name": "payment_profiles_per_minute_rate_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (per_unit_rate >= 0::numeric)",
+      "name": "payment_profiles_per_unit_rate_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "payment_profiles_pkey",
+      "table": "payment_profiles",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (round_increment > 0::numeric)",
+      "name": "payment_profiles_round_increment_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (round_trip_multiplier >= 0::numeric)",
+      "name": "payment_profiles_round_trip_multiplier_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (scope = 'default'::payment_profile_scope AND driver_id IS NULL AND vehicle_id IS NULL OR scope = 'driver'::payment_profile_scope AND driver_id IS NOT NULL AND vehicle_id IS NULL OR scope = 'vehicle'::payment_profile_scope AND vehicle_id IS NOT NULL AND driver_id IS NULL)",
+      "name": "payment_profiles_scope_target_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (stretcher_surcharge >= 0::numeric)",
+      "name": "payment_profiles_stretcher_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE CASCADE",
+      "name": "payment_profiles_vehicle_id_fkey",
+      "table": "payment_profiles",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (wait_time_rate >= 0::numeric)",
+      "name": "payment_profiles_wait_rate_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (weekend_multiplier >= 1::numeric)",
+      "name": "payment_profiles_weekend_multiplier_check",
+      "table": "payment_profiles",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE CASCADE",
+      "name": "payment_run_items_driver_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (base_amount >= 0::numeric AND distance_amount >= 0::numeric AND time_amount >= 0::numeric AND wait_amount >= 0::numeric AND delay_amount >= 0::numeric AND surcharge_amount >= 0::numeric AND gross_amount >= 0::numeric AND net_amount >= 0::numeric AND paid_amount >= 0::numeric)",
+      "name": "payment_run_items_non_negative",
+      "table": "payment_run_items",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "payment_run_items_org_id_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (paid_by) REFERENCES users(id) ON DELETE SET NULL",
+      "name": "payment_run_items_paid_by_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (payment_period_id) REFERENCES payment_periods(id) ON DELETE CASCADE",
+      "name": "payment_run_items_period_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (payment_period_id, trip_id)",
+      "name": "payment_run_items_period_trip_key",
+      "table": "payment_run_items",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "payment_run_items_pkey",
+      "table": "payment_run_items",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (profile_id) REFERENCES payment_profiles(id) ON DELETE SET NULL",
+      "name": "payment_run_items_profile_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE SET NULL",
+      "name": "payment_run_items_trip_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (trip_type IS NULL OR (trip_type = ANY (ARRAY['one'::text, 'round'::text])))",
+      "name": "payment_run_items_trip_type_check",
+      "table": "payment_run_items",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (vehicle_id) REFERENCES vehicles(id) ON DELETE SET NULL",
+      "name": "payment_run_items_vehicle_fkey",
+      "table": "payment_run_items",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (auto_generate_day_of_month IS NULL OR auto_generate_day_of_month >= 1 AND auto_generate_day_of_month <= 28)",
+      "name": "payment_settings_auto_dom_check",
+      "table": "payment_settings",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (auto_generate_weekday IS NULL OR auto_generate_weekday >= 1 AND auto_generate_weekday <= 7)",
+      "name": "payment_settings_auto_weekday_check",
+      "table": "payment_settings",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (default_profile_id) REFERENCES payment_profiles(id) ON DELETE SET NULL",
+      "name": "payment_settings_default_profile_fkey",
+      "table": "payment_settings",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "payment_settings_org_id_fkey",
+      "table": "payment_settings",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (org_id)",
+      "name": "payment_settings_org_id_key",
+      "table": "payment_settings",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "payment_settings_pkey",
+      "table": "payment_settings",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (week_start >= 1 AND week_start <= 7)",
+      "name": "payment_settings_week_start_check",
+      "table": "payment_settings",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id)",
+      "name": "pull_in_out_history_driver_id_fkey",
+      "table": "pull_in_out_history",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "pull_in_out_history_org_id_fkey",
+      "table": "pull_in_out_history",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id, unique_identifier)",
+      "name": "pull_in_out_history_pkey",
+      "table": "pull_in_out_history",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (unique_identifier)",
+      "name": "pull_in_out_history_unique_identifier_key",
+      "table": "pull_in_out_history",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (details IS NULL OR length(details) <= 1000)",
+      "name": "trip_payout_disputes_details_check",
+      "table": "trip_payout_disputes",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id) ON DELETE CASCADE",
+      "name": "trip_payout_disputes_driver_fkey",
+      "table": "trip_payout_disputes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id) ON DELETE CASCADE",
+      "name": "trip_payout_disputes_org_fkey",
+      "table": "trip_payout_disputes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "trip_payout_disputes_pkey",
+      "table": "trip_payout_disputes",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (reported_profile_id) REFERENCES payment_profiles(id) ON DELETE SET NULL",
+      "name": "trip_payout_disputes_profile_fkey",
+      "table": "trip_payout_disputes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (confirmed_run_item_id) REFERENCES payment_run_items(id) ON DELETE SET NULL",
+      "name": "trip_payout_disputes_run_item_fkey",
+      "table": "trip_payout_disputes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "CHECK (status = ANY (ARRAY['open'::text, 'under_review'::text, 'resolved'::text, 'rejected'::text]))",
+      "name": "trip_payout_disputes_status_check",
+      "table": "trip_payout_disputes",
+      "type": "c",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE",
+      "name": "trip_payout_disputes_trip_fkey",
+      "table": "trip_payout_disputes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "trip_routes_pkey",
+      "table": "trip_routes",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (trip_id) REFERENCES trips(id)",
+      "name": "trip_routes_trip_id_fkey",
+      "table": "trip_routes",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id)",
+      "name": "trips_driver_id_fkey",
+      "table": "trips",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (funding_source) REFERENCES funding_sources(id)",
+      "name": "trips_funding_source_fkey",
+      "table": "trips",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "trips_org_id_fkey",
+      "table": "trips",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (passenger_id) REFERENCES passengers(id)",
+      "name": "trips_passenger_id_fkey",
+      "table": "trips",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "trips_pkey",
+      "table": "trips",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (unique_trip_number)",
+      "name": "trips_unique_trip_number_key",
+      "table": "trips",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (accepted_by) REFERENCES drivers(id)",
+      "name": "trips_cancelled_by_users_accepted_by_fkey",
+      "table": "trips_cancelled_by_users",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES drivers(id)",
+      "name": "trips_cancelled_by_users_cancelled_by_fkey",
+      "table": "trips_cancelled_by_users",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "trips_cancelled_by_users_org_id_fkey",
+      "table": "trips_cancelled_by_users",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "trips_cancelled_by_users_pkey",
+      "table": "trips_cancelled_by_users",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (trip_id) REFERENCES trips(id)",
+      "name": "trips_cancelled_by_users_trip_id_fkey",
+      "table": "trips_cancelled_by_users",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "public_users_org_id_fkey",
+      "table": "users",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "users_pkey",
+      "table": "users",
+      "type": "p",
+      "validated": true
+    },
+    {
+      "definition": "UNIQUE (uuid)",
+      "name": "users_uuid_key",
+      "table": "users",
+      "type": "u",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (org_id) REFERENCES org(id)",
+      "name": "public_vehicles_org_id_fkey",
+      "table": "vehicles",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "FOREIGN KEY (driver_id) REFERENCES drivers(id)",
+      "name": "vehicles_driver_id_fkey",
+      "table": "vehicles",
+      "type": "f",
+      "validated": true
+    },
+    {
+      "definition": "PRIMARY KEY (id)",
+      "name": "vehicles_pkey",
+      "table": "vehicles",
+      "type": "p",
+      "validated": true
+    }
+  ],
+  "functions": [
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.current_desktop_org_id()\n RETURNS bigint\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select u.org_id\r\n  from public.users u\r\n  where u.uuid = auth.uid()\r\n    and u.user_type = 'desktop'\r\n    and u.is_active is not false\r\n  limit 1;\r\n$function$\n",
+      "name": "current_desktop_org_id",
+      "result": "bigint",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.current_user_driver_ids()\n RETURNS bigint[]\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select coalesce(array_agg(d.id), '{}'::bigint[])\r\n  from public.drivers d\r\n  where d.uuid = auth.uid()\r\n    and d.is_inactive is not true;\r\n$function$\n",
+      "name": "current_user_driver_ids",
+      "result": "bigint[]",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.current_user_org_id()\n RETURNS bigint\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select u.org_id\r\n  from public.users u\r\n  where u.uuid = auth.uid()\r\n    and u.is_active is not false\r\n  limit 1;\r\n$function$\n",
+      "name": "current_user_org_id",
+      "result": "bigint",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.current_user_vehicle_ids()\n RETURNS bigint[]\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select coalesce(array_agg(v.id), '{}'::bigint[])\r\n  from public.vehicles v\r\n  where v.driver_id = any(public.current_user_driver_ids())\r\n    and v.in_active is not true;\r\n$function$\n",
+      "name": "current_user_vehicle_ids",
+      "result": "bigint[]",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_payment_period_status()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n  -- draft/generated/approved are reachable during normal report work.\r\n  -- paid/closed mean the money has been signed off.\r\n  if new.status in ('paid', 'closed') then\r\n    if tg_op = 'INSERT' then\r\n      if not public.is_payment_org_admin(new.org_id) then\r\n        raise exception 'Only the organisation admin may create a % payment period', new.status\r\n          using errcode = '42501';\r\n      end if;\r\n    elsif new.status is distinct from old.status then\r\n      if not public.is_payment_org_admin(new.org_id) then\r\n        raise exception 'Only the organisation admin may move a payment period to %', new.status\r\n          using errcode = '42501';\r\n      end if;\r\n    end if;\r\n  end if;\r\n\r\n  if new.approved_by is distinct from old.approved_by\r\n     or new.closed_by is distinct from old.closed_by\r\n     or new.approved_at is distinct from old.approved_at\r\n     or new.closed_at is distinct from old.closed_at then\r\n    if not public.is_payment_org_admin(new.org_id) then\r\n      raise exception 'Only the organisation admin may approve or close a payment period'\r\n        using errcode = '42501';\r\n    end if;\r\n  end if;\r\n\r\n  return new;\r\nend;\r\n$function$\n",
+      "name": "guard_payment_period_status",
+      "result": "trigger",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_payment_settlement_columns()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n  if tg_op = 'INSERT' then\r\n    -- A brand new line must not arrive pre-settled.\r\n    if new.is_paid or new.paid_at is not null or new.paid_by is not null\r\n       or new.paid_amount <> 0 then\r\n      if not public.is_payment_org_admin(new.org_id) then\r\n        raise exception 'Only the organisation admin may create a settled payment line'\r\n          using errcode = '42501';\r\n      end if;\r\n    end if;\r\n    return new;\r\n  end if;\r\n\r\n  if new.is_paid is distinct from old.is_paid\r\n     or new.paid_at is distinct from old.paid_at\r\n     or new.paid_by is distinct from old.paid_by\r\n     or new.paid_amount is distinct from old.paid_amount\r\n     or new.payment_reference is distinct from old.payment_reference then\r\n    if not public.is_payment_org_admin(new.org_id) then\r\n      raise exception 'Only the organisation admin may mark a payment as paid'\r\n        using errcode = '42501';\r\n    end if;\r\n  end if;\r\n\r\n  return new;\r\nend;\r\n$function$\n",
+      "name": "guard_payment_settlement_columns",
+      "result": "trigger",
+      "security_definer": true
+    },
+    {
+      "arguments": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.guard_trip_payout_dispute_owner()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\nbegin\r\n  if new.driver_id <> any(public.current_user_driver_ids()) then\r\n    raise exception 'You can only report a payout for your own trip'\r\n      using errcode = '42501';\r\n  end if;\r\n\r\n  if not exists (\r\n    select 1 from public.trips t\r\n    where t.id = new.trip_id\r\n      and t.driver_id = new.driver_id\r\n      and t.org_id = new.org_id\r\n  ) then\r\n    raise exception 'That trip is not assigned to you'\r\n      using errcode = '42501';\r\n  end if;\r\n\r\n  -- resolved_by / resolved_at are office-side; a driver insert must not\r\n  -- arrive pre-answered.\r\n  new.resolved_by := null;\r\n  new.resolved_at := null;\r\n\r\n  return new;\r\nend;\r\n$function$\n",
+      "name": "guard_trip_payout_dispute_owner",
+      "result": "trigger",
+      "security_definer": true
+    },
+    {
+      "arguments": "p_org_id bigint",
+      "definition": "CREATE OR REPLACE FUNCTION public.is_payment_org_admin(p_org_id bigint)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.users u\r\n    join public.org o on o.id = u.org_id\r\n    where u.uuid = auth.uid()\r\n      and u.user_type = 'desktop'\r\n      and u.is_active is not false\r\n      and u.org_id = p_org_id\r\n      and o.admin = u.uuid\r\n  );\r\n$function$\n",
+      "name": "is_payment_org_admin",
+      "result": "boolean",
+      "security_definer": true
+    },
+    {
+      "arguments": "p_trip_id integer, p_lat double precision, p_lon double precision",
+      "definition": "CREATE OR REPLACE FUNCTION public.update_trip_route(p_trip_id integer, p_lat double precision, p_lon double precision)\n RETURNS void\n LANGUAGE plpgsql\nAS $function$\r\nBEGIN\r\n  -- If trip_id is greater than 0, update the route for the trip\r\n  IF p_trip_id > 0 THEN\r\n    UPDATE trips\r\n    SET route = COALESCE(route, '[]'::jsonb) || jsonb_build_array(jsonb_build_object('lat', p_lat, 'lon', p_lon))\r\n    WHERE id = p_trip_id;\r\n  END IF;\r\nEND;\r\n$function$\n",
+      "name": "update_trip_route",
+      "result": "void",
+      "security_definer": false
+    }
+  ],
+  "grants": [],
+  "indexes": [
+    {
+      "definition": "CREATE UNIQUE INDEX desktop_pkey ON public.desktop USING btree (id)",
+      "name": "desktop_pkey",
+      "table": "desktop"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX desktop_uuid_key ON public.desktop USING btree (uuid)",
+      "name": "desktop_uuid_key",
+      "table": "desktop"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX drivers_pkey ON public.drivers USING btree (id)",
+      "name": "drivers_pkey",
+      "table": "drivers"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX funding_sources_pkey ON public.funding_sources USING btree (id)",
+      "name": "funding_sources_pkey",
+      "table": "funding_sources"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX login_history_pkey ON public.login_history USING btree (id)",
+      "name": "login_history_pkey",
+      "table": "login_history"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX \"Org_pkey\" ON public.org USING btree (id)",
+      "name": "Org_pkey",
+      "table": "org"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX org_admin_key ON public.org USING btree (admin)",
+      "name": "org_admin_key",
+      "table": "org"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX passengers_pkey ON public.passengers USING btree (id)",
+      "name": "passengers_pkey",
+      "table": "passengers"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_adjustments_period_driver ON public.payment_adjustments USING btree (payment_period_id, driver_id) WHERE (is_deleted = false)",
+      "name": "idx_payment_adjustments_period_driver",
+      "table": "payment_adjustments"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_adjustments_pkey ON public.payment_adjustments USING btree (id)",
+      "name": "payment_adjustments_pkey",
+      "table": "payment_adjustments"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_audit_org_time ON public.payment_audit_log USING btree (org_id, created_at DESC)",
+      "name": "idx_payment_audit_org_time",
+      "table": "payment_audit_log"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_audit_period ON public.payment_audit_log USING btree (payment_period_id, created_at DESC)",
+      "name": "idx_payment_audit_period",
+      "table": "payment_audit_log"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_audit_run_item ON public.payment_audit_log USING btree (run_item_id) WHERE (run_item_id IS NOT NULL)",
+      "name": "idx_payment_audit_run_item",
+      "table": "payment_audit_log"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_periods_org_start ON public.payment_periods USING btree (org_id, period_start DESC)",
+      "name": "idx_payment_periods_org_start",
+      "table": "payment_periods"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_periods_org_status ON public.payment_periods USING btree (org_id, status)",
+      "name": "idx_payment_periods_org_status",
+      "table": "payment_periods"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_periods_pkey ON public.payment_periods USING btree (id)",
+      "name": "payment_periods_pkey",
+      "table": "payment_periods"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_periods_unique_range ON public.payment_periods USING btree (org_id, period_start, period_end)",
+      "name": "payment_periods_unique_range",
+      "table": "payment_periods"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_profiles_auto ON public.payment_profiles USING btree (org_id, id) WHERE auto_generate",
+      "name": "idx_payment_profiles_auto",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_profiles_org_driver ON public.payment_profiles USING btree (org_id, driver_id) WHERE (driver_id IS NOT NULL)",
+      "name": "idx_payment_profiles_org_driver",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_profiles_org_scope ON public.payment_profiles USING btree (org_id, scope, is_active)",
+      "name": "idx_payment_profiles_org_scope",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_profiles_org_vehicle ON public.payment_profiles USING btree (org_id, vehicle_id) WHERE (vehicle_id IS NOT NULL)",
+      "name": "idx_payment_profiles_org_vehicle",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_profiles_pkey ON public.payment_profiles USING btree (id)",
+      "name": "payment_profiles_pkey",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX uq_payment_profiles_single_active_default ON public.payment_profiles USING btree (org_id) WHERE ((scope = 'default'::payment_profile_scope) AND is_active)",
+      "name": "uq_payment_profiles_single_active_default",
+      "table": "payment_profiles"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_run_items_org_driver ON public.payment_run_items USING btree (org_id, driver_id)",
+      "name": "idx_payment_run_items_org_driver",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_run_items_paid_by ON public.payment_run_items USING btree (paid_by) WHERE (paid_by IS NOT NULL)",
+      "name": "idx_payment_run_items_paid_by",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_run_items_period ON public.payment_run_items USING btree (payment_period_id)",
+      "name": "idx_payment_run_items_period",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_run_items_period_paid ON public.payment_run_items USING btree (payment_period_id, is_paid)",
+      "name": "idx_payment_run_items_period_paid",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE INDEX idx_payment_run_items_trip ON public.payment_run_items USING btree (trip_id) WHERE (trip_id IS NOT NULL)",
+      "name": "idx_payment_run_items_trip",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_run_items_period_trip_key ON public.payment_run_items USING btree (payment_period_id, trip_id)",
+      "name": "payment_run_items_period_trip_key",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_run_items_pkey ON public.payment_run_items USING btree (id)",
+      "name": "payment_run_items_pkey",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_settings_org_id_key ON public.payment_settings USING btree (org_id)",
+      "name": "payment_settings_org_id_key",
+      "table": "payment_settings"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX payment_settings_pkey ON public.payment_settings USING btree (id)",
+      "name": "payment_settings_pkey",
+      "table": "payment_settings"
+    },
+    {
+      "definition": "CREATE INDEX idx_pull_in_out_history_driver_pulled ON public.pull_in_out_history USING btree (driver_id, \"time\" DESC) WHERE (lat_lon IS NOT NULL)",
+      "name": "idx_pull_in_out_history_driver_pulled",
+      "table": "pull_in_out_history"
+    },
+    {
+      "definition": "CREATE INDEX idx_pull_in_out_history_driver_time ON public.pull_in_out_history USING btree (driver_id, \"time\" DESC)",
+      "name": "idx_pull_in_out_history_driver_time",
+      "table": "pull_in_out_history"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX pull_in_out_history_pkey ON public.pull_in_out_history USING btree (id, unique_identifier)",
+      "name": "pull_in_out_history_pkey",
+      "table": "pull_in_out_history"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX pull_in_out_history_unique_identifier_key ON public.pull_in_out_history USING btree (unique_identifier)",
+      "name": "pull_in_out_history_unique_identifier_key",
+      "table": "pull_in_out_history"
+    },
+    {
+      "definition": "CREATE INDEX idx_trip_payout_disputes_driver ON public.trip_payout_disputes USING btree (driver_id, created_at DESC)",
+      "name": "idx_trip_payout_disputes_driver",
+      "table": "trip_payout_disputes"
+    },
+    {
+      "definition": "CREATE INDEX idx_trip_payout_disputes_open ON public.trip_payout_disputes USING btree (org_id, created_at DESC) WHERE (status = ANY (ARRAY['open'::text, 'under_review'::text]))",
+      "name": "idx_trip_payout_disputes_open",
+      "table": "trip_payout_disputes"
+    },
+    {
+      "definition": "CREATE INDEX idx_trip_payout_disputes_trip ON public.trip_payout_disputes USING btree (trip_id)",
+      "name": "idx_trip_payout_disputes_trip",
+      "table": "trip_payout_disputes"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trip_payout_disputes_one_open_uidx ON public.trip_payout_disputes USING btree (trip_id, driver_id) WHERE (status = ANY (ARRAY['open'::text, 'under_review'::text]))",
+      "name": "trip_payout_disputes_one_open_uidx",
+      "table": "trip_payout_disputes"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trip_payout_disputes_pkey ON public.trip_payout_disputes USING btree (id)",
+      "name": "trip_payout_disputes_pkey",
+      "table": "trip_payout_disputes"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trip_routes_pkey ON public.trip_routes USING btree (id)",
+      "name": "trip_routes_pkey",
+      "table": "trip_routes"
+    },
+    {
+      "definition": "CREATE INDEX idx_trips_appointment_date ON public.trips USING btree (appointment_date)",
+      "name": "idx_trips_appointment_date",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE INDEX idx_trips_return_appointment_date ON public.trips USING btree (return_appointment_date)",
+      "name": "idx_trips_return_appointment_date",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE INDEX idx_trips_return_trip_date ON public.trips USING btree (return_trip_date)",
+      "name": "idx_trips_return_trip_date",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE INDEX idx_trips_trip_date ON public.trips USING btree (trip_date)",
+      "name": "idx_trips_trip_date",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trips_pkey ON public.trips USING btree (id)",
+      "name": "trips_pkey",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trips_unique_trip_number_key ON public.trips USING btree (unique_trip_number)",
+      "name": "trips_unique_trip_number_key",
+      "table": "trips"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX trips_cancelled_by_users_pkey ON public.trips_cancelled_by_users USING btree (id)",
+      "name": "trips_cancelled_by_users_pkey",
+      "table": "trips_cancelled_by_users"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)",
+      "name": "users_pkey",
+      "table": "users"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX users_uuid_key ON public.users USING btree (uuid)",
+      "name": "users_uuid_key",
+      "table": "users"
+    },
+    {
+      "definition": "CREATE UNIQUE INDEX vehicles_pkey ON public.vehicles USING btree (id)",
+      "name": "vehicles_pkey",
+      "table": "vehicles"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "insert tor auth",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "desktop",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "select for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "desktop",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "update to authnticated",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "desktop",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "insert for auth",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "drivers",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "select for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "drivers",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "update for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "drivers",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "funding_sources",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable select for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "funding_sources",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable update for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "funding_sources",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "login_history",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable select for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "login_history",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "org",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable read access for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "org",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "insert for auth",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "passengers",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "select for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "passengers",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "udatae for authenticated",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "passengers",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_admin_write_adjustments",
+      "qual": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_adjustments",
+      "with_check": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_adjustments",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_insert_audit",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_audit_log",
+      "with_check": "(org_id = current_desktop_org_id())"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_audit_log",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_desktop_write_periods",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_periods",
+      "with_check": "(org_id = current_desktop_org_id())"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_periods",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_admin_write_profiles",
+      "qual": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_profiles",
+      "with_check": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_driver_read_profiles",
+      "qual": "((EXISTS ( SELECT 1\n   FROM users u\n  WHERE ((u.uuid = auth.uid()) AND (u.user_type = 'driver'::user_type) AND (u.is_active IS NOT FALSE) AND (u.org_id = payment_profiles.org_id)))) AND is_active AND ((scope = 'default'::payment_profile_scope) OR ((scope = 'driver'::payment_profile_scope) AND (driver_id = ANY (current_user_driver_ids()))) OR ((scope = 'vehicle'::payment_profile_scope) AND (vehicle_id = ANY (current_user_vehicle_ids())))))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_profiles",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_profiles",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_desktop_write_items",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_run_items",
+      "with_check": "(org_id = current_desktop_org_id())"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_driver_read_run_items",
+      "qual": "((EXISTS ( SELECT 1\n   FROM users u\n  WHERE ((u.uuid = auth.uid()) AND (u.user_type = 'driver'::user_type) AND (u.is_active IS NOT FALSE) AND (u.org_id = payment_run_items.org_id)))) AND (driver_id = ANY (current_user_driver_ids())))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_run_items",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_run_items",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_admin_write_settings",
+      "qual": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_settings",
+      "with_check": "((org_id = current_desktop_org_id()) AND is_payment_org_admin(org_id))"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "payment_select_own_org",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "payment_settings",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "pull_in_out_history",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable select for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "pull_in_out_history",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable update for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "pull_in_out_history",
+      "with_check": null
+    },
+    {
+      "cmd": "ALL",
+      "permissive": "PERMISSIVE",
+      "policyname": "trip_payout_disputes_desktop_all",
+      "qual": "(org_id = current_desktop_org_id())",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_payout_disputes",
+      "with_check": "(org_id = current_desktop_org_id())"
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "trip_payout_disputes_driver_insert",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_payout_disputes",
+      "with_check": "((EXISTS ( SELECT 1\n   FROM users u\n  WHERE ((u.uuid = auth.uid()) AND (u.user_type = 'driver'::user_type) AND (u.is_active IS NOT FALSE)))) AND (driver_id = ANY (current_user_driver_ids())) AND (EXISTS ( SELECT 1\n   FROM trips t\n  WHERE ((t.id = trip_payout_disputes.trip_id) AND (t.driver_id = ANY (current_user_driver_ids())) AND (t.org_id = trip_payout_disputes.org_id)))))"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "trip_payout_disputes_driver_select",
+      "qual": "((EXISTS ( SELECT 1\n   FROM users u\n  WHERE ((u.uuid = auth.uid()) AND (u.user_type = 'driver'::user_type) AND (u.is_active IS NOT FALSE)))) AND (driver_id = ANY (current_user_driver_ids())))",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_payout_disputes",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable delete for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_routes",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_routes",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable read access for all users",
+      "qual": "true",
+      "roles": [
+        "public"
+      ],
+      "schemaname": "public",
+      "tablename": "trip_routes",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable select for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "update to authenticated ",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips_cancelled_by_users",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable select for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips_cancelled_by_users",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable update for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "trips_cancelled_by_users",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable insert for authenticated users only",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "users",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "Enable read access for authenticated users only",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "users",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "update to authenticated",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "users",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "permissive": "PERMISSIVE",
+      "policyname": "insert for authenticated",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "vehicles",
+      "with_check": "true"
+    },
+    {
+      "cmd": "SELECT",
+      "permissive": "PERMISSIVE",
+      "policyname": "select for authenticated users",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "vehicles",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "permissive": "PERMISSIVE",
+      "policyname": "update for authenticated",
+      "qual": "true",
+      "roles": [
+        "authenticated"
+      ],
+      "schemaname": "public",
+      "tablename": "vehicles",
+      "with_check": null
+    }
+  ],
+  "project_ref": "mnwsrhrzakuklllphvzv",
+  "relations": [
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "Org_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "desktop",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "desktop_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "drivers",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "drivers_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "funding_sources",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "funding_sources_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "login_history",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "login_history_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "org",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "passengers",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "passengers_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_adjustments",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_adjustments_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_audit_log",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_audit_log_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_periods",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_periods_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_profiles",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_profiles_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_run_items",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_run_items_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "payment_settings",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "payment_settings_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "pull_in_out_history",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "pull_in_out_history_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "trip_payout_disputes",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "trip_payout_disputes_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "trip_routes",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "trip_routes_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "trips",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "trips_cancelled_by_users",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "trips_cancelled_by_users_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "trips_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "users",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "users_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    },
+    {
+      "force_rls": false,
+      "kind": "r",
+      "name": "vehicles",
+      "owner": "postgres",
+      "rls_enabled": true
+    },
+    {
+      "force_rls": false,
+      "kind": "S",
+      "name": "vehicles_id_seq",
+      "owner": "postgres",
+      "rls_enabled": false
+    }
+  ],
+  "schema": "public",
+  "triggers": [
+    {
+      "definition": "CREATE TRIGGER trg_guard_payment_period_status BEFORE INSERT OR UPDATE ON payment_periods FOR EACH ROW EXECUTE FUNCTION guard_payment_period_status()",
+      "name": "trg_guard_payment_period_status",
+      "table": "payment_periods"
+    },
+    {
+      "definition": "CREATE TRIGGER trg_guard_payment_settlement BEFORE INSERT OR UPDATE ON payment_run_items FOR EACH ROW EXECUTE FUNCTION guard_payment_settlement_columns()",
+      "name": "trg_guard_payment_settlement",
+      "table": "payment_run_items"
+    },
+    {
+      "definition": "CREATE TRIGGER trg_guard_trip_payout_dispute_owner BEFORE INSERT ON trip_payout_disputes FOR EACH ROW EXECUTE FUNCTION guard_trip_payout_dispute_owner()",
+      "name": "trg_guard_trip_payout_dispute_owner",
+      "table": "trip_payout_disputes"
+    }
+  ],
+  "types": [
+    {
+      "kind": "e",
+      "labels": [
+        "pullIn",
+        "pullOut"
+      ],
+      "name": "PullType"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "A+",
+        "A-",
+        "B+",
+        "B-",
+        "AB+",
+        "AB-",
+        "O+",
+        "O-"
+      ],
+      "name": "blood_group"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "miles_covered",
+        "miles",
+        "customer_miles"
+      ],
+      "name": "payment_distance_source"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "mile",
+        "km"
+      ],
+      "name": "payment_distance_unit"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "per_calendar_day",
+        "per_working_shift"
+      ],
+      "name": "payment_guarantee_basis"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "daily",
+        "weekly",
+        "biweekly",
+        "monthly",
+        "custom"
+      ],
+      "name": "payment_period_frequency"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "draft",
+        "generated",
+        "approved",
+        "paid",
+        "closed"
+      ],
+      "name": "payment_period_status"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "default",
+        "driver",
+        "vehicle"
+      ],
+      "name": "payment_profile_scope"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "none",
+        "nearest",
+        "up",
+        "down"
+      ],
+      "name": "payment_round_mode"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "amb",
+        "wch",
+        "str",
+        "brk"
+      ],
+      "name": "spaceType"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "pending",
+        "started",
+        "pickedUp",
+        "dropping",
+        "droppedOff",
+        "completed",
+        "cancelled"
+      ],
+      "name": "tripStatus"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "one",
+        "round"
+      ],
+      "name": "tripType"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "appt",
+        "return"
+      ],
+      "name": "tripWay"
+    },
+    {
+      "kind": "e",
+      "labels": [
+        "desktop",
+        "passenger",
+        "driver"
+      ],
+      "name": "user_type"
+    }
+  ]
+}

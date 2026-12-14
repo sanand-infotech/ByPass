@@ -1,0 +1,90 @@
+# UrbanRoutes backend
+
+Version-controlled Supabase backend for UrbanRoutes: database migrations, rollbacks, Edge
+Functions, database tests and the GitHub Actions that deploy them. Production is the Supabase
+project `urbroute` (`mnwsrhrzakuklllphvzv`).
+
+Server-side APIs and business logic live in the **portal** (`urbanroutes-portal`, Vercel project
+`urbanroutes-portal`, `/api/v1/*`), not in this repository. Supabase provides auth, Postgres
+(with RLS as the data boundary), Storage, and the Edge Functions below. Clients:
+- the native driver apps (`urbanroutes-mobile/`);
+- the web portal (`urbanroutes-portal/`);
+- the Flutter apps (`routeme/`).
+
+## Status (2026-12-14)
+
+| Area | State |
+|---|---|
+| Database | All 17 migrations in `supabase/migrations` are applied to production and recorded (`supabase migration list`: local = remote) |
+| Edge Functions | Six active functions; `get_location_from_address` is a legacy local alias, excluded from production deploys |
+| CI/CD | **Validate** and **Database tests** run on pushes and pull requests to `main`; every deploy and query workflow is manual-only |
+| Secrets | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD`; deploying `trips_notifications` also needs `FCM_SERVICE_ACCOUNT_JSON` |
+| Environments | Production only. Staging needs a separate Supabase project and its own secrets |
+
+## Layout
+
+```
+supabase/            Supabase CLI project: config.jsonc, functions/, migrations/, seed.sql
+database/            rollbacks/ (one down script per migration), deploy/ (hand-applied release
+                     runbooks), remote/ (schema dumps from pull-remote.sh), backups/,
+                     reference/ (Studio export), legacy/ (pre-migration hand-run SQL, history only)
+tests/e2e/           database tests (pgTAP) and API tests against a local Supabase stack
+scripts/             pull-remote.sh (recover from production), sync-workflow-options.mjs,
+                     deploy-edge-functions.sh, ci/ (workflow helpers and their tests)
+.github/workflows/   validate, database-tests, deploy-database, deploy-edge-function,
+                     supabase-deploy, supabase-validate, run-database-query
+docs/                documentation (below)
+```
+
+`discovery/` is written by `scripts/pull-remote.sh` and is git-ignored.
+
+## Workflows
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| Validate | push/PR to `main` | workflow dropdowns in sync, migration names, CI helper tests, secret scan, Edge Function fmt/lint/check |
+| Database tests | push/PR to `main` | applies migrations to a local stack and runs `tests/e2e` |
+| Database Migrations | manual | `plan` previews, `apply` runs pending migrations up to a target after approval |
+| Deploy Edge Function | manual | deploys one function after approval |
+| Deploy to Supabase | manual | migrations plus all production functions, after a read-only proposal and approval |
+| Validate Supabase Connectivity | manual | read-only checks of credentials, database and functions |
+| Run Database Query | manual | bounded read-only `SELECT` after approval (used by the portal's database-query page) |
+
+Deploys check remote history against the oldest migration (`scripts/ci/history-anchor.sh` and
+`scripts/ci/check-history.py`) and refuse to run if production has versions this repo doesn't.
+
+## Adding a migration
+
+1. Add `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql` (idempotent where possible) and
+   `database/rollbacks/<same>.down.sql`.
+2. Add a test in `tests/e2e/supabase/tests/` when it changes access rules.
+3. Open a pull request; Validate and Database tests must pass.
+4. After merge, run **Database Migrations** (`plan`, then `apply`) from `main`.
+   If a migration is ever applied by hand, record it with
+   `supabase migration repair --status applied <version>` so history stays in sync.
+
+## Documentation
+
+| | |
+|---|---|
+| [01 Architecture](docs/01-architecture.md) | components, request flow, data model |
+| [02 Database schema](docs/02-database-schema.md) | tables, keys, payment subsystem, every migration in production |
+| [03 Edge Functions](docs/03-edge-functions.md) | inventory, secrets, adding a function |
+| [04 Auth](docs/04-auth.md) | providers, flows, identity → data mapping |
+| [05 Access and discovery](docs/05-access-and-discovery.md) | credentials, connecting, recovering schema and code |
+| [06 Local development](docs/06-local-development.md) | tools, local stack, functions, migrations |
+| [07 GitHub Actions and secrets](docs/07-github-actions.md) | workflows, environments, secrets |
+| [08 Migrations and rollback](docs/08-migrations-and-rollback.md) | writing migrations, hand-applied releases, rollback |
+| [09 Troubleshooting](docs/09-troubleshooting.md) | errors and runbooks |
+| [10 Remote recovery](docs/10-urbroute-remote-recovery.md) | how production was recovered into this repo |
+| [00 Audit](docs/00-audit-report.md), [11 Gap analysis](docs/11-full-stack-gap-analysis.md) | historical reports |
+
+## Ground rules
+
+- **No secrets in git**: no `.env` files, keys, service accounts or `.p8` files. `.gitignore` and
+  the Validate workflow enforce this.
+- **Schema changes only through migrations**, never the SQL editor in production.
+- **Push and pull-request workflows validate only.** Deploys, migrations and queries need a
+  deliberate **Run workflow**, from `main`, approved through the `production` Environment.
+- **The service-role key is server-only**: Supabase function secrets and the portal's server
+  environment on Vercel. Never in a client app, the repo, or a log.

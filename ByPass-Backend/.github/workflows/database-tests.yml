@@ -1,0 +1,68 @@
+# Database tests: builds a throwaway local Supabase stack from the committed production schema snapshot,
+# fixtures and migrations (tests/e2e), seeds synthetic data and runs the pgTAP suites (RLS, triggers,
+# payout methods). Also runs the Deno edge-function unit tests.
+# Read-only for remote systems: no secrets, nothing leaves the runner.
+name: Database tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "database/remote/**"
+      - "tests/e2e/**"
+      - "supabase/functions/**"
+      - ".github/workflows/database-tests.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pgtap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Assemble migrations for the e2e stack
+        run: tests/e2e/scripts/build-migrations.sh
+
+      - name: Start local stack (schema + migrations + seed)
+        working-directory: tests/e2e
+        run: supabase start
+
+      - name: pgTAP (RLS, triggers, payout methods)
+        working-directory: tests/e2e
+        run: supabase test db
+
+      - name: Stop stack
+        if: always()
+        working-directory: tests/e2e
+        run: supabase stop --no-backup
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Unit tests
+        run: |
+          if ls supabase/functions/**/*_test.ts >/dev/null 2>&1; then
+            deno test --allow-env --allow-net=127.0.0.1 supabase/functions
+          else
+            echo "No edge-function tests in this repo"
+          fi

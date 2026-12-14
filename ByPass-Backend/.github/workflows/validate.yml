@@ -1,0 +1,122 @@
+# Runs on pushes to main and pull requests targeting main; can also be run manually.
+# Read-only: no secrets, no remote access.
+name: Validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    name: Repo checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - name: Workflow dropdowns match functions and migrations
+        id: workflow_options
+        run: node scripts/sync-workflow-options.mjs --check
+
+      - name: Migration file names
+        id: migration_names
+        run: scripts/ci/select-migrations.sh latest
+
+      - name: Migration history guard tests
+        id: migration_history_tests
+        run: |
+          python3 scripts/ci/test_check_history.py
+          echo "History anchor: $(scripts/ci/history-anchor.sh)"
+
+      - name: Connectivity validation helper tests
+        id: connectivity_tests
+        run: python3 scripts/ci/test_validate_supabase_connectivity.py
+
+      - name: Deployment plan helper tests
+        id: deployment_plan_tests
+        run: |
+          python3 scripts/ci/test_write_supabase_deployment_plan.py
+          python3 scripts/ci/test_write_function_deployment_plan.py
+
+      - name: Environment approval guard tests
+        id: environment_approval_tests
+        run: python3 scripts/ci/test_require_environment_reviewers.py
+
+      - name: Read-only query plan tests
+        id: readonly_query_tests
+        run: python3 scripts/ci/test_build_readonly_table_query.py
+
+      - name: No committed secrets
+        id: secret_scan
+        run: |
+          # Service-role keys and other JWTs, Firebase private keys, .env files.
+          hits=$(git ls-files | grep -vE '^docs/|\.md$' | xargs grep -lE 'eyJhbGciOi[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{40,}|-----BEGIN (RSA )?PRIVATE KEY-----' 2>/dev/null \
+            | grep -vE '^supabase/functions/[^/]+/index\.ts$' || true)
+          envs=$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '\.example$' || true)
+          sa=$(git ls-files | grep -E 'service_account\.json$' || true)
+          if [ -n "$hits$envs$sa" ]; then
+            echo "::error::Possible secrets committed:"; echo "$hits $envs $sa"; exit 1
+          fi
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Validate
+          SUMMARY_JOB: Repo checks
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Workflow options|${{ steps.workflow_options.outcome || 'not run' }}
+            Migration file names|${{ steps.migration_names.outcome || 'not run' }}
+            Migration history guard tests|${{ steps.migration_history_tests.outcome || 'not run' }}
+            Connectivity helper tests|${{ steps.connectivity_tests.outcome || 'not run' }}
+            Deployment plan helper tests|${{ steps.deployment_plan_tests.outcome || 'not run' }}
+            Environment approval guard tests|${{ steps.environment_approval_tests.outcome || 'not run' }}
+            Read-only query plan tests|${{ steps.readonly_query_tests.outcome || 'not run' }}
+            Secret scan|${{ steps.secret_scan.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  functions:
+    name: Edge Functions (deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - uses: denoland/setup-deno@v2
+        id: setup_deno
+        with:
+          deno-version: v2.x
+
+      - name: Format, lint, type check (advisory until the recovered code is cleaned up)
+        id: deno_checks
+        continue-on-error: true
+        run: |
+          deno fmt --check supabase/functions
+          deno lint supabase/functions
+          for f in supabase/functions/*/index.ts; do deno check "$f"; done
+
+      - name: Edge Function tests
+        id: function_tests
+        run: deno test supabase/functions
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Validate
+          SUMMARY_JOB: Edge Functions (deno)
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Deno|${{ steps.setup_deno.outcome || 'not run' }}
+            Format, lint, type check (advisory)|${{ steps.deno_checks.outcome || 'not run' }}
+            Edge Function tests|${{ steps.function_tests.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py

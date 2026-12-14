@@ -1,0 +1,194 @@
+"use client"
+
+import { useState } from "react"
+import { Check, Loader2, MapPin, Search } from "lucide-react"
+
+import { OlaMap, type OlaMapMarker } from "@/components/maps/ola-map"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import type { OlaGeocodeResult } from "@/lib/ola-maps/types"
+
+export type PickedLocation = {
+  lat: number
+  lon: number
+  formattedAddress: string
+  street?: string
+  city?: string
+  state?: string
+  zipcode?: string
+}
+
+export function OlaAddressPicker({
+  initialAddress = "",
+  initialLocation = null,
+  onConfirm,
+}: {
+  initialAddress?: string
+  initialLocation?: { lat: number; lon: number } | null
+  onConfirm: (picked: PickedLocation) => void
+}) {
+  const [query, setQuery] = useState(initialAddress)
+  const [searching, setSearching] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [results, setResults] = useState<OlaGeocodeResult[]>([])
+  const [selected, setSelected] = useState<PickedLocation | null>(
+    initialLocation
+      ? {
+          lat: initialLocation.lat,
+          lon: initialLocation.lon,
+          formattedAddress: initialAddress,
+        }
+      : null
+  )
+
+  async function handleSearch(e?: React.FormEvent) {
+    e?.preventDefault()
+    const trimmed = query.trim()
+    if (trimmed.length < 3) {
+      setError("Enter at least 3 characters to search.")
+      return
+    }
+    setSearching(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/maps/geocode?address=${encodeURIComponent(trimmed)}`)
+      const json = (await res.json()) as {
+        ok: boolean
+        data?: OlaGeocodeResult[]
+        error?: { message?: string }
+      }
+      if (!res.ok || !json.ok) {
+        setError(json.error?.message ?? "Failed to search Ola Maps.")
+        setResults([])
+      } else {
+        setResults(json.data ?? [])
+        if ((json.data ?? []).length === 0) {
+          setError("No matching locations found.")
+        }
+      }
+    } catch {
+      setError("Network error while searching Ola Maps.")
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  async function handleMapClick(pt: { lat: number; lon: number }) {
+    setResults([])
+    setError(null)
+    setSelected({
+      lat: pt.lat,
+      lon: pt.lon,
+      formattedAddress: `${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}`,
+    })
+    try {
+      const res = await fetch(
+        `/api/maps/reverse-geocode?lat=${encodeURIComponent(pt.lat)}&lng=${encodeURIComponent(pt.lon)}`
+      )
+      const json = (await res.json()) as { ok: boolean; data?: OlaGeocodeResult[] }
+      const top = json.data?.[0]
+      if (top) {
+        setSelected({
+          lat: pt.lat,
+          lon: pt.lon,
+          formattedAddress: top.formattedAddress,
+          street: top.street,
+          city: top.city,
+          state: top.state,
+          zipcode: top.zipcode,
+        })
+        setQuery(top.formattedAddress)
+      }
+    } catch {
+      // Keep raw coordinates when reverse-geocode is unavailable.
+    }
+  }
+
+  const markers: OlaMapMarker[] = selected
+    ? [
+        {
+          id: "picked-pin",
+          lat: selected.lat,
+          lon: selected.lon,
+          width: 32,
+          height: 32,
+          html: `<div style="width:32px;height:32px;border-radius:9999px;background:#6d3aa6;border:2.5px solid white;box-shadow:0 2px 6px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:12px;">P</div>`,
+        },
+      ]
+    : []
+
+  return (
+    <div className="flex flex-col gap-3">
+      <form onSubmit={handleSearch} className="flex gap-2">
+        <div className="relative flex-1">
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search address via Ola Maps…"
+            className="pl-9"
+          />
+        </div>
+        <Button type="submit" disabled={searching}>
+          {searching ? <Loader2 className="size-4 animate-spin" /> : "Search"}
+        </Button>
+      </form>
+
+      {error ? <p className="text-destructive text-xs">{error}</p> : null}
+
+      {results.length > 0 ? (
+        <ul className="bg-card max-h-44 divide-y overflow-y-auto rounded-lg border">
+          {results.map((r) => (
+            <li key={r.placeId}>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected({
+                    lat: r.lat,
+                    lon: r.lon,
+                    formattedAddress: r.formattedAddress,
+                    street: r.street,
+                    city: r.city,
+                    state: r.state,
+                    zipcode: r.zipcode,
+                  })
+                  setQuery(r.formattedAddress)
+                  setResults([])
+                }}
+                className="hover:bg-accent flex w-full items-start gap-2 px-3 py-2 text-left text-xs transition-colors"
+              >
+                <MapPin className="text-primary mt-0.5 size-3.5 shrink-0" />
+                <span className="line-clamp-2">{r.formattedAddress || r.name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <div className="h-72 overflow-hidden rounded-xl border">
+        <OlaMap
+          markers={markers}
+          fitPoints={selected ? [{ lat: selected.lat, lon: selected.lon }] : []}
+          fitKey={selected ? `${selected.lat},${selected.lon}` : "empty"}
+          onMapClick={handleMapClick}
+        />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted-foreground truncate text-xs">
+          {selected
+            ? `Selected: ${selected.formattedAddress} (${selected.lat.toFixed(5)}, ${selected.lon.toFixed(5)})`
+            : "Search an address or click directly on the map to drop a pin."}
+        </p>
+        <Button
+          type="button"
+          disabled={!selected}
+          onClick={() => selected && onConfirm(selected)}
+        >
+          <Check className="size-4" />
+          Confirm Location
+        </Button>
+      </div>
+    </div>
+  )
+}

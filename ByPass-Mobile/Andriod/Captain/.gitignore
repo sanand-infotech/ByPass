@@ -1,0 +1,21 @@
+*.iml
+.gradle
+/local.properties
+env.properties
+.env
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+env.properties
+.env
+# Firebase config (per environment, from the Firebase console)
+app/google-services.json

@@ -1,0 +1,31 @@
+# Secrets and local keys (never commit)
+Secrets.xcconfig
+*.p8
+AuthKey_*.p8
+api-keys.json
+.env
+.env.*
+*.jks
+*.keystore
+key.properties
+
+# Xcode / Swift (UrbanCaptain.xcodeproj is generated from project.yml with XcodeGen)
+*.xcodeproj
+*.xcworkspace/xcuserdata/
+xcuserdata/
+DerivedData/
+.build/
+*.xcuserstate
+*.ipa
+*.dSYM.zip
+
+# Android / Flutter
+.gradle/
+local.properties
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# macOS
+.DS_Store

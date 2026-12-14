@@ -1,0 +1,303 @@
+# Runs a bounded SELECT generated from a live database/table/column selection.
+# The portal launches this workflow; GitHub Environment reviewers approve or reject execution.
+name: Run Database Query
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target GitHub Environment
+        type: choice
+        required: true
+        default: production
+        options:
+          - production
+          - staging
+      database_name:
+        description: Live database name selected in the authenticated portal
+        type: string
+        required: true
+      schema_name:
+        description: Live schema name selected in the authenticated portal
+        type: string
+        required: true
+      table_name:
+        description: Live table name selected in the authenticated portal
+        type: string
+        required: true
+      columns_json:
+        description: JSON array of live column names selected in the portal
+        type: string
+        required: true
+      row_limit:
+        description: Maximum rows to return (1–100)
+        type: number
+        required: true
+        default: 50
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: db-read-${{ inputs.environment }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+  DATABASE_NAME: ${{ inputs.database_name }}
+  SCHEMA_NAME: ${{ inputs.schema_name }}
+  TABLE_NAME: ${{ inputs.table_name }}
+  COLUMNS_JSON: ${{ inputs.columns_json }}
+  ROW_LIMIT: ${{ inputs.row_limit }}
+  TARGET_ENVIRONMENT: ${{ inputs.environment }}
+
+jobs:
+  plan:
+    name: Review SELECT proposal (${{ inputs.environment }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      fingerprint: ${{ steps.plan.outputs.fingerprint }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ inputs.environment == 'production' && secrets.SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_STAGING_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || secrets.SUPABASE_STAGING_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Validate preview access
+        id: validate_access
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::A repository-scoped read token is required to prepare the proposal."; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid project ref for the selected environment."; exit 1; }
+
+      - name: Validate live selection and display exact SELECT
+        id: plan
+        run: |
+          python3 scripts/ci/build_readonly_table_query.py \
+            --project-ref "$PROJECT_REF" \
+            --environment "$TARGET_ENVIRONMENT" \
+            --database "$DATABASE_NAME" \
+            --schema "$SCHEMA_NAME" \
+            --table "$TABLE_NAME" \
+            --columns-json "$COLUMNS_JSON" \
+            --row-limit "$ROW_LIMIT" \
+            --manifest "$RUNNER_TEMP/query-plan.json" \
+            --sql-file "$RUNNER_TEMP/proposed-query.sql" \
+            --summary
+
+      - name: Save review proposal
+        id: save_plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: proposed-read-only-query-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/query-plan.json
+            ${{ runner.temp }}/proposed-query.sql
+          retention-days: 7
+
+      - name: Add proposal run details
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Run Database Query
+          SUMMARY_JOB: Review SELECT proposal (${{ inputs.environment }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Environment|${{ inputs.environment }}
+            Database|${{ inputs.database_name }}
+            Table|${{ inputs.schema_name }}.${{ inputs.table_name }}
+            Operation|SELECT (read-only)
+            Row limit|${{ inputs.row_limit }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Validate live selection and display SQL|${{ steps.plan.outcome || 'not run' }}
+            Save proposal artifact|${{ steps.save_plan.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  query:
+    name: Execute approved SELECT (${{ inputs.environment }})
+    if: github.ref == 'refs/heads/main'
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ inputs.environment == 'production' && secrets.SUPABASE_ACCESS_TOKEN || secrets.SUPABASE_STAGING_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || secrets.SUPABASE_STAGING_PROJECT_REF }}
+      EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - name: Require configured deployment reviewers
+        id: require_reviewers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ENVIRONMENT: ${{ inputs.environment }}
+        run: python3 scripts/ci/require_environment_reviewers.py
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Verify the approved live selection
+        id: verify_plan
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN is not set for the selected environment."; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid project ref for the selected environment."; exit 1; }
+          python3 scripts/ci/build_readonly_table_query.py \
+            --project-ref "$PROJECT_REF" \
+            --environment "$TARGET_ENVIRONMENT" \
+            --database "$DATABASE_NAME" \
+            --schema "$SCHEMA_NAME" \
+            --table "$TABLE_NAME" \
+            --columns-json "$COLUMNS_JSON" \
+            --row-limit "$ROW_LIMIT" \
+            --manifest "$RUNNER_TEMP/rechecked-query-plan.json" \
+            --sql-file "$RUNNER_TEMP/approved-query.sql" \
+            --quiet
+          actual="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fingerprint"])' "$RUNNER_TEMP/rechecked-query-plan.json")"
+          if [ "$actual" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::The selected database, table, columns, or query changed after review. No query was executed; start a new run and review the updated proposal."
+            exit 1
+          fi
+          echo "The live selection and generated SELECT match the reviewed proposal."
+
+      - name: Execute in a read-only transaction
+        id: execute_query
+        run: |
+          set -euo pipefail
+          query="$(cat "$RUNNER_TEMP/approved-query.sql")"
+          supabase db query \
+            --remote="$PROJECT_REF" \
+            --read-only \
+            --output-format json \
+            "$query" > "$RUNNER_TEMP/query-result.json"
+          echo "Full read-only query result:"
+          cat "$RUNNER_TEMP/query-result.json"
+          python3 - "$RUNNER_TEMP/query-result.json" "$GITHUB_STEP_SUMMARY" <<'PY'
+          import html
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          result_path, summary_path = sys.argv[1:]
+          payload = json.loads(Path(result_path).read_text(encoding="utf-8"))
+
+          def rows(value):
+              if isinstance(value, list):
+                  if all(isinstance(item, dict) for item in value):
+                      return value
+                  for item in value:
+                      found = rows(item)
+                      if found is not None:
+                          return found
+              elif isinstance(value, dict):
+                  for key in ("rows", "data", "results"):
+                      if key in value:
+                          found = rows(value[key])
+                          if found is not None:
+                              return found
+                  for item in value.values():
+                      found = rows(item)
+                      if found is not None:
+                          return found
+              return None
+
+          records = rows(payload)
+          if records is None:
+              raise SystemExit("Supabase returned an unexpected JSON query result.")
+          columns = list(dict.fromkeys(key for record in records for key in record))
+          html_table = (
+              "<table><thead><tr>"
+              + "".join(f"<th>{html.escape(str(column))}</th>" for column in columns)
+              + "</tr></thead><tbody>"
+          )
+          for record in records:
+              html_table += "<tr>"
+              for column in columns:
+                  value = record.get(column)
+                  if isinstance(value, (dict, list)):
+                      rendered = json.dumps(value, ensure_ascii=False, sort_keys=True)
+                  elif value is None:
+                      rendered = "NULL"
+                  else:
+                      rendered = str(value)
+                  html_table += f"<td>{html.escape(rendered)}</td>"
+              html_table += "</tr>"
+          html_table += "</tbody></table>"
+
+          with Path(summary_path).open("a", encoding="utf-8") as summary:
+              database = html.escape(os.environ["DATABASE_FOR_SUMMARY"])
+              schema = html.escape(os.environ["SCHEMA_FOR_SUMMARY"])
+              table_name = html.escape(os.environ["TABLE_FOR_SUMMARY"])
+              row_limit = html.escape(os.environ["LIMIT_FOR_SUMMARY"])
+              summary.write(
+                  "## Read-only query result\n\n"
+                  f"- **Database:** `{database}`\n"
+                  f"- **Table:** `{schema}.{table_name}`\n"
+                  f"- **Operation:** `SELECT`\n"
+                  f"- **Rows returned:** {len(records)}\n"
+                  f"- **Row limit:** {row_limit}\n"
+                  "- Full JSON is printed in the run log and retained in the restricted artifact.\n"
+              )
+              if len(html_table.encode("utf-8")) <= 750_000:
+                  summary.write("\n<details open><summary>Query results</summary>\n\n")
+                  summary.write(html_table)
+                  summary.write("\n\n</details>\n")
+              else:
+                  summary.write(
+                      "\nThe formatted table exceeds the GitHub summary size budget. "
+                      "The complete result is available in the run log and restricted artifact.\n"
+                  )
+          PY
+        env:
+          DATABASE_FOR_SUMMARY: ${{ inputs.database_name }}
+          SCHEMA_FOR_SUMMARY: ${{ inputs.schema_name }}
+          TABLE_FOR_SUMMARY: ${{ inputs.table_name }}
+          LIMIT_FOR_SUMMARY: ${{ inputs.row_limit }}
+
+      - name: Save query output
+        id: save_output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: read-only-query-result-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/approved-query.sql
+            ${{ runner.temp }}/query-result.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Add run details table
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Run Database Query
+          SUMMARY_JOB: Execute approved SELECT (${{ inputs.environment }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Environment|${{ inputs.environment }}
+            Database|${{ inputs.database_name }}
+            Table|${{ inputs.schema_name }}.${{ inputs.table_name }}
+            Operation|SELECT (read-only)
+            Row limit|${{ inputs.row_limit }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Require required reviewers|${{ steps.require_reviewers.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Verify reviewed selection|${{ steps.verify_plan.outcome || 'not run' }}
+            Execute read-only SELECT|${{ steps.execute_query.outcome || 'not run' }}
+            Save restricted result artifact|${{ steps.save_output.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py

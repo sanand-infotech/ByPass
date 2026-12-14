@@ -1,0 +1,363 @@
+name: Deploy to Supabase
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select deployment environment
+        required: true
+        type: choice
+        default: production
+        options:
+          - production
+
+permissions:
+  contents: read
+  deployments: read
+
+concurrency:
+  group: supabase-production-deploy
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+
+jobs:
+  validate:
+    name: Validate backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        id: setup_cli
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Validate Supabase CLI version and config
+        id: validate_config
+        run: |
+          set -euo pipefail
+          actual="$(supabase --version)"
+          [ "$actual" = "$SUPABASE_CLI_VERSION" ] || {
+            echo "::error::Expected Supabase CLI $SUPABASE_CLI_VERSION, got $actual"
+            exit 1
+          }
+          supabase config validate
+
+      - name: Set up Deno
+        id: setup_deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Format and lint Edge Functions
+        id: lint_functions
+        run: |
+          deno fmt --check supabase/functions
+          deno lint supabase/functions
+
+      - name: Type check Edge Functions
+        id: type_check
+        run: |
+          set -euo pipefail
+          while IFS= read -r entrypoint; do
+            deno check "$entrypoint"
+          done < <(find supabase/functions -mindepth 2 -maxdepth 2 -name index.ts -print | sort)
+
+      - name: Test Edge Functions
+        id: test_functions
+        run: deno test supabase/functions
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Deploy to Supabase
+          SUMMARY_JOB: Validate
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Environment|${{ inputs.environment }}
+            Scope|Database migrations and production Edge Functions
+            Changes applied|No
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Validate CLI and config|${{ steps.validate_config.outcome || 'not run' }}
+            Setup Deno|${{ steps.setup_deno.outcome || 'not run' }}
+            Format and lint functions|${{ steps.lint_functions.outcome || 'not run' }}
+            Type check functions|${{ steps.type_check.outcome || 'not run' }}
+            Function tests|${{ steps.test_functions.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  plan:
+    name: Read-only deployment proposal
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      fingerprint: ${{ steps.render_plan.outputs.fingerprint }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        id: setup_cli
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Validate preview credentials
+        id: validate_credentials
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Repository secret SUPABASE_ACCESS_TOKEN is required for the pre-approval plan"; exit 1; }
+          [ -n "$SUPABASE_PROJECT_ID" ] || { echo "::error::Repository secret SUPABASE_PROJECT_ID is required for the pre-approval plan"; exit 1; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Repository secret SUPABASE_DB_PASSWORD is required for the pre-approval plan"; exit 1; }
+          [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]{20}$ ]] || {
+            echo "::error::SUPABASE_PROJECT_ID must be a Supabase project ref"
+            exit 1
+          }
+
+      - name: Find the migration history anchor
+        id: migration_baseline
+        run: |
+          set -euo pipefail
+          baseline_version="$(scripts/ci/history-anchor.sh)"
+          echo "version=$baseline_version" >> "$GITHUB_OUTPUT"
+
+      - name: Check remote migration history and create read-only preview
+        id: migration_preview
+        env:
+          BASELINE_VERSION: ${{ steps.migration_baseline.outputs.version }}
+        run: |
+          set -euo pipefail
+          supabase migration list \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" | tee "$RUNNER_TEMP/migration-history.txt"
+          python3 scripts/ci/check-history.py \
+            "$RUNNER_TEMP/migration-history.txt" \
+            "$BASELINE_VERSION"
+          supabase db push \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" \
+            --dry-run 2>&1 | tee "$RUNNER_TEMP/migration-plan.txt"
+
+      - name: Display proposal and fingerprint it
+        id: render_plan
+        run: |
+          python3 scripts/ci/write-supabase-deployment-plan.py \
+            --dry-run "$RUNNER_TEMP/migration-plan.txt" \
+            --manifest "$RUNNER_TEMP/deployment-plan.json" \
+            --project-ref "$SUPABASE_PROJECT_ID"
+
+      - name: Save plan artifact
+        id: save_plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-deployment-plan-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/migration-history.txt
+            ${{ runner.temp }}/migration-plan.txt
+            ${{ runner.temp }}/deployment-plan.json
+          retention-days: 14
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Deploy to Supabase
+          SUMMARY_JOB: Read-only deployment proposal
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Environment|${{ inputs.environment }}
+            Scope|Database migrations and production Edge Functions
+            Changes applied|No
+            Migration history anchor|${{ steps.migration_baseline.outputs.version || 'not available' }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Validate preview credentials|${{ steps.validate_credentials.outcome || 'not run' }}
+            Migration history anchor|${{ steps.migration_baseline.outcome || 'not run' }}
+            Check remote history and create read-only preview|${{ steps.migration_preview.outcome || 'not run' }}
+            Display deployment proposal|${{ steps.render_plan.outcome || 'not run' }}
+            Save plan artifact|${{ steps.save_plan.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  deploy:
+    name: Deploy approved production changes
+    needs: [validate, plan]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure required reviewers on this Environment. This gate runs after the plan job.
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_YES: "1"
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Require configured deployment reviewers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ENVIRONMENT: production
+        run: python3 scripts/ci/require_environment_reviewers.py
+
+      - name: Set up Supabase CLI
+        id: setup_cli
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Validate credentials and notification secret
+        id: validate_secrets
+        env:
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN is missing"; exit 1; }
+          [ -n "$SUPABASE_PROJECT_ID" ] || { echo "::error::SUPABASE_PROJECT_ID is missing"; exit 1; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::SUPABASE_DB_PASSWORD is missing"; exit 1; }
+          [[ "$SUPABASE_PROJECT_ID" =~ ^[a-z0-9]{20}$ ]] || {
+            echo "::error::SUPABASE_PROJECT_ID must be a Supabase project ref"
+            exit 1
+          }
+          [ -n "$FCM_SERVICE_ACCOUNT_JSON" ] || {
+            echo "::error::FCM_SERVICE_ACCOUNT_JSON is required for trips_notifications"
+            exit 1
+          }
+
+      - name: Recheck the approved plan before any changes
+        id: verify_plan
+        env:
+          EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+        run: |
+          set -euo pipefail
+          baseline_version="$(scripts/ci/history-anchor.sh)"
+          supabase migration list \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" | tee "$RUNNER_TEMP/migration-history-before.txt"
+          python3 scripts/ci/check-history.py \
+            "$RUNNER_TEMP/migration-history-before.txt" \
+            "$baseline_version"
+          supabase db push \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" \
+            --dry-run 2>&1 | tee "$RUNNER_TEMP/migration-recheck.txt"
+          python3 scripts/ci/write-supabase-deployment-plan.py \
+            --dry-run "$RUNNER_TEMP/migration-recheck.txt" \
+            --manifest "$RUNNER_TEMP/rechecked-plan.json" \
+            --project-ref "$SUPABASE_PROJECT_ID" \
+            --quiet
+          actual_fingerprint="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fingerprint"])' "$RUNNER_TEMP/rechecked-plan.json")"
+          if [ "$actual_fingerprint" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::The deployment plan changed after review. No changes were applied; start a new run and review the updated plan."
+            exit 1
+          fi
+          echo "Approved plan fingerprint matches the current migration and function sources."
+
+      - name: Apply database migrations
+        id: apply_migrations
+        run: |
+          set -euo pipefail
+          supabase db push \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" \
+            --yes 2>&1 | tee "$RUNNER_TEMP/migration-apply.txt"
+          supabase db push \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --password "$SUPABASE_DB_PASSWORD" \
+            --dry-run 2>&1 | tee "$RUNNER_TEMP/migration-verify.txt"
+          if grep -qE '[0-9]{8,}_[A-Za-z0-9_]+\.sql' "$RUNNER_TEMP/migration-verify.txt"; then
+            echo "::error::Migrations remain pending after db push"
+            exit 1
+          fi
+
+      - name: Store Firebase credential as a Supabase runtime secret
+        id: store_fcm_secret
+        env:
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+        run: bash scripts/ci/store-fcm-runtime-secret.sh "$SUPABASE_PROJECT_ID"
+
+      - name: Deploy all production Edge Functions
+        id: deploy_functions
+        run: bash scripts/deploy-edge-functions.sh "$SUPABASE_PROJECT_ID"
+
+      - name: Verify deployed functions
+        id: verify_functions
+        run: |
+          set -euo pipefail
+          supabase functions list \
+            --remote="$SUPABASE_PROJECT_ID" \
+            --output-format json > "$RUNNER_TEMP/deployed-functions.json"
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(
+              Path(__import__("os").environ["RUNNER_TEMP"], "deployed-functions.json").read_text()
+          )
+          if isinstance(payload, dict):
+              payload = next((value for value in payload.values() if isinstance(value, list)), [])
+          live = {item.get("slug") or item.get("name"): item for item in payload}
+          expected = {
+              "assign-trip-drriver",
+              "create_login_entry",
+              "create_user",
+              "send_sms",
+              "super-responder",
+              "trips_notifications",
+          }
+          missing = sorted(expected - live.keys())
+          if missing:
+              raise SystemExit("Functions missing after deploy: " + ", ".join(missing))
+          for slug in sorted(expected):
+              print(f"{slug}: version {live[slug].get('version', 'unknown')}")
+          PY
+
+      - name: Deployment status
+        if: always()
+        env:
+          VALIDATE_RESULT: ${{ needs.validate.result }}
+          PLAN_RESULT: ${{ needs.plan.result }}
+          DEPLOY_RESULT: ${{ job.status }}
+        run: |
+          {
+            echo "## Supabase deployment"
+            echo
+            echo "- Environment: production"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- CLI: $SUPABASE_CLI_VERSION"
+            echo "- Validation job: $VALIDATE_RESULT"
+            echo "- Read-only plan: $PLAN_RESULT"
+            echo "- Deployment job: $DEPLOY_RESULT"
+            echo
+            echo "| Step | Result |"
+            echo "|---|---|"
+            echo "| Checkout | ${{ steps.checkout.outcome || 'not run' }} |"
+            echo "| CLI setup | ${{ steps.setup_cli.outcome || 'not run' }} |"
+            echo "| Secrets validation | ${{ steps.validate_secrets.outcome || 'not run' }} |"
+            echo "| Plan recheck | ${{ steps.verify_plan.outcome || 'not run' }} |"
+            echo "| Database migrations | ${{ steps.apply_migrations.outcome || 'not run' }} |"
+            echo "| Runtime secret | ${{ steps.store_fcm_secret.outcome || 'not run' }} |"
+            echo "| Edge Functions | ${{ steps.deploy_functions.outcome || 'not run' }} |"
+            echo "| Verification | ${{ steps.verify_functions.outcome || 'not run' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$DEPLOY_RESULT" = success ]; then
+            echo "Supabase deployment successful."
+          else
+            echo "::error::Supabase deployment did not complete successfully."
+          fi

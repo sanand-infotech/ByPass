@@ -1,0 +1,67 @@
+name: Validate Supabase Connectivity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-connectivity-validation
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+
+jobs:
+  validate:
+    name: Read-only Supabase validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        id: setup_cli
+        continue-on-error: true
+        uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Run independent connectivity checks
+        id: connectivity
+        if: always()
+        continue-on-error: true
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_POOLER_URL: ${{ secrets.SUPABASE_DB_POOLER_URL }}
+          CLI_SETUP_OUTCOME: ${{ steps.setup_cli.outcome }}
+        run: python3 scripts/ci/validate_supabase_connectivity.py
+
+      - name: Upload sanitized validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supabase-connectivity-report-${{ github.run_id }}
+          path: ${{ runner.temp }}/supabase-connectivity-report.md
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Fail if a critical validation failed
+        if: always()
+        env:
+          CRITICAL_FAILURES: ${{ steps.connectivity.outputs.critical_failures }}
+        run: |
+          if ! [[ "$CRITICAL_FAILURES" =~ ^[0-9]+$ ]]; then
+            echo "::error::Validation report did not produce a reliable result."
+            exit 1
+          fi
+          if [ "$CRITICAL_FAILURES" -gt 0 ]; then
+            echo "::error::$CRITICAL_FAILURES critical validation check(s) failed. See the run summary and report artifact."
+            exit 1
+          fi
+          echo "All required read-only connectivity checks passed."

@@ -1,0 +1,9 @@
+# Supabase
+.branches
+.temp
+.env
+# Edge Function secrets (set with `supabase secrets set`, never committed)
+functions/.env
+functions/**/.env
+# Firebase service account for trips_notifications (written by CI from a secret)
+functions/trips_notifications/service_account.json

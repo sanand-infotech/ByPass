@@ -1,0 +1,125 @@
+name: UrbanCaptain
+options:
+  bundleIdPrefix: com.urbroute
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Secrets.xcconfig
+  Release: Config/Secrets.xcconfig
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: "2.0.0"
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: "11.0.0"
+targets:
+  UrbanCaptain:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: Firebase
+        product: FirebaseCore
+      - package: Firebase
+        product: FirebaseMessaging
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: Urban Captain
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen:
+          UIImageName: LaunchLogo
+          UIColorName: LaunchBackground
+          UIImageRespectSafeAreaInsets: true
+        UIAppFonts:
+          - Poppins-Regular.ttf
+          - Poppins-Medium.ttf
+          - Poppins-SemiBold.ttf
+          - Poppins-Bold.ttf
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        NSLocationWhenInUseUsageDescription: "Urban Captain uses your location while the app is open to show your position on the map and to navigate to pickup points."
+        NSCameraUsageDescription: "Take photos of your profile, driving licence, ID and vehicle papers for your driver record."
+        NSLocationAlwaysAndWhenInUseUsageDescription: "Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
+        NSLocationAlwaysUsageDescription: "Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded."
+        UIBackgroundModes:
+          - location
+          - remote-notification
+        SUPABASE_URL: $(SUPABASE_URL)
+        SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+        BACKEND_API_URL: $(BACKEND_API_URL)
+        PORTAL_BASE_URL: $(PORTAL_BASE_URL)
+        PORTAL_API_KEY: $(PORTAL_API_KEY)
+        PORTAL_API_PREFIX: $(PORTAL_API_PREFIX)
+        PRIVACY_POLICY_URL: $(PRIVACY_POLICY_URL)
+        TERMS_URL: $(TERMS_URL)
+        HELP_URL: $(HELP_URL)
+        SUPPORT_EMAIL: $(SUPPORT_EMAIL)
+        DEMO_ENABLED: $(DEMO_ENABLED)
+        APPLE_SIGN_IN_ENABLED: $(APPLE_SIGN_IN_ENABLED)
+        GOOGLE_IOS_CLIENT_ID: $(GOOGLE_IOS_CLIENT_ID)
+    # Keychain access group so the Supabase session can be saved between launches (without it: error -34018).
+    entitlements:
+      path: Sources/App/UrbanCaptain.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.urbroute.captain.swift
+        # Push Notifications capability (APNs). Xcode switches it to production when archiving for the App Store.
+        aps-environment: development
+        # Sign in with Apple (native, ID token -> Supabase). Shown only when APPLE_SIGN_IN_ENABLED = YES.
+        com.apple.developer.applesignin:
+          - Default
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: RHLPT88684
+  UrbanCaptainTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/UnitTests
+    dependencies:
+      - target: UrbanCaptain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift.tests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: RHLPT88684
+  UrbanCaptainUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/UITests
+    dependencies:
+      - target: UrbanCaptain
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.urbroute.captain.swift.uitests
+        SWIFT_VERSION: "6.0"
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: RHLPT88684
+        TEST_TARGET_NAME: UrbanCaptain
+schemes:
+  UrbanCaptain:
+    build:
+      targets:
+        UrbanCaptain: all
+        UrbanCaptainTests: [test]
+        UrbanCaptainUITests: [test]
+    test:
+      targets:
+        - UrbanCaptainTests
+        - UrbanCaptainUITests

@@ -1,0 +1,163 @@
+{
+  "title": "UrbanRoutes: handoff of everything done, in progress and still needed",
+  "date": "2026-12-13",
+  "how_to_use": "Clone or pull the three repos on the other device, check out the branches below, then work through 'still_needed' in order. Nothing in this file is a secret: no passwords or keys are included.",
+
+  "projects": {
+    "urbanroutes-portal": {
+      "what": "Next.js 16 web portal on Vercel. Hosts all REST APIs (/api/v1), server functions and business logic.",
+      "github": "routedriveme-debug/urbanroutes-portal (private)",
+      "branch": "feature/production-db-sync",
+      "branch_head": "1367281",
+      "status": "Merged into main as PR #8 (squash commit 52c4272) and deployed to production by the user. main equals the branch exactly."
+    },
+    "urbroute-backend": {
+      "what": "Supabase migrations, rollbacks, tests, deploy notes and docs. Supabase is the database, auth and storage only.",
+      "github": "urbroute-backend (private)",
+      "branch": "feature/production-db-sync",
+      "branch_head": "e890127",
+      "status": "Pushed. NOT merged: 9 commits ahead of main, no pull request yet. Its SQL is already applied to production (see database)."
+    },
+    "urbanroutes-mobile": {
+      "what": "Android driver app (Andriod/Captain, Kotlin + Compose) and iOS driver app (IOS/Caption, Swift).",
+      "github": "urbanroutes-mobile (private)",
+      "branch": "feature/mediroutes-inspired-features",
+      "branch_head": "7ebb59b",
+      "status": "Pushed. Pull request #6 is open. Android code is NOT built or tested yet (no Android SDK set up on the old machine)."
+    }
+  },
+
+  "rules_to_keep": [
+    "Keep the architecture: Vercel (portal) has the APIs and business logic; Supabase has database, auth, storage. Do not move logic into Supabase or add duplicate APIs.",
+    "Push only to feature branches, never to main. Do not deploy without local testing and review.",
+    "Android may be changed when asked. iOS code is not changed; only docs in IOS/Caption.",
+    "Never write to the production database without the user's explicit approval. Read-only checks are fine.",
+    "Do not use the credentials or live API-docs URL from the original brief. Test on localhost only.",
+    "Never copy MediRoutes data, wording, code or design. Never store its credentials.",
+    "Do not send the user's email or personal details to outside services."
+  ],
+
+  "done": {
+    "portal": [
+      "Forgot password with an emailed 6-digit code: email -> code -> new password. Sends a code only to an active portal (desktop) account, using portal_email_exists(). Clear messages for unknown email, rate limit and wrong code.",
+      "POST /api/v1/drivers/password-reset (API key only): sends a reset code only to an active driver. 404 no_account, 429 rate_limited, 400 invalid_payload. Documented in the API docs catalog.",
+      "Passenger API from the 'js' branch, cherry-picked rather than merged: /api/v1/passenger/me, trips (book, list, view, cancel, feedback, track, verify-location), notifications and notifications/read. Passenger tokens are refused on all other routes.",
+      "Fixed main's broken build (missing recordVehicleAssignment imports) and kept a single trip-history write on cancel, written before the update so a driver's decline is recorded.",
+      "Earlier work, before this handoff: MediRoutes-inspired features (no-show, dispatch rules, trip history, vehicle paperwork per vehicle, assignment history, tracking links, notification templates, shift patterns, billing and claim fields, reports, logo).",
+      "Checks run locally: tsc, eslint, 196/196 unit tests, next build, 12 live API checks (passenger flows, 403s, driver flows), password-reset end-to-end 13/13."
+    ],
+    "database_production": [
+      "Applied to production (project urbroute) on 2026-12-13, with approval: 20261130_driver_email_exists, 20261209000100_pull_in_out_address, 20261211000400_driver_payout_methods, 20261212000100_pull_in_out_vehicle_odometer, 20261212000200_driver_location_history, 20261213000300_vehicle_paperwork_and_assignments, 20261213000400_dispatch_rules_and_trip_history, 20261213000500_notifications_tracking_shifts, 20261213000600_portal_email_exists.",
+      "Already live before that: 20261209000200, 20261209000300, 20261211000100-000300 (RLS hardening), 20261213000100-000200 (passenger access). All 16 migrations are now live.",
+      "Read-only verify after applying: 22 of 22 checks ok. Guard triggers enabled.",
+      "Incident fixed: migration 20261213000300 first failed on a hand-made production trigger (guard_driver_review_update). It rolled back cleanly, was fixed to pause only those two triggers around its backfill, was tested locally, then applied.",
+      "Backend docs updated: docs/02 (every migration, new tables, columns, functions, hand-made objects), docs/08 (production state, release steps, history repair), docs/09 (troubleshooting), plus update notes in docs/11 and the RLS release README."
+    ],
+    "android": [
+      "Forgot password screen (email -> code -> new password) using the portal endpoint, then Supabase verifyEmailOtp(RECOVERY) and updateUser.",
+      "Passenger no-show at the pickup step (POST /api/v1/trips/{id}/no-show), will-call and return times as the portal shows them, vehicle paperwork shows its vehicle.",
+      "Open trips: decline and accept no longer send app-side notifications (the portal sends them).",
+      "Checked against the deployed portal: all 31 endpoints the app calls exist, and the only notification the app still sends is allowed. No change needed for the deploy.",
+      "Store-review features (commit 7ebb59b, NOT built yet):",
+      "  - Sign in with Google (Credential Manager, ID token + nonce) and Apple (browser, PKCE, deep link urbancaptain://login-callback). Each button only shows when configured. Accounts that aren't drivers are signed back out with a clear message.",
+      "  - Delete account (Account > Privacy): sends a deletion request to the office as a support ticket (details.request = account_deletion), shows an open request instead of a second form, offers email if support is unavailable.",
+      "  - Demo: 'Explore the demo (sample data)' on the sign-in screen, also in release builds (app.demoEnabled, default on). Demo banner; Sign out becomes Exit demo. State is keyed sample/live so demo and real data never mix.",
+      "  - Privacy policy, Terms and Help links on sign-in; Account adds Report a problem, Email support, Privacy policy, Terms of service, Delete account.",
+      "  - Report button (flag icon) on the active trip screen; trip details already had 'Report a problem with this trip'.",
+      "  - No 'coming soon' text anywhere in the Android app.",
+      "  - New unit tests: auth/SocialSignInTest.kt, support/AccountDeletionTest.kt (plus earlier PasswordResetTest, NoShowTest, TripTimesTest, VehiclePaperworkContextTest).",
+      "  - New settings documented in Andriod/Captain/env.properties.example: auth.googleWebClientId, auth.appleEnabled, app.demoEnabled, links.privacyUrl, links.termsUrl, links.supportEmail."
+    ],
+    "ios": [
+      "No iOS code was changed.",
+      "IOS/Caption/ANDROID_PARITY_TODO.md lists everything Android has that iOS lacks, with APIs, messages and rules: 1 forgot password, 2 no-show, 3 trip times, 4 open trips via the portal, 5 vehicle paperwork, 6 tests, 7 App Store items (Sign in with Apple/Google, account deletion, demo, privacy and support, report button, no 'coming soon').",
+      "Bigger gap noted there: iOS still writes trips, open trips and the trip run directly to Supabase instead of through the portal API."
+    ]
+  },
+
+  "in_progress": [
+    "Android store-review features: written and pushed, but not compiled or tested. Build and test them first on the other device.",
+    "Kotlin command-line compiler was installed on the old machine (Homebrew) to check pure Kotlin files; it was not used, because the user asked not to build there."
+  ],
+
+  "still_needed": [
+    {
+      "step": 1,
+      "who": "developer, other device",
+      "what": "Build and test Android",
+      "how": [
+        "git clone or pull urbanroutes-mobile; git checkout feature/mediroutes-inspired-features",
+        "cd Andriod/Captain; cp env.properties.example env.properties and fill in portal.baseUrl (https://www.urbroute.com), portal.apiKey, supabase.url, supabase.anonKey",
+        "Accept Android SDK licences (sdkmanager --licenses), then ./gradlew :app:testDebugUnitTest :app:assembleDebug",
+        "Fix any compile errors. The newest code most likely to need small fixes: GoogleSignIn.kt and the Google/Apple parts of AuthRepository.kt (supabase-kt 3.9.0 names: FlowType, handleDeeplinks, providers.Apple/Google, providers.builtin.IDToken), the credentials/googleid library versions in libs.versions.toml, and TripRunScreen.kt (imports both Icons.Filled.Flag and Icons.Outlined.Flag).",
+        "Test on a phone: sign in, forgot password, no-show, report from an active trip, delete account request (check it appears on the portal's Support tickets page), demo enter and exit, privacy and terms links."
+      ]
+    },
+    {
+      "step": 2,
+      "who": "user",
+      "what": "Record migration history in production (blocked by the old machine's safety check; changes no data)",
+      "how": "From urbroute-backend: supabase migration repair --status applied 20261130 20261209000100 20261209000200 20261209000300 20261211000100 20261211000200 20261211000300 20261211000400 20261212000100 20261212000200 20261213000100 20261213000200 20261213000300 20261213000400 20261213000500 20261213000600, then supabase migration list. Do this before anyone uses the deploy-database.yml workflow, or it will try to re-run all 16."
+    },
+    {
+      "step": 3,
+      "who": "user / developer",
+      "what": "Merge the backend branch",
+      "how": "Open a PR from urbroute-backend feature/production-db-sync to main (9 commits: migrations, the migration-6 fix, deploy notes, docs). Backend PR #5 (feature/shift-odometer-tracking-fixes) is still open; its two migrations are already included in this branch and live, so #5 can be closed after merging."
+    },
+    {
+      "step": 4,
+      "who": "company (legal) + developer",
+      "what": "Publish a real privacy policy and terms (store blocker)",
+      "how": "urbanroutes-portal src/app/(marketing)/privacy/page.tsx and terms/page.tsx are placeholders saying the policy isn't published. Both app stores reject apps whose privacy link points to a placeholder. The policy must cover driver location tracking, documents and photos, trip data (health-adjacent NEMT), push tokens and account deletion."
+    },
+    {
+      "step": 5,
+      "who": "developer (portal)",
+      "what": "Add a public account-deletion page for Google Play",
+      "how": "Play Console asks for a web URL where users can request deletion outside the app, for example https://www.urbroute.com/account-deletion. It should say how to request deletion (in the app: Account > Privacy > Delete account, or by email to the support address), and what is deleted and what is kept. Not built yet."
+    },
+    {
+      "step": 6,
+      "who": "user",
+      "what": "Turn on Google and Apple sign-in (optional; buttons stay hidden until then)",
+      "how": [
+        "Google (free): Google Cloud console > create OAuth clients: one 'Web application' (its client id goes in auth.googleWebClientId and in Supabase > Authentication > Providers > Google > Client IDs) and one 'Android' with package com.urbroute.captain and the signing SHA-1 (debug and release). Enable the Google provider in Supabase.",
+        "Apple (needs the existing paid Apple Developer account): create a Services ID and key, enable the Apple provider in Supabase, add urbancaptain://login-callback to Supabase > Authentication > URL Configuration > Redirect URLs, then set auth.appleEnabled=true.",
+        "Only accounts whose verified email matches a driver the office created can sign in. Apple 'Hide my email' will not match."
+      ]
+    },
+    {
+      "step": 7,
+      "who": "user",
+      "what": "Store listings",
+      "how": "Set links.supportEmail in env.properties. In Play Console and App Store Connect, fill in the data-safety and privacy forms, the account-deletion URL, and review access: either describe 'Explore the demo' or create a real test driver account (that is a production data change, so the user does it)."
+    },
+    {
+      "step": 8,
+      "who": "developer",
+      "what": "Merge the mobile PR",
+      "how": "After step 1 passes, merge urbanroutes-mobile PR #6 (feature/mediroutes-inspired-features)."
+    },
+    {
+      "step": 9,
+      "who": "iOS developer",
+      "what": "Bring iOS up to Android",
+      "how": "Follow IOS/Caption/ANDROID_PARITY_TODO.md. For App Store: if Google sign-in is offered on iOS, Sign in with Apple must be offered too (guideline 4.8); account deletion must start in the app (5.1.1(v)). Also remove or finish the iOS payout-details stub (the backend driver_payout_methods is live now)."
+    }
+  ],
+
+  "known_risks": [
+    "Android store-review code is unbuilt; expect small compile fixes.",
+    "Supabase Auth now uses PKCE in the Android app (needed for Apple). Email/password, password reset (OTP) and Google ID-token sign-in are not affected, but test them.",
+    "Production has objects made by hand that are in no migration (for example the guard_driver_review_update triggers). Before any future migration, compare production triggers and functions with a local build, read-only.",
+    "Production migration history is empty until step 2 is done."
+  ],
+
+  "local_test_setup_reference": {
+    "portal_dev": "cd urbanroutes-portal; NEXT_PUBLIC_SUPABASE_URL=<local supabase> NEXT_PUBLIC_SUPABASE_ANON_KEY=<local anon key> PORTAL_REST_API_KEYS=<local test key> npx next dev -p 3100",
+    "portal_checks": "npx tsc --noEmit; npx eslint src; npm test; npx next build",
+    "local_database": "urbroute-backend: tests/e2e/scripts/build-migrations.sh, then cd tests/e2e && supabase start / supabase db reset / supabase test db (111 pgTAP tests passed)",
+    "test_logins": "Local seed only: admin@example.test, driver1@example.test, driver2@example.test, rider1@example.test, rider2@example.test with the local test password from the e2e seed. Never use these against production."
+  }
+}

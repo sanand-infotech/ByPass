@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>APPLE_SIGN_IN_ENABLED</key>
+	<string>$(APPLE_SIGN_IN_ENABLED)</string>
+	<key>BACKEND_API_URL</key>
+	<string>$(BACKEND_API_URL)</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Urban Captain</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>DEMO_ENABLED</key>
+	<string>$(DEMO_ENABLED)</string>
+	<key>GOOGLE_IOS_CLIENT_ID</key>
+	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>HELP_URL</key>
+	<string>$(HELP_URL)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos of your profile, driving licence, ID and vehicle papers for your driver record.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Urban Captain uses your location in the background during an active trip or while you are set to Driving, so dispatch can see your live position and an accurate route and mileage are recorded.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Urban Captain uses your location while the app is open to show your position on the map and to navigate to pickup points.</string>
+	<key>PORTAL_API_KEY</key>
+	<string>$(PORTAL_API_KEY)</string>
+	<key>PORTAL_API_PREFIX</key>
+	<string>$(PORTAL_API_PREFIX)</string>
+	<key>PORTAL_BASE_URL</key>
+	<string>$(PORTAL_BASE_URL)</string>
+	<key>PRIVACY_POLICY_URL</key>
+	<string>$(PRIVACY_POLICY_URL)</string>
+	<key>SUPABASE_ANON_KEY</key>
+	<string>$(SUPABASE_ANON_KEY)</string>
+	<key>SUPABASE_URL</key>
+	<string>$(SUPABASE_URL)</string>
+	<key>SUPPORT_EMAIL</key>
+	<string>$(SUPPORT_EMAIL)</string>
+	<key>TERMS_URL</key>
+	<string>$(TERMS_URL)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Poppins-Regular.ttf</string>
+		<string>Poppins-Medium.ttf</string>
+		<string>Poppins-SemiBold.ttf</string>
+		<string>Poppins-Bold.ttf</string>
+	</array>
+	<key>UIApplicationSupportsIndirectInputEvents</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>remote-notification</string>
+	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<key>UIImageName</key>
+		<string>LaunchLogo</string>
+		<key>UIImageRespectSafeAreaInsets</key>
+		<true/>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

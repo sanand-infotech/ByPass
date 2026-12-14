@@ -1,0 +1,419 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-brand-purple: #6d3aa6;
+  --color-brand-orange: #ff7a1a;
+  --color-brand-sky: #4fc3f7;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-display), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-ink-muted: var(--ink-muted);
+  --radius-sm: calc(var(--radius) * 0.65);
+  --radius-md: calc(var(--radius) * 0.85);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.35);
+  --radius-2xl: calc(var(--radius) * 1.75);
+  --radius-3xl: calc(var(--radius) * 2.15);
+  --radius-4xl: calc(var(--radius) * 2.55);
+}
+
+/*
+ * Light theme — "Linen".
+ * Warm, low-glare neutrals instead of stark blue-white: the page is a soft
+ * paper tone, cards sit one step brighter (never pure #fff), and the sidebar
+ * is a deep plum so most of the chrome is calm and the content stands out.
+ * Text ink is a violet-tinted charcoal rather than pure black.
+ */
+:root {
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --background: oklch(0.968 0.006 80);
+  --foreground: oklch(0.235 0.018 285);
+  --card: oklch(0.992 0.0035 85);
+  --card-foreground: oklch(0.235 0.018 285);
+  --popover: oklch(0.995 0.003 85);
+  --popover-foreground: oklch(0.235 0.018 285);
+  --surface-sunken: oklch(0.948 0.007 80);
+  --primary: oklch(0.5 0.17 292);
+  --primary-foreground: oklch(0.985 0.006 292);
+  --secondary: oklch(0.94 0.008 80);
+  --secondary-foreground: oklch(0.29 0.02 285);
+  --muted: oklch(0.947 0.007 80);
+  --muted-foreground: oklch(0.5 0.016 285);
+  --accent: oklch(0.935 0.028 292);
+  --accent-foreground: oklch(0.34 0.11 292);
+  --destructive: oklch(0.56 0.2 27);
+  --success: oklch(0.55 0.13 158);
+  --warning: oklch(0.66 0.15 62);
+  --info: oklch(0.56 0.13 240);
+  --border: oklch(0.895 0.009 80);
+  --input: oklch(0.87 0.011 80);
+  --ring: oklch(0.56 0.16 292);
+  /* Charts — validated categorical order (violet, orange, aqua, blue, magenta). */
+  --chart-1: #6a4ce2;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #257de0;
+  --chart-5: #ee7fac;
+  --radius: 0.7rem;
+  --sidebar: oklch(0.235 0.042 292);
+  --sidebar-foreground: oklch(0.91 0.014 292);
+  --sidebar-muted: oklch(0.72 0.03 292);
+  --sidebar-primary: oklch(0.78 0.15 58);
+  --sidebar-primary-foreground: oklch(0.22 0.04 292);
+  --sidebar-accent: oklch(0.31 0.055 292);
+  --sidebar-accent-foreground: oklch(0.985 0.005 292);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.78 0.15 58);
+  /* Deep plum bands on the public site (hero, footer, sign-in panel). */
+  --ink: oklch(0.215 0.05 292);
+  --ink-foreground: oklch(0.97 0.008 292);
+  --ink-muted: oklch(0.78 0.03 292);
+}
+
+/*
+ * Dark theme — "Dusk".
+ * Lifted off pure black so cards read as surfaces, with the same violet
+ * tint and orange sidebar accent as the light theme so both feel like one
+ * product.
+ */
+.dark {
+  --background: oklch(0.165 0.012 285);
+  --foreground: oklch(0.955 0.006 285);
+  --card: oklch(0.2 0.014 285);
+  --card-foreground: oklch(0.955 0.006 285);
+  --popover: oklch(0.225 0.016 285);
+  --popover-foreground: oklch(0.955 0.006 285);
+  --surface-sunken: oklch(0.18 0.012 285);
+  --primary: oklch(0.72 0.15 295);
+  --primary-foreground: oklch(0.18 0.04 292);
+  --secondary: oklch(0.255 0.016 285);
+  --secondary-foreground: oklch(0.93 0.008 285);
+  --muted: oklch(0.24 0.014 285);
+  --muted-foreground: oklch(0.71 0.015 285);
+  --accent: oklch(0.275 0.035 292);
+  --accent-foreground: oklch(0.95 0.02 292);
+  --destructive: oklch(0.68 0.19 25);
+  --success: oklch(0.73 0.14 158);
+  --warning: oklch(0.8 0.14 75);
+  --info: oklch(0.74 0.11 240);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.72 0.15 295);
+  --chart-1: #9887ef;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #338ced;
+  --chart-5: #e24d8b;
+  --sidebar: oklch(0.14 0.012 285);
+  --sidebar-foreground: oklch(0.9 0.01 285);
+  --sidebar-muted: oklch(0.66 0.015 285);
+  --sidebar-primary: oklch(0.78 0.15 58);
+  --sidebar-primary-foreground: oklch(0.2 0.04 292);
+  --sidebar-accent: oklch(0.235 0.03 292);
+  --sidebar-accent-foreground: oklch(0.98 0.006 292);
+  --sidebar-border: oklch(1 0 0 / 7%);
+  --sidebar-ring: oklch(0.78 0.15 58);
+  --ink: oklch(0.215 0.04 292);
+  --ink-foreground: oklch(0.97 0.008 292);
+  --ink-muted: oklch(0.76 0.025 292);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 35%, transparent) transparent;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans selection:bg-primary/20 selection:text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtle-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-12deg); }
+  40% { transform: rotate(10deg); }
+  60% { transform: rotate(-6deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@utility animate-page-enter {
+  animation: page-enter 240ms var(--ease-spring) both;
+}
+
+@utility animate-subtle-pop {
+  animation: subtle-pop 180ms var(--ease-spring) both;
+}
+
+/* Staggered entrance for card grids: children rise in one after another. */
+@utility stagger-children {
+  & > * {
+    animation: rise-in 360ms var(--ease-spring) both;
+  }
+  & > *:nth-child(2) { animation-delay: 40ms; }
+  & > *:nth-child(3) { animation-delay: 80ms; }
+  & > *:nth-child(4) { animation-delay: 120ms; }
+  & > *:nth-child(5) { animation-delay: 160ms; }
+  & > *:nth-child(6) { animation-delay: 200ms; }
+  & > *:nth-child(n + 7) { animation-delay: 240ms; }
+}
+
+@utility surface-elevated {
+  box-shadow:
+    0 1px 2px oklch(0.3 0.03 285 / 5%),
+    0 6px 16px -6px oklch(0.3 0.03 285 / 8%);
+}
+
+.dark .surface-elevated {
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 4%),
+    0 6px 18px -6px oklch(0 0 0 / 45%);
+}
+
+/* Lift on hover for clickable cards. */
+@utility hover-lift {
+  transition:
+    transform 180ms var(--ease-spring),
+    box-shadow 180ms var(--ease-spring),
+    border-color 180ms ease;
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px oklch(0.3 0.03 285 / 6%),
+      0 14px 28px -12px oklch(0.3 0.03 285 / 18%);
+  }
+}
+
+.dark .hover-lift:hover {
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 5%),
+    0 14px 30px -12px oklch(0 0 0 / 60%);
+}
+
+/* Soft tinted wash behind page headers. */
+@utility bg-page-hero {
+  background-image:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklch, var(--primary) 11%, transparent) 0%, transparent 55%),
+    radial-gradient(90% 120% at 100% 0%, color-mix(in oklch, var(--sidebar-primary) 10%, transparent) 0%, transparent 60%);
+}
+
+@utility skeleton-shimmer {
+  background-image: linear-gradient(90deg,
+      transparent 0%,
+      color-mix(in oklch, var(--foreground) 6%, transparent) 50%,
+      transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-subtle-pop,
+  .stagger-children > *,
+  .skeleton-shimmer {
+    animation: none !important;
+  }
+  .hover-lift:hover {
+    transform: none;
+  }
+}
+
+@utility bg-brand-gradient {
+  background-image: linear-gradient(135deg,
+      var(--color-brand-purple) 0%,
+      var(--color-brand-orange) 65%,
+      var(--color-brand-sky) 100%);
+}
+
+/* ---------- Public site ---------- */
+
+html:has(.marketing-root) {
+  scroll-behavior: smooth;
+}
+
+/* Violet and orange light pooling on the plum ink bands. */
+@utility bg-ink-glow {
+  background-image:
+    radial-gradient(60% 70% at 85% 10%, oklch(0.6 0.2 292 / 45%) 0%, transparent 70%),
+    radial-gradient(45% 55% at 5% 95%, oklch(0.72 0.17 50 / 28%) 0%, transparent 70%),
+    radial-gradient(35% 40% at 40% 0%, oklch(0.7 0.12 220 / 14%) 0%, transparent 70%);
+}
+
+/* Faint blueprint grid that fades out towards the edges. */
+@utility bg-grid-fade {
+  background-image:
+    linear-gradient(to right, oklch(1 0 0 / 6%) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(1 0 0 / 6%) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 40%, black 30%, transparent 80%);
+}
+
+/* Warm headline highlight used on the ink bands. */
+@utility text-ink-gradient {
+  background-image: linear-gradient(100deg, oklch(0.84 0.13 65) 0%, oklch(0.78 0.15 20) 45%, oklch(0.78 0.13 300) 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -8px; }
+}
+
+@keyframes route-dash {
+  to { stroke-dashoffset: -40; }
+}
+
+@utility animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+@utility animate-route {
+  stroke-dasharray: 6 8;
+  animation: route-dash 1.6s linear infinite;
+}
+
+/* Sections glide up as they scroll into view (scroll-driven, no JS). Only
+   position animates, never opacity, so content is always readable, including
+   for crawlers, print and full-page captures. Browsers without view
+   timelines simply show the content in place. */
+@keyframes reveal-up {
+  from {
+    translate: 0 28px;
+    scale: 0.985;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: reveal-up linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.marketing-root) {
+    scroll-behavior: auto;
+  }
+  .animate-float,
+  .animate-route,
+  .reveal {
+    animation: none !important;
+  }
+}
+
+/* Printing a bill (Reports → Billing): only its print copy, which is
+   portalled straight into <body>, goes on paper. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body:has(> .print-only) > :not(.print-only) {
+    display: none !important;
+  }
+  body:has(> .print-only) {
+    background: white !important;
+  }
+}

@@ -1,0 +1,266 @@
+import { createHash, timingSafeEqual } from "node:crypto"
+import { createClient, type SupabaseClient } from "@supabase/supabase-js"
+import type { NextRequest } from "next/server"
+
+import { apiError } from "@/lib/api/response"
+import { mustChangePassword } from "@/lib/auth/password-policy"
+import type { Database, UserType } from "@/lib/supabase/database.types"
+
+export type RestAuthContext = {
+  supabase: SupabaseClient<Database>
+  authUserId: string
+  userId: number
+  userUuid: string
+  orgId: number
+  userType: UserType
+  driverId: number | null
+  /** `passengers.id` for a passenger account, otherwise null. */
+  passengerId: number | null
+  name: string | null
+  email: string | null
+  fullDispatch: boolean
+  fullDriver: boolean
+  fullVehicle: boolean
+  fullPassenger: boolean
+  canDispatch: boolean
+  canManageDrivers: boolean
+  canManagePassengers: boolean
+  /** Set on new driver accounts until they replace their temporary password. */
+  mustChangePassword: boolean
+}
+
+function configuredApiKeys(): string[] {
+  const raw =
+    process.env.PORTAL_REST_API_KEYS ||
+    process.env.REST_API_KEY ||
+    process.env.API_SECRET_KEY ||
+    ""
+  return raw
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean)
+}
+
+function safeEquals(a: string, b: string): boolean {
+  const digestA = createHash("sha256").update(a).digest()
+  const digestB = createHash("sha256").update(b).digest()
+  return timingSafeEqual(digestA, digestB)
+}
+
+function extractApiKey(req: NextRequest): string | null {
+  const headerKey = req.headers.get("x-api-key")?.trim()
+  if (headerKey) return headerKey
+
+  const auth = req.headers.get("authorization")?.trim()
+  if (auth && auth.toLowerCase().startsWith("apikey ")) {
+    const token = auth.slice(7).trim()
+    return token || null
+  }
+  return null
+}
+
+function extractSupabaseToken(req: NextRequest): string | null {
+  const dedicated =
+    req.headers.get("x-supabase-token")?.trim() ||
+    req.headers.get("x-supabase-access-token")?.trim()
+  if (dedicated) return dedicated
+
+  const auth = req.headers.get("authorization")?.trim()
+  if (auth && auth.toLowerCase().startsWith("bearer ")) {
+    const token = auth.slice(7).trim()
+    return token || null
+  }
+  return null
+}
+
+export function verifyRestApiKey(req: NextRequest): Response | null {
+  const keys = configuredApiKeys()
+  if (keys.length === 0) {
+    return apiError(
+      "REST API keys are not configured on the server (set PORTAL_REST_API_KEYS).",
+      503,
+      "api_keys_unconfigured"
+    )
+  }
+
+  const presented = extractApiKey(req)
+  if (!presented || !keys.some((k) => safeEquals(k, presented))) {
+    return apiError("Missing or invalid API key.", 401, "invalid_api_key")
+  }
+  return null
+}
+
+/**
+ * Passenger accounts are denied on every route unless it opts in with
+ * `allowPassenger`. Legacy routes were written for staff and drivers, so this keeps
+ * them closed by default; passenger endpoints live under /api/v1/passenger/*.
+ */
+export type AuthenticateOptions = { allowPassenger?: boolean }
+
+export async function authenticateRestRequest(
+  req: NextRequest,
+  opts: AuthenticateOptions = {}
+): Promise<{ ctx: RestAuthContext } | { response: Response }> {
+  const keyError = verifyRestApiKey(req)
+  if (keyError) return { response: keyError }
+
+  const token = extractSupabaseToken(req)
+  if (!token) {
+    return {
+      response: apiError(
+        "Missing Supabase session token (pass Authorization: Bearer <token> or x-supabase-token).",
+        401,
+        "missing_supabase_token"
+      ),
+    }
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !anonKey) {
+    return {
+      response: apiError("Supabase client environment is not configured.", 500),
+    }
+  }
+
+  const supabase = createClient<Database>(url, anonKey, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  })
+
+  const {
+    data: { user: authUser },
+    error: authError,
+  } = await supabase.auth.getUser(token)
+
+  if (authError || !authUser) {
+    return {
+      response: apiError(
+        authError?.message || "Invalid or expired Supabase session token.",
+        401,
+        "invalid_supabase_token"
+      ),
+    }
+  }
+
+  const { data: userRow, error: userErr } = await supabase
+    .from("users")
+    .select("id, uuid, org_id, user_type, name, email, is_active")
+    .eq("uuid", authUser.id)
+    .maybeSingle()
+
+  if (userErr || !userRow || userRow.is_active === false) {
+    return {
+      response: apiError("User account not found or inactive.", 403, "user_inactive"),
+    }
+  }
+
+  if (!userRow.org_id) {
+    return {
+      response: apiError(
+        "User account is not linked to an organization.",
+        403,
+        "no_organization"
+      ),
+    }
+  }
+
+  if (userRow.user_type === "passenger" && !opts.allowPassenger) {
+    return {
+      response: apiError(
+        "Passenger accounts cannot use this endpoint. Use /api/v1/passenger/*.",
+        403,
+        "forbidden"
+      ),
+    }
+  }
+  let fullDispatch = false
+  let fullDriver = false
+  let fullVehicle = false
+  let fullPassenger = false
+
+  if (userRow.user_type === "desktop") {
+    const { data: desktopRow } = await supabase
+      .from("desktop")
+      .select("full_dispatch, full_driver, full_vehicle, full_passenger")
+      .eq("uuid", userRow.uuid ?? authUser.id)
+      .maybeSingle()
+
+    if (!desktopRow) {
+      return {
+        response: apiError("Desktop operator profile missing.", 403, "desktop_missing"),
+      }
+    }
+    fullDispatch = Boolean(desktopRow.full_dispatch)
+    fullDriver = Boolean(desktopRow.full_driver)
+    fullVehicle = Boolean(desktopRow.full_vehicle)
+    fullPassenger = Boolean(desktopRow.full_passenger)
+  }
+
+  let driverId: number | null = null
+  if (userRow.user_type === "driver") {
+    const { data: driverRow } = await supabase
+      .from("drivers")
+      .select("id")
+      .eq("uuid", userRow.uuid ?? authUser.id)
+      .eq("org_id", userRow.org_id)
+      .maybeSingle()
+    driverId = driverRow?.id ?? null
+  }
+
+  let passengerId: number | null = null
+  if (userRow.user_type === "passenger") {
+    const { data: passengerRow } = await supabase
+      .from("passengers")
+      .select("id")
+      .eq("uuid", userRow.uuid ?? authUser.id)
+      .eq("org_id", userRow.org_id)
+      .maybeSingle()
+    passengerId = passengerRow?.id ?? null
+  }
+  const userType = (userRow.user_type ?? "desktop") as UserType
+  const isAdmin =
+    userType !== "desktop" && userType !== "driver" && userType !== "passenger"
+
+  return {
+    ctx: {
+      supabase,
+      authUserId: authUser.id,
+      userId: userRow.id,
+      userUuid: userRow.uuid ?? authUser.id,
+      orgId: userRow.org_id,
+      userType,
+      driverId,
+      passengerId,
+      name: userRow.name,
+      email: userRow.email,
+      fullDispatch,
+      fullDriver,
+      fullVehicle,
+      fullPassenger,
+      canDispatch: isAdmin || (userType === "desktop" && fullDispatch),
+      canManageDrivers: isAdmin || (userType === "desktop" && fullDriver),
+      canManagePassengers: isAdmin || (userType === "desktop" && fullPassenger),
+      mustChangePassword: mustChangePassword(authUser.app_metadata),
+    },
+  }
+}
+
+/** True for admin and desktop operators; false for drivers and passengers. */
+export function isStaff(ctx: Pick<RestAuthContext, "userType">): boolean {
+  return ctx.userType !== "driver" && ctx.userType !== "passenger"
+}
+
+/** 403 response for drivers and passengers on org-wide (staff-only) reads, otherwise null. */
+export function denyNonStaff(ctx: Pick<RestAuthContext, "userType">): Response | null {
+  return isStaff(ctx)
+    ? null
+    : apiError("Forbidden: staff access required.", 403, "forbidden")
+}

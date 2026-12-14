@@ -1,0 +1,22 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+**/service_account.json
+*.p8
+*.pem
+*.key
+
+# Supabase CLI state
+supabase/.temp/
+supabase/.branches/
+
+# Output of scripts/pull-remote.sh that can hold sensitive data: review before committing.
+database/remote/roles.sql
+database/private-export/
+
+.DS_Store
+node_modules/
+# Output of scripts/pull-remote.sh (regenerate; never commit)
+discovery/
+__pycache__/

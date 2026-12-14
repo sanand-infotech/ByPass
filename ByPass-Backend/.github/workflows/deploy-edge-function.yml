@@ -1,0 +1,310 @@
+# Deploys ONE Supabase Edge Function, chosen from a dropdown. Nothing else is touched.
+#
+# Actions → "Deploy Edge Function" → Run workflow → pick function + environment → Run.
+# Execution secrets come from the chosen GitHub Environment. The proposal job uses repository
+# scoped read credentials when available so it can include the live function state before approval.
+# Function runtime secrets (SB_SERVICE_ROLE_KEY, Twilio, …) live in Supabase, not here.
+name: Deploy Edge Function
+
+on:
+  workflow_dispatch:
+    inputs:
+      function:
+        description: Edge Function to deploy
+        type: choice
+        required: true
+        options:
+          # The list is generated from supabase/functions/: run `node scripts/sync-workflow-options.mjs`
+          # after adding a function. The "Validate" workflow fails while it is out of date.
+          # BEGIN GENERATED: functions
+          - assign-trip-drriver
+          - create_login_entry
+          - create_user
+          - send_sms
+          - super-responder
+          - trips_notifications
+          # END GENERATED: functions
+      environment:
+        description: Target environment (a GitHub Environment holding that project's secrets)
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
+      allow_config_change:
+        description: Allow changing the function's verify_jwt setting from what is live now
+        type: boolean
+        default: false
+      strict_checks:
+        description: Fail the run if deno lint / type check report problems (advisory by default)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  deployments: read
+
+# One deploy per function per environment at a time; a second run waits instead of racing.
+concurrency:
+  group: deploy-fn-${{ inputs.environment }}-${{ inputs.function }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: 3.5.0
+  FUNCTION: ${{ inputs.function }}
+
+jobs:
+  checks:
+    name: Checks (${{ inputs.function }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - name: Function exists
+        id: function_exists
+        run: |
+          test -f "supabase/functions/$FUNCTION/index.ts" || { echo "::error::supabase/functions/$FUNCTION/index.ts not found"; exit 1; }
+          node scripts/sync-workflow-options.mjs --check
+
+      - uses: denoland/setup-deno@v2
+        id: setup_deno
+        with:
+          deno-version: v2.x
+
+      - name: Lint
+        id: lint
+        continue-on-error: ${{ !inputs.strict_checks }}
+        run: deno lint "supabase/functions/$FUNCTION" supabase/functions/_shared
+
+      - name: Type check
+        id: type_check
+        continue-on-error: ${{ !inputs.strict_checks }}
+        run: deno check "supabase/functions/$FUNCTION/index.ts"
+
+      - name: Function tests
+        id: function_tests
+        run: |
+          if [ -f "supabase/functions/$FUNCTION/handler_test.ts" ]; then
+            deno test "supabase/functions/$FUNCTION/handler_test.ts"
+          fi
+          case "$FUNCTION" in
+            get_location_from_address|super-responder)
+              deno test supabase/functions/_shared/geocoding_test.ts
+              ;;
+          esac
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Deploy Edge Function
+          SUMMARY_JOB: Checks (${{ inputs.function }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Function|${{ inputs.function }}
+            Environment|${{ inputs.environment }}
+            Strict checks|${{ inputs.strict_checks }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Function exists and options are in sync|${{ steps.function_exists.outcome || 'not run' }}
+            Setup Deno|${{ steps.setup_deno.outcome || 'not run' }}
+            Lint|${{ steps.lint.outcome || 'not run' }}
+            Type check|${{ steps.type_check.outcome || 'not run' }}
+            Function tests|${{ steps.function_tests.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
+
+  plan:
+    name: Proposal (${{ inputs.function }} → ${{ inputs.environment }})
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      fingerprint: ${{ steps.proposal.outputs.fingerprint }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ inputs.environment == 'production' && secrets.SUPABASE_ACCESS_TOKEN || (inputs.environment == 'staging' && secrets.SUPABASE_STAGING_ACCESS_TOKEN) }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || (inputs.environment == 'staging' && secrets.SUPABASE_STAGING_PROJECT_REF) }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Read current remote function state when preview credentials are available
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Repository-scoped preview access token is required before approval."; exit 1; }
+          [ -n "$PROJECT_REF" ] || { echo "::error::Repository-scoped project ref is required before approval."; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid project ref for the selected environment."; exit 1; }
+          supabase functions list \
+            --remote="$PROJECT_REF" \
+            --output-format json > "$RUNNER_TEMP/live-functions.json"
+
+      - name: Display proposal and fingerprint it
+        id: proposal
+        env:
+          ALLOW_CONFIG_CHANGE: ${{ inputs.allow_config_change }}
+        run: |
+          set -euo pipefail
+          args=(
+            --function "$FUNCTION"
+            --environment "${{ inputs.environment }}"
+            --project-ref "$PROJECT_REF"
+            --manifest "$RUNNER_TEMP/function-plan.json"
+          )
+          if [ "$ALLOW_CONFIG_CHANGE" = true ]; then
+            args+=(--allow-config-change)
+          fi
+          if [ -f "$RUNNER_TEMP/live-functions.json" ]; then
+            args+=(--live-json "$RUNNER_TEMP/live-functions.json")
+          fi
+          python3 scripts/ci/write-function-deployment-plan.py "${args[@]}"
+
+      - name: Save proposal artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: edge-function-plan-${{ inputs.function }}-${{ inputs.environment }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/function-plan.json
+          retention-days: 14
+
+  deploy:
+    name: Deploy ${{ inputs.function }} → ${{ inputs.environment }}
+    needs: [checks, plan]
+    if: inputs.environment != 'production' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Configure required reviewers on both target Environments before enabling deployments.
+    environment: ${{ inputs.environment }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ inputs.environment == 'production' && secrets.SUPABASE_PROJECT_ID || (inputs.environment == 'staging' && secrets.SUPABASE_PROJECT_REF) }}
+      SUPABASE_YES: "1"
+    steps:
+      - uses: actions/checkout@v4
+        id: checkout
+
+      - name: Require configured deployment reviewers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ENVIRONMENT: ${{ inputs.environment }}
+        run: python3 scripts/ci/require_environment_reviewers.py
+
+      - uses: supabase/setup-cli@v1
+        id: setup_cli
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+
+      - name: Secrets present
+        id: secrets_present
+        run: |
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN is not set for environment '${{ inputs.environment }}'"; exit 1; }
+          [ -n "$PROJECT_REF" ] || { echo "::error::SUPABASE_PROJECT_REF is not set for environment '${{ inputs.environment }}'"; exit 1; }
+          [[ "$PROJECT_REF" =~ ^[a-z0-9]{20}$ ]] || { echo "::error::Invalid project ref for environment '${{ inputs.environment }}'"; exit 1; }
+
+      - name: Verify the approved source proposal
+        id: verify_plan
+        env:
+          EXPECTED_FINGERPRINT: ${{ needs.plan.outputs.fingerprint }}
+          ALLOW_CONFIG_CHANGE: ${{ inputs.allow_config_change }}
+        run: |
+          set -euo pipefail
+          args=(
+            --function "$FUNCTION"
+            --environment "${{ inputs.environment }}"
+            --project-ref "$PROJECT_REF"
+            --manifest "$RUNNER_TEMP/rechecked-function-plan.json"
+          )
+          if [ "$ALLOW_CONFIG_CHANGE" = true ]; then
+            args+=(--allow-config-change)
+          fi
+          python3 scripts/ci/write-function-deployment-plan.py "${args[@]}"
+          actual="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fingerprint"])' "$RUNNER_TEMP/rechecked-function-plan.json")"
+          if [ "$actual" != "$EXPECTED_FINGERPRINT" ]; then
+            echo "::error::Function sources changed after review. No deployment was performed; start a new run and review the updated proposal."
+            exit 1
+          fi
+
+      - name: Compare verify_jwt with what is live
+        id: jwt
+        env:
+          ALLOW: ${{ inputs.allow_config_change }}
+        run: |
+          wanted=$(python3 scripts/ci/function-config.py "$FUNCTION" verify_jwt)
+          supabase functions list --remote="$PROJECT_REF" --output-format json > live.json
+          live=$(python3 - <<'PY'
+          import json, os
+          d = json.load(open("live.json"))
+          if isinstance(d, dict):
+              d = next((v for v in d.values() if isinstance(v, list)), [])
+          f = next((f for f in d if (f.get("slug") or f.get("name")) == os.environ["FUNCTION"]), None)
+          print("absent" if f is None else str(f.get("verify_jwt", "unknown")).lower())
+          PY
+          )
+          echo "config verify_jwt=$wanted, live verify_jwt=$live"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+          if [ "$live" != absent ] && [ "$live" != unknown ] && [ "$live" != "$wanted" ] && [ "$ALLOW" != true ]; then
+            echo "::error::verify_jwt would change from $live to $wanted. Update supabase/config.jsonc or re-run with allow_config_change."
+            exit 1
+          fi
+
+      - name: Store Firebase runtime secret (trips_notifications)
+        id: firebase_service_account
+        if: inputs.function == 'trips_notifications'
+        env:
+          FCM_SERVICE_ACCOUNT_JSON: ${{ secrets.FCM_SERVICE_ACCOUNT_JSON }}
+        run: |
+          [ -n "$FCM_SERVICE_ACCOUNT_JSON" ] || { echo "::error::FCM_SERVICE_ACCOUNT_JSON is required to deploy trips_notifications"; exit 1; }
+          bash scripts/ci/store-fcm-runtime-secret.sh "$PROJECT_REF"
+
+      - name: Deploy
+        id: deploy_function
+        run: supabase functions deploy "$FUNCTION" --remote="$PROJECT_REF" --use-api
+
+      - name: Verify
+        id: verify_deployment
+        run: |
+          supabase functions list --remote="$PROJECT_REF" --output-format json > after.json
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os
+          d = json.load(open("after.json"))
+          if isinstance(d, dict):
+              d = next((v for v in d.values() if isinstance(v, list)), [])
+          fn = os.environ["FUNCTION"]
+          f = next((f for f in d if (f.get("slug") or f.get("name")) == fn), None)
+          if f is None:
+              raise SystemExit(f"::error::{fn} is not listed after deploy")
+          print(f"### Deployed `{fn}`\n")
+          print("| Field | Value |\n|---|---|")
+          for k in ("version", "status", "verify_jwt", "updated_at"):
+              print(f"| {k} | {f.get(k, '—')} |")
+          PY
+          # CORS preflight: proves the function is reachable without running its logic.
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS "https://$PROJECT_REF.supabase.co/functions/v1/$FUNCTION")
+          echo "OPTIONS /functions/v1/$FUNCTION → $code" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 200 ] || { echo "::error::preflight returned $code"; exit 1; }
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Environment: **${{ inputs.environment }}** · commit \`${GITHUB_SHA::7}\` · by @${GITHUB_ACTOR}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write run summary
+        if: always()
+        env:
+          SUMMARY_WORKFLOW: Deploy Edge Function
+          SUMMARY_JOB: Deploy (${{ inputs.function }} → ${{ inputs.environment }})
+          SUMMARY_STATUS: ${{ job.status }}
+          SUMMARY_DETAILS: |
+            Function|${{ inputs.function }}
+            Environment|${{ inputs.environment }}
+            Allow verify_jwt change|${{ inputs.allow_config_change }}
+            Strict checks|${{ inputs.strict_checks }}
+          SUMMARY_STEPS: |
+            Checkout|${{ steps.checkout.outcome || 'not run' }}
+            Setup Supabase CLI|${{ steps.setup_cli.outcome || 'not run' }}
+            Secrets present|${{ steps.secrets_present.outcome || 'not run' }}
+            Verify approved proposal|${{ steps.verify_plan.outcome || 'not run' }}
+            Firebase service account|${{ steps.firebase_service_account.outcome || 'not run' }}
+            Compare verify_jwt|${{ steps.jwt.outcome || 'not run' }}
+            Deploy function|${{ steps.deploy_function.outcome || 'not run' }}
+            Verify deployment and preflight|${{ steps.verify_deployment.outcome || 'not run' }}
+        run: python3 scripts/ci/write-run-summary.py
