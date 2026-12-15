@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { addressChanged, buildTripInsert, buildTripUpdate, createTripSchema, randomOtp, serializeLatLon, tripAssignedMessage } from "./create.ts"
+import { addressChanged, buildTripInsert, buildTripUpdate, createTripSchema, missingAddressError, randomOtp, serializeLatLon, tripAssignedMessage } from "./create.ts"
 
 const base = {
   passengerId: 7,
@@ -110,4 +110,11 @@ test("addressChanged ignores case and spacing", () => {
   assert.equal(addressChanged(a, { street: " 22  oak ave ", city: "AUSTIN", state: "tx", zipcode: "78701" }), false)
   assert.equal(addressChanged(a, { ...a, street: "24 Oak Ave" }), true)
   assert.equal(addressChanged(null, { street: "" }), false)
+})
+
+test("the portal form needs both a pick-up and a drop-off street", () => {
+  const full = { street: "1007 E Grand Ave", city: "Des Moines", state: "IA", zipcode: "50319" }
+  assert.equal(missingAddressError({ pickUpAddress: full, dropOffAddress: full }), null)
+  assert.equal(missingAddressError({ pickUpAddress: full, dropOffAddress: { street: "  ", city: "", state: "", zipcode: "" } }), "Add the drop-off address.")
+  assert.equal(missingAddressError({ pickUpAddress: {}, dropOffAddress: full }), "Add the pick-up address.")
 })

@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { currentVehicleForDriver } from "@/lib/vehicles/assignments"
 import { lookupVehicleDocument } from "@/lib/vehicles/paperwork-store"
 import type { DocumentReviewStatus } from "@/lib/supabase/database.types"
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
         })
         .select("id, kind, review_status, review_note, updated_at")
         .single()
-      if (copyError) return apiError(copyError.message, 400)
+      if (copyError) return apiDbError(copyError, 400)
       return apiOk(copy)
     }
   }
@@ -105,7 +105,7 @@ export async function POST(req: NextRequest) {
     if (isMissingTableError(fetchError)) {
       return apiError("Driver documents table is not set up yet.", 501, "not_enabled")
     }
-    return apiError(fetchError.message, 500)
+    return apiDbError(fetchError, 500)
   }
 
   if (vehicleDoc) existing = vehicleDoc
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
     .select("id, kind, review_status, review_note, updated_at")
     .single()
 
-  if (updateError) return apiError(updateError.message, 400)
+  if (updateError) return apiDbError(updateError, 400)
 
   return apiOk(updated)
 }

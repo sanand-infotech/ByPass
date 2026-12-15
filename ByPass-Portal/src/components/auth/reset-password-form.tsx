@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -52,7 +54,7 @@ export function ResetPasswordForm() {
   async function sendCode(address: string): Promise<boolean> {
     setError(null)
     setNotice(null)
-    const result = await requestPasswordResetCode({ email: address })
+    const result = await guarded(requestPasswordResetCode)({ email: address })
     if (!result.ok) {
       setError(result.error)
       return false

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticatePlatformRequest } from "@/lib/api/platform-auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { createPassengerRecord, createPassengerSchema } from "@/lib/passengers/create-record"
 import { listOrgPassengers, NOT_ACTIVE_MESSAGE, organizationExists, organizationStatus } from "@/lib/platform/data"
 
@@ -41,6 +41,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const parsed = createPassengerSchema.safeParse(body)
   if (!parsed.success) return apiError(parsed.error.issues[0]?.message || "Invalid payload", 400, "invalid_payload")
   const created = await createPassengerRecord(auth.ctx.admin, orgId, parsed.data)
-  if (!created.ok) return apiError(created.error, 400)
+  if (!created.ok) return apiDbError(created.dbError, 400)
   return apiOk(created.passenger, 201)
 }

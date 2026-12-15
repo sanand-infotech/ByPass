@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 
-import { fetchOlaServer, hasOlaMapsCredentials } from "@/lib/ola-maps/client"
+import { fetchOlaServer, hasOlaMapsCredentials, mapProvider } from "@/lib/ola-maps/client"
 import { createClient } from "@/lib/supabase/server"
 
 const OLA_ORIGIN = "https://api.olamaps.io"
@@ -89,6 +89,13 @@ export async function GET(req: NextRequest) {
   const theme = req.nextUrl.searchParams.get("theme") === "light" ? "light" : "dark"
   const origin = req.nextUrl.origin
   const styleName = theme === "dark" ? "default-dark-standard" : "default-light-standard"
+
+  // Stadia (worldwide) basemap whenever it is the map provider: Ola's tiles are empty outside India.
+  if (mapProvider() === "stadia") {
+    return NextResponse.json(buildFallbackStyle(theme, origin), {
+      headers: { "X-Map-Provider": "stadia", "Cache-Control": "private, max-age=120" },
+    })
+  }
 
   if (!hasOlaMapsCredentials()) {
     return NextResponse.json(buildFallbackStyle(theme, origin), {

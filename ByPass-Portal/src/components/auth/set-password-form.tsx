@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
@@ -21,7 +23,7 @@ export function SetPasswordForm({ email }: { email: string | null }) {
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const result = await setFirstPassword({ newPassword, confirmPassword })
+    const result = await guarded(setFirstPassword)({ newPassword, confirmPassword })
     if (!result.ok) {
       setSaving(false)
       setError({ message: result.error, field: result.field })

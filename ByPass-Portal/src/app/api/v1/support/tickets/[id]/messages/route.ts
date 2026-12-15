@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const MESSAGE_COLUMNS = "id, ticket_id, created_at, author, body"
 
@@ -42,7 +42,7 @@ async function verifyTicketAccess(
         response: apiError("Support tickets are not enabled yet.", 501, "not_enabled"),
       }
     }
-    return { response: apiError(error.message, 500) }
+    return { response: apiDbError(error, 500) }
   }
   if (!ticket) {
     return { response: apiError("Support ticket not found.", 404, "not_found") }
@@ -80,7 +80,7 @@ export async function GET(
     if (isMissingTableError(error)) {
       return apiError("Support tickets are not enabled yet.", 501, "not_enabled")
     }
-    return apiError(error.message, 500)
+    return apiDbError(error, 500)
   }
 
   return apiOk({ items: data ?? [] })
@@ -134,7 +134,7 @@ export async function POST(
     if (isMissingTableError(error)) {
       return apiError("Support tickets are not enabled yet.", 501, "not_enabled")
     }
-    return apiError(error.message, 400)
+    return apiDbError(error, 400)
   }
 
   return apiOk(data, 201)

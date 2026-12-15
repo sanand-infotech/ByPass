@@ -6,6 +6,7 @@ import { z } from "zod"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDrivers } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
+import { describeDbError } from "@/lib/api/db-errors"
 import {
   allowedDecisions,
   noteRequired,
@@ -48,7 +49,7 @@ async function reviewItem(
     .eq("id", id)
     .eq("org_id", user.orgId)
     .maybeSingle()
-  if (readErr) return { ok: false, error: readErr.message }
+  if (readErr) return { ok: false, error: describeDbError(readErr).message }
   if (!row) return { ok: false, error: "Item not found." }
 
   if (!allowedDecisions(row.review_status as ReviewStatus).includes(decision)) {
@@ -68,7 +69,7 @@ async function reviewItem(
     .eq("org_id", user.orgId)
     .eq("review_status", row.review_status)
     .select("id")
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "Someone else already reviewed this item." }
 
   revalidatePath("/driver-verification")
@@ -117,7 +118,7 @@ export async function reviewProfileRequest(input: {
     .eq("org_id", user.orgId)
     .eq("status", "pending")
     .select("id")
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "This request is no longer pending." }
 
   revalidatePath("/driver-verification")
@@ -136,6 +137,6 @@ export async function getDocumentSignedUrl(
   }
   const supabase = await createClient()
   const { data, error } = await supabase.storage.from("driver-documents").createSignedUrl(path, 300)
-  if (error || !data?.signedUrl) return { ok: false, error: error?.message ?? "Could not open the document." }
+  if (error || !data?.signedUrl) return { ok: false, error: "Could not open the document." }
   return { ok: true, url: data.signedUrl }
 }

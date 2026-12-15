@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Loader2, Pencil } from "lucide-react"
@@ -84,7 +86,7 @@ export function TripDefaultsDialog({
   function save() {
     setError(null)
     startSaving(async () => {
-      const r = await updatePassengerTripDefaults(passengerId, v)
+      const r = await guarded(updatePassengerTripDefaults)(passengerId, v)
       if (!r.ok) return setError(r.error)
       toast.success("Trip defaults saved")
       setOpen(false)

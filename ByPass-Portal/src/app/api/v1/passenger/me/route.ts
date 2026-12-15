@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { updateProfileSchema } from "@/lib/passenger/rules"
 import { authenticatePassenger, type PassengerCtx } from "@/lib/passenger/server"
 
@@ -90,17 +90,42 @@ export async function PATCH(req: NextRequest) {
   if (v.dropOffAddress !== undefined) passengerPatch.drop_off_address = v.dropOffAddress
   if (v.dropOffPhone !== undefined) passengerPatch.drop_off_phone = v.dropOffPhone
 
-  if (Object.keys(userPatch).length > 0) {
-    const { error } = await ctx.supabase.from("users").update(userPatch as never).eq("id", ctx.userId)
-    if (error) return apiError(error.message, 400)
-  }
+  // passengers first, then users; a failed users update puts the passengers fields back.
+  let previous: Record<string, unknown> | null = null
   if (Object.keys(passengerPatch).length > 0) {
+    const { data: before, error: readErr } = await ctx.supabase
+      .from("passengers")
+      .select(Object.keys(passengerPatch).join(", ") as "*")
+      .eq("id", ctx.passengerId)
+      .eq("org_id", ctx.orgId)
+      .maybeSingle()
+    if (readErr) return apiDbError(readErr, 500)
+    previous = (before as Record<string, unknown> | null) ?? null
     const { error } = await ctx.supabase
       .from("passengers")
       .update(passengerPatch as never)
       .eq("id", ctx.passengerId)
       .eq("org_id", ctx.orgId)
-    if (error) return apiError(error.message, 400)
+    if (error) return apiDbError(error, 400)
+  }
+  if (Object.keys(userPatch).length > 0) {
+    const { data: changed, error } = await ctx.supabase
+      .from("users")
+      .update(userPatch as never)
+      .eq("id", ctx.userId)
+      .eq("org_id", ctx.orgId)
+      .select("id")
+    if (error || !changed || changed.length === 0) {
+      if (previous) {
+        const { error: revertErr } = await ctx.supabase
+          .from("passengers")
+          .update(previous as never)
+          .eq("id", ctx.passengerId)
+          .eq("org_id", ctx.orgId)
+        if (revertErr) console.error(`[passenger/me] reverting passenger ${ctx.passengerId} failed`, revertErr)
+      }
+      return error ? apiDbError(error, 400) : apiError("Your profile couldn't be saved. Try again.", 409, "conflict")
+    }
   }
   return apiOk(await loadProfile(ctx))
 }

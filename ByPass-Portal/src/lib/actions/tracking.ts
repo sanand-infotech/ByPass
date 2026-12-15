@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto"
 import { headers } from "next/headers"
 
-import { isMissingTableError } from "@/lib/api/db-errors"
+import { describeDbError, isMissingTableError } from "@/lib/api/db-errors"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDispatch } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
@@ -44,7 +44,7 @@ export async function getTrackingLinkAction(tripId: number): Promise<{ ok: true;
     .order("expires_at", { ascending: false })
     .limit(1)
   if (existing.error) {
-    return { ok: false, error: isMissingTableError(existing.error) ? "Tracking links aren't enabled in this database yet (migration not applied)." : existing.error.message }
+    return { ok: false, error: isMissingTableError(existing.error) ? "Tracking links aren't enabled in this database yet (migration not applied)." : describeDbError(existing.error).message }
   }
   if (existing.data?.[0]) return { ok: true, url: urlFor(existing.data[0].token) }
 
@@ -61,6 +61,6 @@ export async function getTrackingLinkAction(tripId: number): Promise<{ ok: true;
     created_by: user.id,
     expires_at: expires.toISOString(),
   })
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   return { ok: true, url: urlFor(token) }
 }

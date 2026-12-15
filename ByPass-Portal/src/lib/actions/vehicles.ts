@@ -7,6 +7,7 @@ import { canControlDrivers, canControlVehicles } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { recordVehicleAssignment } from "@/lib/vehicles/assignments"
 import { vehicleFormSchema, type VehicleFormValues } from "@/lib/validations/vehicle"
+import { describeDbError } from "@/lib/api/db-errors"
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
 
@@ -50,7 +51,7 @@ export async function createVehicle(values: VehicleFormValues): Promise<ActionRe
     .select("id")
     .single()
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   if (row.driver_id != null) {
     await recordVehicleAssignment(supabase, {
       orgId: user.orgId as number,
@@ -92,7 +93,7 @@ export async function updateVehicle(
     .eq("id", id)
     .eq("org_id", user.orgId as number)
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   if (before) {
     await recordVehicleAssignment(supabase, {
       orgId: user.orgId as number,
@@ -152,7 +153,7 @@ export async function assignVehicleDriver(
     .update({ driver_id: driverId })
     .eq("id", vehicleId)
     .eq("org_id", user.orgId)
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   await recordVehicleAssignment(supabase, {
     orgId: user.orgId,
     vehicleId,

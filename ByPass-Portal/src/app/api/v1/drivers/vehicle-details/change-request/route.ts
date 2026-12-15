@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { lookupVehicleDetails } from "@/lib/vehicles/paperwork-store"
 
 const changeRequestSchema = z.object({
@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
     if (isMissingTableError(found.error)) {
       return apiError("Driver vehicle details table is not set up yet.", 501, "not_enabled")
     }
-    return apiError(found.error.message, 500)
+    return apiDbError(found.error, 500)
   }
 
   // The vehicle's paperwork was provided by an earlier driver: the new driver gets their own copy to
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
       })
       .select("id, review_status, review_note, updated_at")
       .single()
-    if (copyError) return apiError(copyError.message, 400)
+    if (copyError) return apiDbError(copyError, 400)
     return apiOk(copy)
   }
 
@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
     .select("id, review_status, review_note, updated_at")
     .single()
 
-  if (updateError) return apiError(updateError.message, 400)
+  if (updateError) return apiDbError(updateError, 400)
 
   return apiOk(updated)
 }

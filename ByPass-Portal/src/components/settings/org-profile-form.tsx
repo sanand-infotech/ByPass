@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Loader2, MapPin, Search, X } from "lucide-react"
@@ -51,7 +53,7 @@ export function OrgProfileForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const res = await saveOrgProfile({ name, timeZone, place })
+    const res = await guarded(saveOrgProfile)({ name, timeZone, place })
     setSaving(false)
     if (!res.ok) {
       toast.error(res.error)

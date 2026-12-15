@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { currentVehicleForDriver } from "@/lib/vehicles/assignments"
 import { isLegacySchema, lookupVehicleDetails, lookupVehicleDocument } from "@/lib/vehicles/paperwork-store"
 import type { DriverDocumentKind } from "@/lib/supabase/database.types"
@@ -41,6 +41,14 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
+  // Documents are per driver: without ?driverId= the newest-per-kind view would mix drivers together.
+  if (ctx.userType !== "driver" && !req.nextUrl.searchParams.get("driverId")) {
+    return apiError("driverId is required.", 400, "invalid_request")
+  }
 
   const requestedDriverId = req.nextUrl.searchParams.get("driverId")
   const targetDriverId =
@@ -80,11 +88,11 @@ export async function GET(req: NextRequest) {
     if (isMissingTableError(docsError)) {
       return apiError("Driver documents table is not set up yet.", 501, "not_enabled")
     }
-    return apiError(docsError.message, 500)
+    return apiDbError(docsError, 500)
   }
 
   if (vehicleError && !isMissingTableError(vehicleError)) {
-    return apiError(vehicleError.message, 500)
+    return apiDbError(vehicleError, 500)
   }
 
   // Build a map of kind → latest doc record (most-recent first from DB).
@@ -202,7 +210,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (fetchError && !isMissingTableError(fetchError)) {
-    return apiError(fetchError.message, 500)
+    return apiDbError(fetchError, 500)
   }
 
   const isLocked =
@@ -226,7 +234,7 @@ export async function POST(req: NextRequest) {
     })
 
   if (storageError) {
-    return apiError(storageError.message, 400, "storage_error")
+    return apiDbError(storageError, 400, "storage_error")
   }
 
   // Upsert the review record: one per driver, kind and vehicle (vehicle only for vehicle documents).
@@ -260,7 +268,7 @@ export async function POST(req: NextRequest) {
       return apiError("Driver documents table is not set up yet.", 501, "not_enabled")
     }
     await ctx.supabase.storage.from(DOCUMENTS_BUCKET).remove([storagePath])
-    return apiError(dbError.message, 400)
+    return apiDbError(dbError, 400)
   }
 
   return apiOk(doc, 201)

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { isMissingTableError } from "@/lib/api/db-errors"
+import { describeDbError, isMissingTableError } from "@/lib/api/db-errors"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { unknownVariables } from "@/lib/notifications/templates"
@@ -43,7 +43,7 @@ export async function saveNotificationTemplateAction(raw: z.input<typeof schema>
     },
     { onConflict: "org_id,event,channel" }
   )
-  if (error) return { ok: false, error: isMissingTableError(error) ? "Notifications aren't enabled in this database yet (migration not applied)." : error.message }
+  if (error) return { ok: false, error: isMissingTableError(error) ? "Notifications aren't enabled in this database yet (migration not applied)." : describeDbError(error).message }
   revalidatePath("/notifications")
   return { ok: true }
 }

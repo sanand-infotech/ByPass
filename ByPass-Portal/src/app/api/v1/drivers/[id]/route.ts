@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest, isStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchDriverSchema = z.object({
   licenseNo: z.string().nullable().optional(),
@@ -56,7 +56,7 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   if (!driver) return apiError("Driver not found.", 404, "not_found")
 
   const [{ data: user }, { data: vehicles }] = await Promise.all([
@@ -187,7 +187,7 @@ export async function PATCH(
     .select("*")
     .maybeSingle()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!data) return apiError("Driver not found.", 404, "not_found")
   return apiOk(data)
 }

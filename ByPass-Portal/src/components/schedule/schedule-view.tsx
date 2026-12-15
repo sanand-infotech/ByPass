@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
+import { AutoAssignButton } from "@/components/schedule/auto-assign-dialog"
 import { ScheduleTable } from "@/components/schedule/schedule-table"
 import { StatusGroups } from "@/components/schedule/status-groups"
 import { STATUS_GROUPS, type StatusGroup } from "@/lib/dispatch/metrics"
@@ -37,6 +38,7 @@ export function ScheduleView({
   drivers,
   canEdit,
   multiDay,
+  date,
   selectedDriverId,
   showCancelled,
   pullInfo,
@@ -45,6 +47,8 @@ export function ScheduleView({
   drivers: DriverOption[]
   canEdit: boolean
   multiDay: boolean
+  /** yyyy-mm-dd when a single day is shown (enables Auto-assign). */
+  date?: string
   selectedDriverId?: number
   showCancelled: boolean
   pullInfo: DriverPullInfo | null
@@ -146,12 +150,21 @@ export function ScheduleView({
           </Label>
         </div>
 
-        {isPending ? (
-          <span className="text-muted-foreground ml-auto inline-flex h-9 items-center gap-1.5 text-xs font-medium">
-            <Loader2 className="size-3.5 animate-spin" />
-            Updating…
-          </span>
-        ) : null}
+        <div className="ml-auto flex h-9 items-center gap-3">
+          {isPending ? (
+            <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium">
+              <Loader2 className="size-3.5 animate-spin" />
+              Updating…
+            </span>
+          ) : null}
+          {canEdit && !multiDay && date ? (
+            <AutoAssignButton
+              date={date}
+              unassignedCount={trips.filter((t) => t.group === "unassigned").length}
+              trips={trips}
+            />
+          ) : null}
+        </div>
       </div>
 
       {pullInfo ? (

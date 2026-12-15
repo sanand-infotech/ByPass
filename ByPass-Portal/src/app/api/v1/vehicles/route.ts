@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
 import { recordVehicleAssignment } from "@/lib/vehicles/assignments"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const createVehicleSchema = z.object({
   name: z.string().min(1),
@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     .eq("org_id", ctx.orgId)
     .order("id")
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   return apiOk({ items: data ?? [] })
 }
 
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
     .select("*")
     .single()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (v.driverId) {
     await recordVehicleAssignment(ctx.supabase, {
       orgId: ctx.orgId,

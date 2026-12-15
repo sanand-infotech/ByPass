@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Edit2, Plus, Trash2 } from "lucide-react"
@@ -165,7 +167,7 @@ export function PaymentProfilesView({ profiles, drivers, vehicles, canEdit, metr
         driver_id: draft.scope === "driver" ? draft.driver_id : null,
         vehicle_id: draft.scope === "vehicle" ? draft.vehicle_id : null,
       }
-      const res = await savePaymentProfile(cleaned)
+      const res = await guarded(savePaymentProfile)(cleaned)
       if (res.ok) {
         toast.success(draft.id === 0 ? "Payment profile created" : "Payment profile updated")
         setOpen(false)
@@ -177,7 +179,7 @@ export function PaymentProfilesView({ profiles, drivers, vehicles, canEdit, metr
 
   function handleToggle(profile: PaymentProfile, active: boolean) {
     startTransition(async () => {
-      const res = await togglePaymentProfile(profile, active)
+      const res = await guarded(togglePaymentProfile)(profile, active)
       if (res.ok) toast.success(active ? "Profile enabled" : "Profile disabled")
       else toast.error(res.error)
     })
@@ -185,7 +187,7 @@ export function PaymentProfilesView({ profiles, drivers, vehicles, canEdit, metr
 
   function handleDelete(id: number) {
     startTransition(async () => {
-      const res = await deletePaymentProfile(id)
+      const res = await guarded(deletePaymentProfile)(id)
       if (res.ok) toast.success("Profile deleted")
       else toast.error(res.error)
     })

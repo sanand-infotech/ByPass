@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { feedbackSchema, passengerPermissions } from "@/lib/passenger/rules"
 import {
   PASSENGER_TRIP_SELECT,
@@ -59,7 +59,7 @@ export async function POST(
     .eq("passenger_id", ctx.passengerId)
     .select(PASSENGER_TRIP_SELECT as "*")
     .maybeSingle()
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!updated) return apiError("Trip not found.", 404, "not_found")
 
   const trip = updated as unknown as PassengerTripRow

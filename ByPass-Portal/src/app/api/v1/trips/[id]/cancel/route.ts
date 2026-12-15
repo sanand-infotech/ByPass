@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { recordTripEvent } from "@/lib/trips/events"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { notifyDriverById, notifyRole, notifyTripPassenger } from "@/lib/services/trip-notify"
 
 const cancelTripSchema = z.object({
@@ -56,7 +56,7 @@ export async function POST(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (fetchErr) return apiError(fetchErr.message, 500)
+  if (fetchErr) return apiDbError(fetchErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (trip.trip_status === "completed") {
     return apiError("Cannot cancel a completed trip.", 400, "invalid_state")
@@ -74,8 +74,48 @@ export async function POST(
     parsed.data.reason ??
     (isDriverSelf ? "Declined by driver" : "Cancelled by dispatch")
 
+  if (trip.trip_status === "cancelled" && !releaseToPool) {
+    return apiError("This trip is already cancelled.", 409, "invalid_state")
+  }
+
+  const event = {
+    orgId: ctx.orgId,
+    tripId,
+    action: releaseToPool ? ("unassigned" as const) : ("cancelled" as const),
+    userId: ctx.userId,
+    source: "api" as const,
+    changes: releaseToPool
+      ? [{ field: "driver_id", from: trip.driver_id, to: null }]
+      : [{ field: "trip_status", from: trip.trip_status, to: "cancelled" }],
+    note: releaseToPool ? `Released to the declined pool: ${reason}` : reason,
+  }
+  // A driver may add history only to trips assigned to them (trip_events RLS), and releasing unassigns
+  // the trip, so that one entry is written first. Everyone else's entry follows the change. One entry each.
+  const eventBeforeUpdate = isDriverSelf && !ctx.canDispatch && releaseToPool
+  if (eventBeforeUpdate) await recordTripEvent(ctx.supabase, event)
+
+  const tripUpdate = releaseToPool
+    ? { trip_status: "pending", driver_id: null }
+    : { trip_status: "cancelled" }
+
+  // Only change the trip if it is still as read: a concurrent claim or cancel wins, this call gets 409.
+  let change = ctx.supabase
+    .from("trips")
+    .update(tripUpdate as never)
+    .eq("id", tripId)
+    .eq("org_id", ctx.orgId)
+    .eq("trip_status", trip.trip_status as never)
+  change = trip.driver_id === null ? change.is("driver_id", null) : change.eq("driver_id", trip.driver_id)
+  const { data: updated, error: updateErr } = await change.select("*").maybeSingle()
+
+  if (updateErr) return apiDbError(updateErr, 400)
+  if (!updated) return apiError("The trip changed while you were cancelling it. Reload and try again.", 409, "conflict")
+  if (!eventBeforeUpdate) await recordTripEvent(ctx.supabase, event)
+
+  // The declined-pool row: an open entry when the trip goes back to the pool (other drivers see it), a
+  // closed record when a driver cancels outright. A dispatch cancellation is not a driver decline.
   let declinedRecord: unknown = null
-  if (releaseToPool || trip.driver_id) {
+  if (releaseToPool || isDriverSelf) {
     const { data: declined, error: decErr } = await ctx.supabase
       .from("trips_cancelled_by_users")
       .insert({
@@ -88,48 +128,28 @@ export async function POST(
       .select("*")
       .maybeSingle()
 
-    if (decErr) return apiError(decErr.message, 400)
-    declinedRecord = declined
+    if (decErr) {
+      console.error(`[trips] declined-pool entry for trip ${tripId} failed`, decErr)
+      if (releaseToPool) {
+        // Without the pool entry no other driver would ever see the trip: put it back as it was.
+        const { error: revertErr } = await ctx.supabase
+          .from("trips")
+          .update({ trip_status: trip.trip_status, driver_id: trip.driver_id } as never)
+          .eq("id", tripId)
+          .eq("org_id", ctx.orgId)
+          .is("driver_id", null)
+        if (revertErr) console.error(`[trips] reverting trip ${tripId} after a failed release failed`, revertErr)
+        return apiError(
+          revertErr
+            ? "The trip was released but couldn't be listed for other drivers. Tell dispatch."
+            : "Couldn't release the trip. Nothing was changed; try again.",
+          500,
+          "release_failed"
+        )
+      }
+    }
+    declinedRecord = declined ?? null
   }
-
-  // History is written while the trip is still assigned: a driver may only add events to their own trips
-  // (trip_events RLS), and releasing the trip unassigns it. Same order as the declined record above.
-  await recordTripEvent(ctx.supabase, {
-    orgId: ctx.orgId,
-    tripId,
-    action: releaseToPool ? "unassigned" : "cancelled",
-    userId: ctx.userId,
-    source: "api",
-    changes: releaseToPool
-      ? [{ field: "driver_id", from: trip.driver_id, to: null }]
-      : [{ field: "trip_status", from: trip.trip_status, to: "cancelled" }],
-    note: releaseToPool ? `Released to the declined pool: ${reason}` : reason,
-  })
-
-  const tripUpdate = releaseToPool
-    ? { trip_status: "pending", driver_id: null }
-    : { trip_status: "cancelled" }
-
-  const { data: updated, error: updateErr } = await ctx.supabase
-    .from("trips")
-    .update(tripUpdate as never)
-    .eq("id", tripId)
-    .eq("org_id", ctx.orgId)
-    .select("*")
-    .single()
-
-  if (updateErr) return apiError(updateErr.message, 400)
-  await recordTripEvent(ctx.supabase, {
-    orgId: ctx.orgId,
-    tripId,
-    action: releaseToPool ? "unassigned" : "cancelled",
-    userId: ctx.userId,
-    source: "api",
-    changes: releaseToPool
-      ? [{ field: "driver_id", from: trip.driver_id, to: null }]
-      : [{ field: "trip_status", from: trip.trip_status, to: "cancelled" }],
-    note: releaseToPool ? `Released to the declined pool: ${reason}` : reason,
-  })
   const previousDriverId = trip.driver_id
   after(async () => {
     const jobs: Promise<boolean>[] = [

@@ -25,6 +25,7 @@ import { RefreshButton } from "@/components/shared/refresh-button"
 import { StatGrid, StatTile } from "@/components/shared/stat-tile"
 import { DateRangeFilter } from "@/components/shared/date-range-filter"
 import { TripCreateDialog } from "@/components/trips/trip-create-dialog"
+import { RecheckLocationsButton } from "@/components/trips/recheck-locations-button"
 import { TripsTable } from "@/components/trips/trips-table"
 import { requireFeature } from "@/lib/auth/require-feature"
 import { canControlDispatch } from "@/lib/auth/permissions"
@@ -136,6 +137,7 @@ export default async function TripsPage({ searchParams }: PageProps<"/trips">) {
           <>
             {!view.searching ? <DateRangeFilter from={from} to={to} preset={range.preset} /> : null}
             <RefreshButton label="Refresh trips" />
+            {canEdit && !view.searching ? <RecheckLocationsButton from={from} to={to} /> : null}
             {canEdit ? (
               <TripCreateDialog
                 drivers={drivers}

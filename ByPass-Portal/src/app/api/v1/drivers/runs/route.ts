@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import {
   buildPullIdentifier,
   checkOdometerSequence,
@@ -38,6 +38,10 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
 
   const sp = req.nextUrl.searchParams
   const from = sp.get("from")?.trim()
@@ -88,7 +92,7 @@ export async function GET(req: NextRequest) {
   if (error && vehicleIdParam && missingColumn(error) === "vehicle_id") {
     return apiError("Vehicle odometer tracking is not enabled in this database yet.", 501, "migration_required")
   }
-  if (error) return apiError(error.message ?? "Failed to load runs", 500)
+  if (error) return apiDbError(error, 500)
 
   return apiOk({ items: data ?? [] })
 }
@@ -190,7 +194,7 @@ export async function POST(req: NextRequest) {
       .eq("org_id", ctx.orgId)
       .or("in_active.is.null,in_active.eq.false")
       .limit(2)
-    if (assignedErr) return apiError(assignedErr.message, 500)
+    if (assignedErr) return apiDbError(assignedErr, 500)
     if ((assigned?.length ?? 0) > 1) {
       return apiError(
         "Several vehicles are assigned to this driver; pass vehicleId.",
@@ -302,7 +306,7 @@ export async function POST(req: NextRequest) {
     else break
   }
 
-  if (error) return apiError(error.message ?? "Failed to record run", 400)
+  if (error) return apiDbError(error, 400)
 
   const driverPatch: Record<string, unknown> = {
     last_event: v.pullType === "pullOut" ? "Pull Out" : "Pull In",

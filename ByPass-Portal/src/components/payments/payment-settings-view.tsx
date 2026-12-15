@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
 import { Save } from "lucide-react"
@@ -71,7 +73,7 @@ export function PaymentSettingsView({ initialSettings, profiles, canEdit }: Prop
     if (!canEdit) return
 
     startTransition(async () => {
-      const res = await savePaymentSettings({
+      const res = await guarded(savePaymentSettings)({
         currency: currency.trim().toUpperCase() || "INR",
         timezone: timezone.trim() || "Asia/Kolkata",
         weekStart: Number(weekStart) || 1,

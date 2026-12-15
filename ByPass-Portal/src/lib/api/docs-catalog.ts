@@ -161,6 +161,9 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
           timestamp: "2026-12-10T14:05:12.411Z",
           olaMapsConfigured: true,
           notificationsConfigured: true,
+          notificationsMode: "fcm",
+          notificationsIssue: null,
+          pushProjectId: "bypass-app",
         },
       },
       null,
@@ -1364,7 +1367,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     title: "Send Trip Push / SMS Notification",
     category: "Earnings & Notifications",
     access: "Dispatch / Admin (any org user or role broadcast); Driver (own trip passenger only)",
-    description: "Triggers the Supabase trips_notifications edge function. Dispatch may target any user in its organization, or broadcast with userId 0 plus userType. A driver may only notify the passenger of a trip assigned to them. Claim, decline and reassign alerts are sent by the portal and need no client call.",
+    description: "Sends a push to the recipient's device (Firebase Cloud Messaging, from the portal's Firebase service account or through the trips_notifications edge function) and saves a copy in their in-app inbox. Dispatch may target any user in its organization, or broadcast with userId 0 plus userType. A driver may only notify the passenger of a trip assigned to them. Claim, decline and reassign alerts are sent by the portal and need no client call.",
     headers: JSON_DUAL_MOBILE_HEADERS,
     bodyFields: [
       { name: "userId", type: "number", required: true, description: "Target public.users.id." },
@@ -1386,7 +1389,91 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     ),
     sampleResponseStatus: 200,
     sampleResponse: JSON.stringify({ ok: true, data: { sent: true } }, null, 2),
-    errors: [{ status: 403, code: "forbidden", meaning: "Requires dispatch or driver permission." }],
+    errors: [
+      { status: 403, code: "forbidden", meaning: "Requires dispatch or driver permission." },
+      { status: 502, code: "notification_failed", meaning: "Push is not configured, or FCM rejected the send." },
+    ],
+  },
+  {
+    id: "v1-notifications-list",
+    method: "GET",
+    path: "/api/v1/notifications",
+    title: "My Notification Inbox",
+    category: "Earnings & Notifications",
+    access: "All Org Users (own notifications only)",
+    description:
+      "The signed-in user's in-app inbox (driver, dispatch or passenger), newest first, with the unread count for a badge. Every push is also saved here, so a missed push or a phone without a push token is still readable. Returns 501 inbox_not_enabled until the notifications migration is applied.",
+    headers: DUAL_MOBILE_HEADERS,
+    queryParams: [
+      { name: "unread", type: "1 | true", description: "Only unread notifications." },
+      { name: "limit", type: "number", description: "1 to 100, default 30." },
+      { name: "offset", type: "number", description: "Paging offset." },
+    ],
+    sampleResponseStatus: 200,
+    sampleResponse: JSON.stringify(
+      {
+        ok: true,
+        data: {
+          items: [
+            { id: 52, createdAt: "2026-12-14T09:12:00.000Z", tripId: 1042, title: "New Trip Assigned", message: "Trip T-1042 on Dec 14 at 10:30.", read: false, readAt: null },
+          ],
+          unreadCount: 1,
+          limit: 30,
+          offset: 0,
+          total: 1,
+        },
+      },
+      null,
+      2
+    ),
+    errors: [{ status: 501, code: "inbox_not_enabled", meaning: "The notifications table is not created yet." }],
+  },
+  {
+    id: "v1-notifications-read",
+    method: "POST",
+    path: "/api/v1/notifications/read",
+    title: "Mark My Notifications Read",
+    category: "Earnings & Notifications",
+    access: "All Org Users (own notifications only)",
+    description: "Marks the given notifications read, or all unread ones. Only the caller's own rows can change, and only read_at.",
+    headers: JSON_DUAL_MOBILE_HEADERS,
+    bodyFields: [
+      { name: "ids", type: "number[]", description: "1 to 200 notification ids. Send this or all, not both." },
+      { name: "all", type: "true", description: "Mark every unread notification read." },
+    ],
+    sampleRequestBody: JSON.stringify({ all: true }, null, 2),
+    sampleResponseStatus: 200,
+    sampleResponse: JSON.stringify({ ok: true, data: { updated: 3 } }, null, 2),
+    errors: [
+      { status: 400, code: "invalid_payload", meaning: "Send either ids or all: true." },
+      { status: 501, code: "inbox_not_enabled", meaning: "The notifications table is not created yet." },
+    ],
+  },
+  {
+    id: "v1-me-password",
+    method: "POST",
+    path: "/api/v1/me/password",
+    title: "Change My Password",
+    category: "Auth & Profile",
+    access: "All Org Users (own account)",
+    description:
+      "Sets the signed-in user's password and clears the \"must change password\" flag new driver accounts start with. currentPassword is required unless that flag is set (just signed in with the temporary password); when given it is always verified. The caller's session stays valid.",
+    headers: JSON_DUAL_MOBILE_HEADERS,
+    bodyFields: [
+      { name: "newPassword", type: "string", required: true, description: "The new password; must meet the password policy." },
+      { name: "currentPassword", type: "string", description: "The password in use now. Required unless the account must change a temporary password." },
+    ],
+    sampleRequestBody: JSON.stringify({ currentPassword: "old-secret", newPassword: "new-secret-42" }, null, 2),
+    sampleResponseStatus: 200,
+    sampleResponse: JSON.stringify({ ok: true, data: { passwordChanged: true, mustChangePassword: false } }, null, 2),
+    errors: [
+      { status: 400, code: "invalid_payload", meaning: "newPassword is missing." },
+      { status: 400, code: "weak_password", meaning: "The new password breaks the password policy." },
+      { status: 400, code: "current_password_required", meaning: "currentPassword is needed for this account." },
+      { status: 400, code: "wrong_password", meaning: "The current password is not correct." },
+      { status: 503, code: "unconfigured", meaning: "Password changes aren't available on this server." },
+      { status: 500, code: "update_failed", meaning: "The password couldn't be saved." },
+    ],
   },
   {
     id: "v1-me-patch",
@@ -2747,7 +2834,7 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     category: "Passenger App",
     access: "Passenger (own notifications only)",
     description:
-      "The passenger's in-app inbox, newest first, with the unread count for the badge. Every push the trips_notifications edge function sends is also saved here, so a missed push or a phone without a push token is still readable. Returns 501 inbox_not_enabled until the notifications migration is applied.",
+      "The passenger's in-app inbox, newest first, with the unread count for the badge. Every push is also saved here, so a missed push or a phone without a push token is still readable. Returns 501 inbox_not_enabled until the notifications migration is applied.",
     headers: DUAL_MOBILE_HEADERS,
     queryParams: [
       { name: "unread", type: "1 | true", description: "Only unread notifications." },

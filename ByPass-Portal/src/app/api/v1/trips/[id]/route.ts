@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { getFundingSourceRules } from "@/lib/data/dispatch-settings"
 import { chargesLocked, diffTrip, eventActionFor } from "@/lib/dispatch/rules"
 import { recordTripEvent } from "@/lib/trips/events"
@@ -87,15 +87,11 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   if (!data) return apiError("Trip not found.", 404, "not_found")
-  if (
-    ctx.userType === "driver" &&
-    ctx.driverId &&
-    data.driver_id !== null &&
-    data.driver_id !== ctx.driverId
-  ) {
-    return apiError("Forbidden: trip is assigned to another driver.", 403, "forbidden")
+  // Drivers read only their own trips; the open pool (with less passenger detail) is /declined-trips.
+  if (ctx.userType === "driver" && !ctx.canDispatch && data.driver_id !== ctx.driverId) {
+    return apiError("Forbidden: trip is not assigned to you.", 403, "forbidden")
   }
   return apiOk(data)
 }
@@ -265,7 +261,7 @@ export async function PATCH(
     .select("*, passengers(*, users(id, name, mobile))" as "*")
     .maybeSingle()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!data) return apiError("Trip not found.", 404, "not_found")
 
   const changes = diffTrip(existing as Record<string, unknown>, patch)

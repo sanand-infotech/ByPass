@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const coordSchema = z.object({
   lat: z.number().min(-90).max(90),
@@ -50,8 +50,8 @@ export async function GET(
         .order("id", { ascending: true }),
     ])
 
-  if (tripErr) return apiError(tripErr.message, 500)
-  if (routesErr) return apiError(routesErr.message, 500)
+  if (tripErr) return apiDbError(tripErr, 500)
+  if (routesErr) return apiDbError(routesErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (ctx.userType === "driver" && ctx.driverId && trip.driver_id !== ctx.driverId) {
     return apiError("Forbidden: trip is not assigned to this driver.", 403, "forbidden")
@@ -84,7 +84,7 @@ export async function POST(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (tripErr) return apiError(tripErr.message, 500)
+  if (tripErr) return apiDbError(tripErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (isDriverSelf && !ctx.canDispatch && trip.driver_id !== ctx.driverId) {
     return apiError("Forbidden: trip is not assigned to this driver.", 403, "forbidden")
@@ -119,6 +119,6 @@ export async function POST(
     .insert(rows as never)
     .select("id, lat_lon, created_at")
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   return apiOk({ inserted: data?.length ?? rows.length, items: data ?? [] }, 201)
 }

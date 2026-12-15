@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { verifyRestApiKey } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { sendPasswordResetCode } from "@/lib/auth/password-reset"
 import { guardPublicForm } from "@/lib/security/form-guard"
 import { resetEmailSchema } from "@/lib/validations/password-reset"
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   // Caps repeated codes per email and per IP, so this endpoint can't be used to flood an inbox.
   const guard = await guardPublicForm({ form: "password_reset", email: parsed.data.email, headers: req.headers })
-  if (!guard.ok) return apiError(guard.message, 429, "rate_limited")
+  if (!guard.ok) return apiDbError(guard, 429, "rate_limited")
 
   const result = await sendPasswordResetCode(parsed.data.email, "driver")
   if (!result.ok) {

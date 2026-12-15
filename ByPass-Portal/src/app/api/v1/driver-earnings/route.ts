@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -11,6 +11,10 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
 
   const sp = req.nextUrl.searchParams
   const from = sp.get("from")?.trim()
@@ -75,8 +79,8 @@ export async function GET(req: NextRequest) {
   const [{ data: items, error: itemsErr }, { data: disputes, error: dispErr }] =
     await Promise.all([itemsQuery, disputesQuery])
 
-  if (itemsErr) return apiError(itemsErr.message, 500)
-  if (dispErr) return apiError(dispErr.message, 500)
+  if (itemsErr) return apiDbError(itemsErr, 500)
+  if (dispErr) return apiDbError(dispErr, 500)
 
   const rows = items ?? []
   const totals = rows.reduce(

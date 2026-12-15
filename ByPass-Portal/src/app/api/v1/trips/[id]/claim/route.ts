@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { recordTripEvent } from "@/lib/trips/events"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { notifyDriverById, notifyRole, notifyTripPassenger } from "@/lib/services/trip-notify"
 
 const claimSchema = z.object({
@@ -69,25 +69,36 @@ export async function POST(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (tripErr) return apiError(tripErr.message, 500)
+  if (tripErr) return apiDbError(tripErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (trip.trip_status === "completed") {
     return apiError("Completed trips cannot be claimed.", 400, "invalid_state")
   }
 
-  // Drivers may only claim unassigned or cancelled trips (not steal active trips owned by another driver).
-  if (
-    isDriverSelf &&
-    !ctx.canDispatch &&
-    trip.driver_id !== null &&
-    trip.driver_id !== targetDriverId &&
-    trip.trip_status !== "cancelled"
-  ) {
-    return apiError(
-      "Trip is already assigned to another driver.",
-      409,
-      "already_assigned"
-    )
+  // Drivers may claim an unassigned trip, one already theirs, or a declined trip still waiting in the
+  // open pool. The iOS and Flutter apps decline by setting trip_status = cancelled and keep driver_id,
+  // so a cancelled trip counts only while its declined-pool entry is open; a trip the passenger or
+  // dispatch cancelled has none, so it can't be revived by a driver.
+  if (isDriverSelf && !ctx.canDispatch && trip.driver_id !== null && trip.driver_id !== targetDriverId) {
+    let inOpenPool = false
+    if (trip.trip_status === "cancelled") {
+      const { data: poolRow } = await ctx.supabase
+        .from("trips_cancelled_by_users")
+        .select("id")
+        .eq("trip_id", tripId)
+        .eq("org_id", ctx.orgId)
+        .eq("is_resolved", false)
+        .limit(1)
+        .maybeSingle()
+      inOpenPool = !!poolRow
+    }
+    if (!inOpenPool) {
+      return apiError(
+        trip.trip_status === "cancelled" ? "This trip was cancelled and isn't open for drivers." : "Trip is already assigned to another driver.",
+        409,
+        trip.trip_status === "cancelled" ? "not_available" : "already_assigned"
+      )
+    }
   }
 
   const updatePayload: Record<string, unknown> = {
@@ -99,15 +110,18 @@ export async function POST(
     updatePayload.return_pick_up_otp = trip.return_pick_up_otp || randomOtp()
   }
 
-  const { data: updated, error: updateErr } = await ctx.supabase
+  // Only write if nobody changed the trip since it was read: two drivers claiming at once get one winner.
+  let claim = ctx.supabase
     .from("trips")
     .update(updatePayload as never)
     .eq("id", tripId)
     .eq("org_id", ctx.orgId)
-    .select("*")
-    .single()
+    .eq("trip_status", trip.trip_status as never)
+  claim = trip.driver_id === null ? claim.is("driver_id", null) : claim.eq("driver_id", trip.driver_id)
+  const { data: updated, error: updateErr } = await claim.select("*").maybeSingle()
 
-  if (updateErr) return apiError(updateErr.message, 400)
+  if (updateErr) return apiDbError(updateErr, 400)
+  if (!updated) return apiError("Another driver just took this trip.", 409, "already_assigned")
 
   await recordTripEvent(ctx.supabase, {
     orgId: ctx.orgId,

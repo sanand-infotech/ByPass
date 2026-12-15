@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import Link from "next/link"
 import { useAppRouter } from "@/hooks/use-app-router"
@@ -61,7 +63,7 @@ export function PaymentRunView({ settings, periods, profileCount, canEdit }: Pro
       return
     }
     startTransition(async () => {
-      const res = await generatePaymentRunAction({
+      const res = await guarded(generatePaymentRunAction)({
         periodStart: start,
         periodEnd: end,
         frequency,

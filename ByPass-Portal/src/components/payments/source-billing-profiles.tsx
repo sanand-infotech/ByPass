@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useMemo, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Building2, Loader2, Pencil, Plus, Trash2 } from "lucide-react"
@@ -206,7 +208,7 @@ function ProfileDialog({ row, metrics, onClose }: { row: SourceBillingRow; metri
   function save(e: React.FormEvent) {
     e.preventDefault()
     start(async () => {
-      const res = await saveSourceBillingProfile({
+      const res = await guarded(saveSourceBillingProfile)({
         fundingSourceId: row.sourceId,
         name,
         isActive,
@@ -232,7 +234,7 @@ function ProfileDialog({ row, metrics, onClose }: { row: SourceBillingRow; metri
 
   function remove() {
     start(async () => {
-      const res = await deleteSourceBillingProfile(row.sourceId)
+      const res = await guarded(deleteSourceBillingProfile)(row.sourceId)
       if (!res.ok) {
         toast.error(res.error)
         return

@@ -169,6 +169,18 @@ export function buildTripUpdate(
   return patch
 }
 
+/**
+ * The portal's New trip / Edit trip form needs both addresses: a trip saved without a drop-off
+ * can't be routed, priced or driven. Returns the message to show, or null when both are there.
+ * (The REST API keeps its own rules, so integrations that send coordinates only still work.)
+ */
+export function missingAddressError(v: { pickUpAddress: Record<string, unknown>; dropOffAddress: Record<string, unknown> }): string | null {
+  const street = (a: Record<string, unknown>) => String(a?.street ?? "").trim()
+  if (!street(v.pickUpAddress)) return "Add the pick-up address."
+  if (!street(v.dropOffAddress)) return "Add the drop-off address."
+  return null
+}
+
 /** True when two {street, city, state, zipcode} addresses differ (ignoring case and spacing). */
 export function addressChanged(a: unknown, b: unknown): boolean {
   const norm = (x: unknown) => {

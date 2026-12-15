@@ -7,6 +7,7 @@ import {
   FileText,
   Loader2,
   MoreHorizontal,
+  Pencil,
   PhoneCall,
   Undo2,
   UserPlus,
@@ -26,6 +27,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { activateWillCallAction, markNoShowAction, uncancelTripAction, updateTripStatus } from "@/lib/actions/trips"
 import { isActiveTrip } from "@/lib/format/trip-display"
+import { guardAction } from "@/lib/client/guard-action"
 import { useTripDetailsOpener } from "@/components/trips/trip-details-scope"
 import type { TripStatus } from "@/lib/supabase/database.types"
 
@@ -48,7 +50,7 @@ export function TripRowActions({
 
   function run(action: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>) {
     startTransition(async () => {
-      const result = await action()
+      const result = await guardAction(action())
       if (!result.ok) toast.error(result.error)
       else toast.success(result.message)
     })
@@ -60,7 +62,7 @@ export function TripRowActions({
 
   function setStatus(next: TripStatus) {
     startTransition(async () => {
-      const result = await updateTripStatus(tripId, next)
+      const result = await guardAction(updateTripStatus(tripId, next))
       if (!result.ok) toast.error(result.error)
       else {
         toast.success(
@@ -171,6 +173,16 @@ export function TripRowActions({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-52">
+            {openDetails ? (
+              <>
+                {/* Opens the trip's details, where Edit trip changes addresses, times, funding and driver. */}
+                <DropdownMenuItem onSelect={() => openDetails(tripId)}>
+                  <Pencil className="size-4" />
+                  View / edit trip
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            ) : null}
             <DropdownMenuItem onSelect={() => setStatus("completed")}>
               <CheckCircle2 className="size-4 text-success" />
               Mark complete

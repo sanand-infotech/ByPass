@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import {
   bookTripSchema,
   buildPassengerBooking,
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
   query = query.range(offset, offset + limit - 1)
 
   const { data, count, error } = await query
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   const rows = (data ?? []) as unknown as PassengerTripRow[]
   const cards = await loadDriverCards(
     ctx,
@@ -204,7 +204,7 @@ export async function POST(req: NextRequest) {
     .insert(row as never)
     .select(PASSENGER_TRIP_SELECT as "*")
     .single()
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
 
   const trip = created as unknown as PassengerTripRow
   const who = shortName(ctx.name)

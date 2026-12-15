@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useSyncExternalStore, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Check, KeyRound, Loader2, LogOut, Monitor, Moon, Save, Sun } from "lucide-react"
@@ -142,7 +144,7 @@ export function ProfileForm({
         e.preventDefault()
         setError(null)
         startSaving(async () => {
-          const result = await updateMyProfile(values)
+          const result = await guarded(updateMyProfile)(values)
           if (!result.ok) {
             setError(result.error)
             return
@@ -208,7 +210,7 @@ export function ChangePasswordDialog() {
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const res = await changeMyPassword(values)
+    const res = await guarded(changeMyPassword)(values)
     setSaving(false)
     if (!res.ok) {
       setError({ message: res.error, field: res.field })

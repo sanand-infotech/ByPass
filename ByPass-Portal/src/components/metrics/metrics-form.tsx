@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { Info } from "lucide-react"
@@ -54,7 +56,7 @@ export function MetricsForm({
         e.preventDefault()
         setError(null)
         startSaving(async () => {
-          const res = await saveOrgMetrics({ distanceUnit: unit, currency })
+          const res = await guarded(saveOrgMetrics)({ distanceUnit: unit, currency })
           if (!res.ok) {
             setError(res.error)
             return

@@ -96,7 +96,15 @@ export function verifyRestApiKey(req: NextRequest): Response | null {
  * `allowPassenger`. Legacy routes were written for staff and drivers, so this keeps
  * them closed by default; passenger endpoints live under /api/v1/passenger/*.
  */
-export type AuthenticateOptions = { allowPassenger?: boolean }
+export type AuthenticateOptions = {
+  allowPassenger?: boolean
+  /**
+   * Driver accounts with no drivers row are rejected (403 driver_missing): several routes check
+   * ownership against ctx.driverId, which would be null. Only /me opts in, so the app can show
+   * its "no driver profile" screen.
+   */
+  allowMissingDriver?: boolean
+}
 
 export async function authenticateRestRequest(
   req: NextRequest,
@@ -227,6 +235,11 @@ export async function authenticateRestRequest(
       .eq("org_id", userRow.org_id)
       .maybeSingle()
     driverId = driverRow?.id ?? null
+    if (driverId === null && !opts.allowMissingDriver) {
+      return {
+        response: apiError("No driver profile is linked to this account. Contact your office.", 403, "driver_missing"),
+      }
+    }
   }
 
   let passengerId: number | null = null
@@ -277,4 +290,22 @@ export function denyNonStaff(ctx: Pick<RestAuthContext, "userType">): Response |
   return isStaff(ctx)
     ? null
     : apiError("Forbidden: staff access required.", 403, "forbidden")
+}
+
+/**
+ * Routes that list driver records (documents, runs, tickets, settlements, change requests) serve drivers
+ * their own rows; staff need driver-management or dispatch access. 403 for other staff, otherwise null.
+ */
+export function denyStaffWithoutDriverAccess(ctx: Pick<RestAuthContext, "userType" | "canDispatch" | "canManageDrivers">): Response | null {
+  if (ctx.userType === "driver") return null
+  return ctx.canDispatch || ctx.canManageDrivers
+    ? null
+    : apiError("Forbidden: driver or dispatch access required.", 403, "forbidden")
+}
+
+/** 400 for an id query parameter that is present but not a positive integer, otherwise null. */
+export function invalidIdParam(value: string | null, name = "driverId"): Response | null {
+  if (value === null || value.trim() === "") return null
+  const n = Number(value)
+  return Number.isInteger(n) && n > 0 ? null : apiError(`${name} must be a positive whole number.`, 400, "invalid_request")
 }

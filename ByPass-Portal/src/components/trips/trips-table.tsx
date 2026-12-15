@@ -63,9 +63,16 @@ function Route({ t }: { t: TripListItem }) {
       </div>
       <div className="flex items-center gap-1.5">
         <span className="bg-destructive size-1.5 shrink-0 rounded-full" aria-hidden />
-        <span className="text-muted-foreground truncate" title={fullAddress(t.dropOffAddress)}>
-          {formatAddress(t.dropOffAddress)}
-        </span>
+        {t.dropOffAddress?.street?.trim() ? (
+          <span className="text-muted-foreground truncate" title={fullAddress(t.dropOffAddress)}>
+            {formatAddress(t.dropOffAddress)}
+          </span>
+        ) : (
+          // Older or imported trips can lack a drop-off: say so, and that the trip opens to fix it.
+          <span className="text-destructive truncate text-xs font-medium" title="Open the trip and choose Edit trip to add it">
+            No drop-off · open trip to add
+          </span>
+        )}
         {t.dropOffAddress ? <CopyAddressButton label="drop-off address" address={fullAddress(t.dropOffAddress)} /> : null}
       </div>
       <ReturnLegLine tripType={t.tripType} home={t.pickUpAddress} destination={t.dropOffAddress} />

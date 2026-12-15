@@ -7,6 +7,7 @@ import { MUST_CHANGE_PASSWORD_KEY } from "@/lib/auth/password-policy"
 import { temporaryPassword } from "@/lib/auth/temporary-password"
 import type { Database } from "@/lib/supabase/database.types"
 import { missingColumn } from "@/lib/supabase/optional-columns"
+import { describeDbError } from "@/lib/api/db-errors"
 
 export type DriverAccountResult =
   | { ok: true; uuid: string; driverId: number; email: string; password: string }
@@ -85,7 +86,7 @@ export async function createAccountWithProfile(
   if (profileError || !profile) {
     await admin.from("users").delete().eq("uuid", uuid)
     await undoAuth()
-    return { ok: false, error: profileError?.message ?? "Couldn't save the profile." }
+    return { ok: false, error: profileError ? describeDbError(profileError).message : "Couldn't save the profile." }
   }
 
   return { ok: true, uuid, profileId: profile.id, email, password }

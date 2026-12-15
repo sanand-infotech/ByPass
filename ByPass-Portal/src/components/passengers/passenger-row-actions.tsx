@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Loader2, MoreHorizontal, Pencil, UserCheck, UserX } from "lucide-react"
@@ -31,7 +33,7 @@ function usePassengerEditor(passengerId: number) {
 
   async function openEdit() {
     setLoading(true)
-    const result = await getPassengerDetailAction(passengerId)
+    const result = await getPassengerDetailAction(passengerId).catch(() => null)
     setLoading(false)
     const uuid = result?.detail.uuid
     if (!result || !uuid) {
@@ -73,7 +75,7 @@ function useTogglePassenger(passengerId: number, isActive: boolean) {
   const [pending, startTransition] = useTransition()
   function toggle() {
     startTransition(async () => {
-      const result = await setPassengerActive(passengerId, !isActive)
+      const result = await guarded(setPassengerActive)(passengerId, !isActive)
       if (!result.ok) {
         toast.error(result.error)
         return

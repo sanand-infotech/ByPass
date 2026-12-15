@@ -1,5 +1,14 @@
 import "server-only"
 
+import {
+  getStadiaApiKey,
+  stadiaAutocomplete,
+  stadiaDirections,
+  stadiaDistanceMatrix,
+  stadiaGeocode,
+  stadiaReverseGeocode,
+} from "@/lib/maps/stadia"
+
 import { decodePolyline } from "./polyline"
 import type {
   LatLon,
@@ -22,6 +31,25 @@ export function getOlaServerApiKey(): string | null {
     process.env.NEXT_PUBLIC_OLA_MAPS_API_KEY?.trim() ||
     null
   )
+}
+
+/**
+ * Which service answers geocoding, routing and the base map. ByPass runs in India, where Ola Maps
+ * is the better source, so Ola is used whenever it is configured; Stadia (worldwide) only when
+ * `MAP_PROVIDER=stadia` or when Ola has no credentials and a Stadia key is set.
+ * `MAP_PROVIDER=ola` forces Ola.
+ */
+export function mapProvider(): "stadia" | "ola" {
+  const forced = process.env.MAP_PROVIDER?.trim().toLowerCase()
+  if (forced === "ola") return "ola"
+  if (forced === "stadia") return "stadia"
+  if (hasOlaMapsCredentials()) return "ola"
+  return getStadiaApiKey() ? "stadia" : "ola"
+}
+
+/** True when the active map provider can answer (geocode, route): what callers should check. */
+export function hasMapServiceCredentials(): boolean {
+  return mapProvider() === "stadia" ? Boolean(getStadiaApiKey()) : hasOlaMapsCredentials()
 }
 
 export function hasOlaMapsCredentials(): boolean {
@@ -191,6 +219,7 @@ export async function olaGeocode(
   address: string,
   opts?: { language?: string }
 ): Promise<OlaGeocodeResult[]> {
+  if (mapProvider() === "stadia") return stadiaGeocode(address, opts)
   const trimmed = address.trim()
   if (!trimmed) return []
 
@@ -213,6 +242,7 @@ export async function olaReverseGeocode(
   lon: number,
   opts?: { language?: string }
 ): Promise<OlaGeocodeResult[]> {
+  if (mapProvider() === "stadia") return stadiaReverseGeocode(lat, lon, opts)
   const data = await olaFetch<{
     results?: RawGeocodeItem[]
     geocodingResults?: RawGeocodeItem[]
@@ -231,6 +261,7 @@ export async function olaAutocomplete(
   input: string,
   opts?: { location?: LatLon; radius?: number; language?: string }
 ): Promise<OlaAutocompletePrediction[]> {
+  if (mapProvider() === "stadia") return stadiaAutocomplete(input, opts)
   const trimmed = input.trim()
   if (!trimmed) return []
 
@@ -270,6 +301,7 @@ export async function olaDirections(
     mode?: "driving" | "walking" | "two-wheeler"
   }
 ): Promise<OlaDirectionsResult | null> {
+  if (mapProvider() === "stadia") return stadiaDirections(origin, destination, opts)
   const waypointsParam =
     opts?.waypoints && opts.waypoints.length > 0
       ? opts.waypoints.map((w) => `${w.lat},${w.lon}`).join("|")
@@ -363,6 +395,7 @@ export async function olaDistanceMatrix(
   if (origins.length === 0 || destinations.length === 0) {
     return { rows: [] }
   }
+  if (mapProvider() === "stadia") return stadiaDistanceMatrix(origins, destinations)
 
   const endpoint = opts?.basic ? "/routing/v1/distanceMatrix/basic" : "/routing/v1/distanceMatrix"
   const data = await olaFetch<{

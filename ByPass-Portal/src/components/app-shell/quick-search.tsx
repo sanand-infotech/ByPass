@@ -55,6 +55,10 @@ export function QuickSearch({ isOrgAdmin, access }: { isOrgAdmin: boolean; acces
       try {
         const r = await globalSearch(q)
         if (ticket === latest.current) setResults(r)
+      } catch (err) {
+        // Keep the screen links usable; a failed people/trip search just shows no record hits.
+        console.error("[quick search] failed", err)
+        if (ticket === latest.current) setResults(null)
       } finally {
         if (ticket === latest.current) setSearching(false)
       }

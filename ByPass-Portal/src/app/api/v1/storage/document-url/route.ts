@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 // Signed URLs are valid for 1 hour — long enough for the app session, short enough to limit exposure.
 const EXPIRES_IN = 60 * 60
@@ -53,17 +53,29 @@ export async function POST(req: NextRequest) {
 
   const { path } = parsed.data
 
-  // Enforce org scoping: path must start with orgs/<orgId>/
-  const expectedPrefix = `orgs/${ctx.orgId}/`
-  if (!path.startsWith(expectedPrefix)) {
-    return apiError("Access denied: path is outside your organization.", 403, "forbidden")
+  // Drivers may open only their own documents; staff need driver-management access. Documents are
+  // stored at orgs/<orgId>/drivers/<driverId>/<kind>_<ts>.png (see /drivers/documents).
+  const driversPrefix = `orgs/${ctx.orgId}/drivers/`
+  const allowedPrefix =
+    ctx.userType === "driver"
+      ? ctx.driverId !== null
+        ? `${driversPrefix}${ctx.driverId}/`
+        : null
+      : ctx.canManageDrivers || ctx.canDispatch
+        ? driversPrefix
+        : null
+  if (!allowedPrefix) {
+    return apiError("Forbidden: you can't open these documents.", 403, "forbidden")
+  }
+  if (!path.startsWith(allowedPrefix)) {
+    return apiError("Access denied: that document isn't yours to open.", 403, "forbidden")
   }
 
   const { data, error } = await ctx.supabase.storage
     .from("driver-documents")
     .createSignedUrl(path, EXPIRES_IN)
 
-  if (error) return apiError(error.message, 400, "storage_error")
+  if (error) return apiDbError(error, 400, "storage_error")
   if (!data?.signedUrl) return apiError("Could not generate signed URL.", 500)
 
   return apiOk({ signedUrl: data.signedUrl, expiresIn: EXPIRES_IN })

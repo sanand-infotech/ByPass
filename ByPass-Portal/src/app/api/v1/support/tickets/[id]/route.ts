@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchTicketSchema = z.object({
   status: z.enum(["open", "answered", "replied", "closed"]),
@@ -73,7 +73,7 @@ export async function PATCH(
     if (isMissingTableError(error)) {
       return apiError("Support tickets are not enabled yet.", 501, "not_enabled")
     }
-    return apiError(error.message, 400)
+    return apiDbError(error, 400)
   }
   if (!data) return apiError("Support ticket not found.", 404, "not_found")
   return apiOk(data)

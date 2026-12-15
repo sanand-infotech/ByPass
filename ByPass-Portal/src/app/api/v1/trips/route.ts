@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server"
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { getFundingSourceRules } from "@/lib/data/dispatch-settings"
 import { recordTripEvent } from "@/lib/trips/events"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import type { TripStatus } from "@/lib/supabase/database.types"
 import { buildTripInsert, createTripSchema } from "@/lib/trips/create"
 
@@ -21,6 +21,15 @@ export async function GET(req: NextRequest) {
   const to = sp.get("to")
   const status = sp.get("status")
   const scope = sp.get("scope")
+  // Dates and statuses go into PostgREST filter strings, so only well-formed values are accepted.
+  const isDay = (v: string | null) => v === null || (/^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)))
+  if (!isDay(from) || !isDay(to)) {
+    return apiError("from and to must be yyyy-mm-dd dates.", 400, "invalid_request")
+  }
+  const KNOWN_STATUSES = ["pending", "started", "pickedUp", "dropping", "droppedOff", "completed", "cancelled"]
+  if (status && status.split(",").some((s) => s.trim() && !KNOWN_STATUSES.includes(s.trim()))) {
+    return apiError("status contains an unknown trip status.", 400, "invalid_request")
+  }
   const driverIdParam = Number(sp.get("driverId")) || undefined
   const isDriverOnly = ctx.userType === "driver" && !ctx.canDispatch
   if (ctx.userType === "passenger") {
@@ -105,7 +114,7 @@ export async function GET(req: NextRequest) {
   else if (driverId) query = query.eq("driver_id", driverId)
 
   const { data, count, error } = await query
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
 
   return apiOk({ items: data ?? [], limit, offset, total: count ?? (data?.length ?? 0) })
 }
@@ -149,7 +158,7 @@ export async function POST(req: NextRequest) {
     .select("*")
     .single()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   await recordTripEvent(ctx.supabase, { orgId: ctx.orgId, tripId: (data as { id: number }).id, action: "created", userId: ctx.userId, source: "api" })
   return apiOk(data, 201)
 }

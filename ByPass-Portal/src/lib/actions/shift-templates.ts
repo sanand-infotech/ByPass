@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 
-import { isMissingTableError } from "@/lib/api/db-errors"
+import { describeDbError, isMissingTableError } from "@/lib/api/db-errors"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDrivers } from "@/lib/auth/permissions"
 import { validateShiftDays, type ShiftDay } from "@/lib/drivers/shift-templates"
@@ -43,7 +43,7 @@ export async function saveShiftPatternAction(driverId: number, days: ShiftDay[])
   let remove = supabase.from("driver_shift_templates").delete().eq("org_id", user.orgId).eq("driver_id", driverId)
   if (keep.length) remove = remove.not("weekday", "in", `(${keep.join(",")})`)
   const { error: delError } = await remove
-  if (delError) return { ok: false, error: isMissingTableError(delError) ? NOT_ENABLED : delError.message }
+  if (delError) return { ok: false, error: isMissingTableError(delError) ? NOT_ENABLED : describeDbError(delError).message }
 
   if (clean.length) {
     const now = new Date().toISOString()
@@ -59,7 +59,7 @@ export async function saveShiftPatternAction(driverId: number, days: ShiftDay[])
       })),
       { onConflict: "driver_id,weekday" }
     )
-    if (error) return { ok: false, error: isMissingTableError(error) ? NOT_ENABLED : error.message }
+    if (error) return { ok: false, error: isMissingTableError(error) ? NOT_ENABLED : describeDbError(error).message }
   }
 
   revalidatePath(`/drivers/${driverId}`)

@@ -9,9 +9,9 @@ import { tripAssignedMessage } from "@/lib/trips/create"
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
 /**
- * Push-notifies a driver that a trip was assigned to them, through the same
- * trips_notifications Edge Function the Flutter console used. Best effort:
- * a missing NOTIFICATION_URL or FCM token never blocks the assignment.
+ * Push-notifies a driver that a trip was assigned to them (see sendTripNotification
+ * for how it is delivered). Best effort: missing push settings or a missing FCM
+ * token never block the assignment.
  */
 export async function notifyDriverOfTrip(
   supabase: Supabase,

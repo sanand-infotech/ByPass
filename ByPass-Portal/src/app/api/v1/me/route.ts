@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchMeSchema = z.object({
   fcmToken: z.string().nullable().optional(),
@@ -14,7 +14,7 @@ export async function OPTIONS() {
 }
 
 export async function GET(req: NextRequest) {
-  const auth = await authenticateRestRequest(req, { allowPassenger: true })
+  const auth = await authenticateRestRequest(req, { allowPassenger: true, allowMissingDriver: true })
   if ("response" in auth) return auth.response
   const { ctx } = auth
 
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     await Promise.all([
       ctx.supabase
         .from("org")
-        .select("id, name, address, logo_url")
+        .select("id, org_name, logo")
         .eq("id", ctx.orgId)
         .maybeSingle(),
       ctx.supabase
@@ -74,12 +74,12 @@ export async function GET(req: NextRequest) {
           vehicles: vehicles ?? [],
         }
       : null,
-    org: org ?? { id: ctx.orgId },
+    org: org ? { id: org.id, name: org.org_name, logo: org.logo } : { id: ctx.orgId },
   })
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await authenticateRestRequest(req, { allowPassenger: true })
+  const auth = await authenticateRestRequest(req, { allowPassenger: true, allowMissingDriver: true })
   if ("response" in auth) return auth.response
   const { ctx } = auth
 
@@ -115,6 +115,6 @@ export async function PATCH(req: NextRequest) {
     .select("id, uuid, name, email, mobile, user_type, is_active, org_id, signature, fcmToken")
     .single()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   return apiOk(data)
 }

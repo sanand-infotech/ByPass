@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
 import { isMissingTableError, isUniqueViolationError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const createProfileRequestSchema = z.object({
   driverId: z.number().int().positive().optional(),
@@ -21,6 +21,10 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
 
   const requestedDriverId = req.nextUrl.searchParams.get("driverId")
   const targetDriverId =
@@ -48,7 +52,7 @@ export async function GET(req: NextRequest) {
     if (isMissingTableError(error)) {
       return apiError("Profile change requests are not enabled yet.", 501, "not_enabled")
     }
-    return apiError(error.message, 500)
+    return apiDbError(error, 500)
   }
 
   return apiOk({ items: data ?? [] })
@@ -114,7 +118,7 @@ export async function POST(req: NextRequest) {
         "already_pending"
       )
     }
-    return apiError(error.message, 400)
+    return apiDbError(error, 400)
   }
 
   return apiOk(data, 201)

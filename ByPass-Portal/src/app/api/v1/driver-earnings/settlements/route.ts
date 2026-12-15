@@ -1,14 +1,15 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
 import { isMissingTableError, isUniqueViolationError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
+import { checkEarlySettlement, type RequestRunItem, type RequestTrip } from "@/lib/payments/driver-requests"
 
 const createEarlySettlementSchema = z.object({
   driverId: z.number().int().positive().optional(),
   scope: z.enum(["selected_trips", "week_to_date"]),
-  tripIds: z.array(z.number().int().positive()).min(1),
+  tripIds: z.array(z.number().int().positive()).min(1).max(200),
   requestedAmount: z.number().nonnegative(),
   currency: z.string().default("INR"),
   note: z.string().nullable().optional(),
@@ -23,6 +24,10 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
 
   const requestedDriverId = req.nextUrl.searchParams.get("driverId")
   const targetDriverId =
@@ -44,7 +49,7 @@ export async function GET(req: NextRequest) {
     .maybeSingle()
 
   if (settingsErr && !isMissingTableError(settingsErr)) {
-    return apiError(settingsErr.message, 500)
+    return apiDbError(settingsErr, 500)
   }
 
   let reqQuery = ctx.supabase
@@ -65,7 +70,7 @@ export async function GET(req: NextRequest) {
         earlyRequests: [],
       })
     }
-    return apiError(reqErr.message, 500)
+    return apiDbError(reqErr, 500)
   }
 
   return apiOk({
@@ -110,6 +115,31 @@ export async function POST(req: NextRequest) {
       "forbidden"
     )
   }
+  if (ctx.userType !== "driver" && !ctx.canDispatch && !ctx.canManageDrivers) {
+    return apiError("Forbidden: driver or dispatch access required.", 403, "forbidden")
+  }
+
+  // The app shows amounts; the server checks the trips and recomputes what it can from the pay lines.
+  const [tripsRes, itemsRes] = await Promise.all([
+    ctx.supabase.from("trips").select("id, driver_id, trip_status").eq("org_id", ctx.orgId).in("id", v.tripIds),
+    ctx.supabase
+      .from("payment_run_items")
+      .select("trip_id, driver_id, net_amount, paid_amount, is_paid")
+      .eq("org_id", ctx.orgId)
+      .eq("driver_id", targetDriverId)
+      .in("trip_id", v.tripIds),
+  ])
+  if (tripsRes.error) return apiDbError(tripsRes.error, 500)
+  // A database without payment_run_items yet simply has no pay lines: every trip is an estimate.
+  if (itemsRes.error && !isMissingTableError(itemsRes.error)) return apiDbError(itemsRes.error, 500)
+  const checked = checkEarlySettlement({
+    driverId: targetDriverId,
+    tripIds: v.tripIds,
+    requestedAmount: v.requestedAmount,
+    trips: (tripsRes.data ?? []) as RequestTrip[],
+    runItems: (itemsRes.data ?? []) as RequestRunItem[],
+  })
+  if (!checked.ok) return apiError(checked.error, checked.status, checked.code)
 
   const { data, error } = await ctx.supabase
     .from("early_settlement_requests")
@@ -118,10 +148,19 @@ export async function POST(req: NextRequest) {
       driver_id: targetDriverId,
       scope: v.scope,
       trip_ids: v.tripIds,
-      requested_amount: v.requestedAmount,
+      requested_amount: checked.amount,
       currency: v.currency,
       note: v.note ?? null,
-      snapshot: (v.snapshot ?? {}) as never,
+      snapshot: {
+        ...(v.snapshot ?? {}),
+        // What the server could confirm, for the office reviewing the request.
+        server_check: {
+          verified: checked.verified,
+          outstanding_by_trip: checked.outstanding,
+          estimated_trip_ids: checked.estimatedTripIds,
+          driver_requested_amount: v.requestedAmount,
+        },
+      } as never,
     })
     .select("*")
     .single()
@@ -141,7 +180,7 @@ export async function POST(req: NextRequest) {
         "already_requested"
       )
     }
-    return apiError(error.message, 400)
+    return apiDbError(error, 400)
   }
 
   return apiOk(data, 201)

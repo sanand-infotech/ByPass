@@ -7,6 +7,8 @@ import { getCurrentUserResult } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { missingColumn } from "@/lib/supabase/optional-columns"
+import { describeDbError } from "@/lib/api/db-errors"
+import { hasStandardSource, STANDARD_FUNDING_SOURCES, type StandardSourceKey } from "@/lib/billing/standard-sources"
 
 const RULE_COLUMNS = ["requires_authorization", "base_rate", "per_mile_rate", "copay", "lock_charges_after_billed"]
 const rate = z.number().min(0, "Rates can't be negative").max(100000).nullable().optional().default(null)
@@ -94,8 +96,55 @@ export async function upsertFundingSource(
     for (const c of [...RULE_COLUMNS, "payer_id"]) delete row[c]
     ;({ error } = await write(row))
   }
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   revalidatePath("/contractor-sources")
   return { ok: true }
+}
+
+/**
+ * One-click "Add Company Paid" / "Add Private Pay" from the trip form. Creates the source for the
+ * signed-in user's organization unless one by that name already exists (then returns it).
+ */
+export async function addStandardFundingSource(
+  key: StandardSourceKey
+): Promise<{ ok: true; source: { id: number; name: string; requiresAuthorization: boolean } } | { ok: false; error: string }> {
+  const auth = await getCurrentUserResult()
+  if (auth.status !== "ok" || !auth.user.orgId) return { ok: false, error: "Not authorized" }
+  if (!canEdit(auth.user, "billing")) {
+    return { ok: false, error: "Ask an admin to add it under Contractor sources: you can't manage funding sources." }
+  }
+  const standard = STANDARD_FUNDING_SOURCES.find((s) => s.key === key)
+  if (!standard) return { ok: false, error: "Unknown funding source." }
+
+  const orgId = auth.user.orgId
+  const supabase = await createClient()
+  const { data: existing, error: readError } = await supabase
+    .from("funding_sources")
+    .select("id, name, requires_authorization")
+    .eq("org_id", orgId)
+  if (readError) return { ok: false, error: describeDbError(readError).message }
+  const match = ((existing ?? []) as Array<{ id: number; name: string | null; requires_authorization: boolean | null }>).find(
+    (r) => hasStandardSource([r.name], key)
+  )
+  if (match) {
+    return { ok: true, source: { id: match.id, name: match.name ?? standard.name, requiresAuthorization: Boolean(match.requires_authorization) } }
+  }
+
+  const { data, error } = await supabase
+    .from("funding_sources")
+    .insert({
+      org_id: orgId,
+      name: standard.name,
+      is_active: true,
+      requires_authorization: standard.requiresAuthorization,
+      comment: standard.comment,
+    } as never)
+    .select("id, name, requires_authorization")
+    .single()
+  if (error || !data) return { ok: false, error: error ? describeDbError(error).message : "Could not add the funding source." }
+
+  revalidatePath("/contractor-sources")
+  const row = data as { id: number; name: string | null; requires_authorization: boolean | null }
+  return { ok: true, source: { id: row.id, name: row.name ?? standard.name, requiresAuthorization: Boolean(row.requires_authorization) } }
 }

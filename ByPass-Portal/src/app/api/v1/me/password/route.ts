@@ -25,7 +25,7 @@ export async function OPTIONS() {
  * one); when given it is always verified. The caller's session stays valid.
  */
 export async function POST(req: NextRequest) {
-  const auth = await authenticateRestRequest(req, { allowPassenger: true })
+  const auth = await authenticateRestRequest(req, { allowPassenger: true, allowMissingDriver: true })
   if ("response" in auth) return auth.response
   const { ctx } = auth
 

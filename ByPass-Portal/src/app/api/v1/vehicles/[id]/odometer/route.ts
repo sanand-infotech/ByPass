@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { parseOdometer } from "@/lib/shifts/odometer"
 import { getVehicleOdometerHistory } from "@/lib/shifts/vehicle-odometer"
 
@@ -33,7 +33,7 @@ export async function GET(
     .eq("id", vehicleId)
     .eq("org_id", ctx.orgId)
     .maybeSingle()
-  if (vehicleErr) return apiError(vehicleErr.message, 500)
+  if (vehicleErr) return apiDbError(vehicleErr, 500)
   if (!vehicle) return apiError("Vehicle not found.", 404, "not_found")
 
   // Drivers may read the odometer of their own vehicle only.
@@ -52,7 +52,7 @@ export async function GET(
         "migration_required"
       )
     }
-    return apiError(error.message, 500)
+    return apiDbError(error, 500)
   }
 
   const last = items.find((r) => parseOdometer(r.odometer_reading) != null) ?? null

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { describeDbError } from "@/lib/api/db-errors"
 import { z } from "zod"
 
 import { inviteUser } from "@/lib/actions/invite-user"
@@ -98,24 +99,35 @@ export async function updatePassenger(
   const v = parsed.data
 
   const supabase = await createClient()
+  if (!user.orgId) return { ok: false, error: "Your account isn't linked to an organization." }
+  // The users row is found through the passenger in this org, never trusted from the client.
+  const { data: owner } = await supabase.from("passengers").select("uuid, dob, client_code, comment").eq("id", passengerId).eq("org_id", user.orgId).maybeSingle()
+  if (!owner?.uuid || owner.uuid !== passengerUuid) return { ok: false, error: "That passenger isn't in your organization." }
 
   // Two separate updates, same as PassengerController.updatePassenger —
   // email and address are untouched here, matching the original (neither
   // is editable through this form).
-  const { error: userError } = await supabase
-    .from("users")
-    .update({ name: `${v.firstName.trim()} ${v.lastName.trim()}`, mobile: v.mobile.trim() })
-    .eq("uuid", passengerUuid)
-
-  if (userError) return { ok: false, error: userError.message }
-
+  // passengers first, then users; a failed users update puts the passengers fields back.
   const { error: passengerError } = await supabase
     .from("passengers")
     .update({ dob: v.dob || null, client_code: v.clientCode.trim(), comment: v.comment.trim() })
     .eq("id", passengerId)
-    .eq("org_id", user.orgId as number)
-
-  if (passengerError) return { ok: false, error: passengerError.message }
+    .eq("org_id", user.orgId)
+  if (passengerError) return { ok: false, error: describeDbError(passengerError).message }
+  const { error: userError } = await supabase
+    .from("users")
+    .update({ name: `${v.firstName.trim()} ${v.lastName.trim()}`, mobile: v.mobile.trim() })
+    .eq("uuid", owner.uuid)
+    .eq("org_id", user.orgId)
+  if (userError) {
+    const { error: revertError } = await supabase
+      .from("passengers")
+      .update({ dob: owner.dob, client_code: owner.client_code, comment: owner.comment })
+      .eq("id", passengerId)
+      .eq("org_id", user.orgId)
+    if (revertError) console.error(`[passengers] reverting passenger ${passengerId} failed`, revertError)
+    return { ok: false, error: describeDbError(userError).message }
+  }
 
   revalidatePath("/passengers")
   return { ok: true }
@@ -147,7 +159,7 @@ export async function setPassengerActive(
     .eq("id", passengerId)
     .eq("org_id", user.orgId as number)
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   revalidatePath("/passengers")
   return { ok: true }
@@ -196,7 +208,7 @@ export async function updatePassengerTripDefaults(passengerId: number, values: P
     .eq("id", passengerId)
     .eq("org_id", user.orgId)
   if (error) {
-    return { ok: false, error: missingColumn(error) ? "Trip defaults aren't enabled in this database yet (migration not applied)." : error.message }
+    return { ok: false, error: missingColumn(error) ? "Trip defaults aren't enabled in this database yet (migration not applied)." : describeDbError(error).message }
   }
   revalidatePath(`/passengers/${passengerId}`)
   revalidatePath("/passengers")
