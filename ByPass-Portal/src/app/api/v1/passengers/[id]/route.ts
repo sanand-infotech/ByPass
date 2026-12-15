@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest, isStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchPassengerSchema = z.object({
   name: z.string().min(1).optional(),
@@ -38,7 +38,7 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   if (!passenger) return apiError("Passenger not found.", 404, "not_found")
   if (!isStaff(ctx) && !(ctx.userType === "passenger" && passenger.uuid === ctx.userUuid)) {
     return apiError("Forbidden: staff access required.", 403, "forbidden")
@@ -52,8 +52,11 @@ export async function GET(
         .maybeSingle()
     : { data: null }
 
+  // The office's internal note about the passenger is staff-only.
+  const { comment, ...shared } = passenger
   return apiOk({
-    ...passenger,
+    ...shared,
+    ...(isStaff(ctx) ? { comment } : {}),
     name: user?.name ?? null,
     email: user?.email ?? null,
     mobile: user?.mobile ?? null,
@@ -73,13 +76,14 @@ export async function PATCH(
   const passengerId = Number(id)
   if (!passengerId) return apiError("Invalid passenger id.", 400, "invalid_request")
 
-  const { data: existing } = await ctx.supabase
+  const { data: existing, error: existingErr } = await ctx.supabase
     .from("passengers")
-    .select("id, uuid")
+    .select("id, uuid, dob, client_code, comment, is_active")
     .eq("id", passengerId)
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
+  if (existingErr) return apiDbError(existingErr, 500)
   if (!existing) return apiError("Passenger not found.", 404, "not_found")
 
   const isSelf = ctx.userType === "passenger" && existing.uuid === ctx.userUuid
@@ -108,6 +112,14 @@ export async function PATCH(
   }
 
   const v = parsed.data
+  // A passenger editing themself may change their name and address only. Date of birth, client code,
+  // internal notes and activation are office-managed; email and mobile are sign-in identifiers.
+  if (!ctx.canManagePassengers) {
+    const officeOnly = (["mobile", "email", "dob", "clientCode", "comment", "isActive"] as const).filter((k) => v[k] !== undefined)
+    if (officeOnly.length > 0) {
+      return apiError(`Forbidden: ${officeOnly.join(", ")} can only be changed by the office.`, 403, "forbidden")
+    }
+  }
   const passengerPatch: Record<string, unknown> = {}
   const userPatch: Record<string, unknown> = {}
 
@@ -128,21 +140,39 @@ export async function PATCH(
     return apiError("No updatable fields provided.", 400, "invalid_request")
   }
 
-  if (Object.keys(userPatch).length > 0 && existing.uuid) {
-    const { error: uErr } = await ctx.supabase
-      .from("users")
-      .update(userPatch as never)
-      .eq("uuid", existing.uuid)
-    if (uErr) return apiError(uErr.message, 400)
-  }
-
+  // passengers first, then users; if users fails the passengers change is put back, so a failed request
+  // never leaves half of an edit saved.
   if (Object.keys(passengerPatch).length > 0) {
     const { error: pErr } = await ctx.supabase
       .from("passengers")
       .update(passengerPatch as never)
       .eq("id", passengerId)
       .eq("org_id", ctx.orgId)
-    if (pErr) return apiError(pErr.message, 400)
+    if (pErr) return apiDbError(pErr, 400)
+  }
+
+  if (Object.keys(userPatch).length > 0 && existing.uuid) {
+    const { error: uErr } = await ctx.supabase
+      .from("users")
+      .update(userPatch as never)
+      .eq("uuid", existing.uuid)
+      .eq("org_id", ctx.orgId)
+    if (uErr) {
+      if (Object.keys(passengerPatch).length > 0) {
+        const previous: Record<string, unknown> = {}
+        if ("dob" in passengerPatch) previous.dob = existing.dob
+        if ("client_code" in passengerPatch) previous.client_code = existing.client_code
+        if ("comment" in passengerPatch) previous.comment = existing.comment
+        if ("is_active" in passengerPatch) previous.is_active = existing.is_active
+        const { error: revertErr } = await ctx.supabase
+          .from("passengers")
+          .update(previous as never)
+          .eq("id", passengerId)
+          .eq("org_id", ctx.orgId)
+        if (revertErr) console.error(`[passengers] reverting passenger ${passengerId} failed`, revertErr)
+      }
+      return apiDbError(uErr, 400)
+    }
   }
 
   const [{ data: updated }, { data: updatedUser }] = await Promise.all([
@@ -161,8 +191,10 @@ export async function PATCH(
       : Promise.resolve({ data: null }),
   ])
 
+  const { comment: updatedComment, ...updatedShared } = updated ?? { comment: null }
   return apiOk({
-    ...updated,
+    ...updatedShared,
+    ...(isStaff(ctx) ? { comment: updatedComment } : {}),
     name: updatedUser?.name ?? null,
     email: updatedUser?.email ?? null,
     mobile: updatedUser?.mobile ?? null,

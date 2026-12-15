@@ -84,9 +84,103 @@ export type OrgRow = {
   updated_at?: string | null
   /** ByPass root console (migration 20261219000100): run by Sanand ("managed") or by the org itself. */
   service_model?: OrgServiceModel
+  /** Root console (migration 20261220000100): disabled or soft-deleted organisations can't sign in. */
+  status?: OrgStatus
+  status_reason?: string | null
+  status_changed_at?: string | null
+  deleted_at?: string | null
 }
 
 export type OrgServiceModel = "managed" | "portal_only"
+export type OrgStatus = "active" | "disabled" | "deleted"
+
+/** What Sanand charges an organisation (migration 20261220000100). Service role only. */
+export type OrgBillingPlansRow = {
+  org_id: number
+  currency: string
+  monthly_fee: number | string
+  per_trip_fee: number | string
+  included_trips: number
+  tax_percent: number | string
+  payment_terms_days: number
+  billing_email: string | null
+  gstin: string | null
+  billing_address: string | null
+  notes: string | null
+  updated_at: string
+  updated_by: string | null
+}
+
+export type OrgInvoiceStatus = "issued" | "paid" | "void"
+
+/** Sanand's monthly invoice to an organisation (migration 20261220000100). Service role only. */
+export type OrgInvoicesRow = {
+  id: number
+  created_at: string
+  org_id: number
+  invoice_number: string
+  period_start: string
+  period_end: string
+  currency: string
+  trip_count: number
+  included_trips: number
+  billable_trips: number
+  monthly_fee: number | string
+  per_trip_fee: number | string
+  trip_amount: number | string
+  subtotal: number | string
+  tax_percent: number | string
+  tax_amount: number | string
+  total: number | string
+  status: OrgInvoiceStatus
+  due_date: string | null
+  paid_at: string | null
+  payment_reference: string | null
+  notes: string | null
+  bill_to: Record<string, unknown>
+  created_by: string | null
+}
+
+export type PlatformTicketStatus = "open" | "answered" | "replied" | "closed"
+export type PlatformTicketCategory = "billing" | "account" | "technical" | "feature" | "other"
+
+/** An organisation's question to the ByPass team (migration 20261220000100). */
+export type PlatformTicketsRow = {
+  id: number
+  created_at: string
+  updated_at: string
+  last_message_at: string
+  org_id: number
+  created_by: string | null
+  created_by_name: string | null
+  created_by_email: string | null
+  category: PlatformTicketCategory
+  subject: string
+  status: PlatformTicketStatus
+  closed_at: string | null
+  closed_by: "org" | "platform" | null
+}
+
+export type PlatformTicketMessagesRow = {
+  id: number
+  created_at: string
+  ticket_id: number
+  author: "org" | "platform"
+  author_uuid: string | null
+  author_name: string | null
+  body: string
+}
+
+/** Root console actions (migration 20261220000100). Kept after an organisation is erased. */
+export type PlatformAuditLogRow = {
+  id: number
+  created_at: string
+  actor_user_id: string | null
+  actor_email: string | null
+  org_id: number | null
+  action: string
+  details: Record<string, unknown>
+}
 
 /** Sanand staff who use the ByPass root console (migration 20261219000100). */
 export type PlatformAdminsRow = {
@@ -830,6 +924,11 @@ export type Database = {
       driver_shift_templates: Table<DriverShiftTemplatesRow>
       source_billing_profiles: Table<SourceBillingProfilesRow>
       platform_admins: Table<PlatformAdminsRow>
+      org_billing_plans: Table<OrgBillingPlansRow>
+      org_invoices: Table<OrgInvoicesRow>
+      platform_tickets: Table<PlatformTicketsRow>
+      platform_ticket_messages: Table<PlatformTicketMessagesRow>
+      platform_audit_log: Table<PlatformAuditLogRow>
     }
     Views: Record<string, never>
     Functions: Record<string, never>

@@ -77,3 +77,127 @@ export type PlatformTrip = {
 }
 
 export type PlatformPerson = { id: number; name: string | null; mobile: string | null; isActive: boolean }
+
+export type OrgStatus = "active" | "disabled" | "deleted"
+
+export type PlatformOrgListItem = PlatformOrg & { status: OrgStatus; statusReason: string | null }
+
+export type OrgDetail = {
+  id: number
+  name: string
+  status: OrgStatus
+  statusReason: string | null
+  statusChangedAt: string | null
+  deletedAt: string | null
+  serviceModel: ServiceModel
+  city: string | null
+  timeZone: string | null
+  createdAt: string
+  ownerUuid: string | null
+}
+
+export type OrgUser = {
+  uuid: string | null
+  id: number
+  name: string | null
+  email: string | null
+  mobile: string | null
+  userType: "desktop" | "driver" | "passenger" | "admin" | null
+  isActive: boolean
+  isOwner: boolean
+}
+
+export type BillingPlan = {
+  orgId: number
+  configured: boolean
+  currency: string
+  monthlyFee: number
+  perTripFee: number
+  includedTrips: number
+  taxPercent: number
+  paymentTermsDays: number
+  billingEmail: string | null
+  gstin: string | null
+  billingAddress: string | null
+  notes: string | null
+  updatedAt: string | null
+}
+
+export type AuditEntry = {
+  id: number
+  createdAt: string
+  actorEmail: string | null
+  orgId: number | null
+  action: string
+  details: Record<string, unknown>
+}
+
+export type InvoiceStatus = "issued" | "paid" | "void"
+
+export type InvoiceAmounts = {
+  tripCount: number
+  includedTrips: number
+  billableTrips: number
+  monthlyFee: number
+  perTripFee: number
+  tripAmount: number
+  subtotal: number
+  taxPercent: number
+  taxAmount: number
+  total: number
+}
+
+export type BillingPreview = {
+  month: string
+  start: string
+  end: string
+  rows: {
+    orgId: number
+    orgName: string
+    orgStatus: OrgStatus
+    planConfigured: boolean
+    amounts: InvoiceAmounts
+    existingInvoice: { id: number; number: string; status: InvoiceStatus; total: number } | null
+  }[]
+}
+
+export type Invoice = InvoiceAmounts & {
+  id: number
+  number: string
+  orgId: number
+  orgName: string
+  periodStart: string
+  periodEnd: string
+  currency: string
+  status: InvoiceStatus
+  issuedAt: string
+  dueDate: string | null
+  paidAt: string | null
+  paymentReference: string | null
+  notes: string | null
+  billTo: { name?: string | null; city?: string | null; email?: string | null; gstin?: string | null; address?: string | null }
+}
+
+export type TicketKind = "driver" | "org"
+export type TicketStatus = "open" | "answered" | "replied" | "closed"
+
+export type TicketSummary = {
+  kind: TicketKind
+  id: number
+  orgId: number
+  orgName: string
+  subject: string
+  category: string
+  status: TicketStatus
+  from: string | null
+  createdAt: string
+  lastMessageAt: string
+}
+
+export type TicketDetail = TicketSummary & {
+  description: string | null
+  tripNumber: string | null
+  closedAt: string | null
+  resolutionNote: string | null
+  messages: { id: number; author: "driver" | "office" | "org" | "platform"; authorName: string | null; body: string; createdAt: string }[]
+}

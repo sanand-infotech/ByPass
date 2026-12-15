@@ -6,6 +6,7 @@ import { z } from "zod"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
+import { describeDbError } from "@/lib/api/db-errors"
 
 export type SupportActionResult = { ok: true } | { ok: false; error: string }
 
@@ -40,7 +41,7 @@ export async function replyToTicket(input: { ticketId: number; body: string }): 
   const { error } = await supabase
     .from("support_ticket_messages")
     .insert({ ticket_id: ticket.id, author: "office", body: parsed.data.body })
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   revalidatePath("/support-tickets")
   return { ok: true }
@@ -62,7 +63,7 @@ export async function closeTicket(input: { ticketId: number; note?: string }): P
     .eq("org_id", user.orgId)
     .neq("status", "closed")
     .select("id")
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "This ticket is already closed." }
 
   revalidatePath("/support-tickets")

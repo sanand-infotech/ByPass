@@ -9,6 +9,7 @@ import { searchPlaces as searchOpenMeteo } from "@/lib/data/weather"
 import { createClient } from "@/lib/supabase/server"
 import { missingColumn } from "@/lib/supabase/optional-columns"
 import type { GeoPlace } from "@/lib/weather/codes"
+import { describeDbError } from "@/lib/api/db-errors"
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Organization name is required").max(120),
@@ -60,17 +61,17 @@ export async function saveOrgProfile(raw: OrgProfileInput): Promise<{ ok: true }
     if (missingColumn(error)) {
       // The profile columns aren't in this database yet: save what it can hold.
       const { error: nameError } = await supabase.from("org").update({ org_name: v.name }).eq("id", orgId)
-      if (nameError) return { ok: false, error: nameError.message }
+      if (nameError) return { ok: false, error: describeDbError(nameError).message }
       const { error: tzError } = await supabase.from("payment_settings").update({ timezone: v.timeZone }).eq("org_id", orgId)
-      if (tzError) return { ok: false, error: tzError.message }
+      if (tzError) return { ok: false, error: describeDbError(tzError).message }
       revalidatePath("/", "layout")
       return { ok: true }
     }
-    return { ok: false, error: error.message }
+    return { ok: false, error: describeDbError(error).message }
   }
 
   const { error: tzError } = await supabase.from("payment_settings").update({ timezone: v.timeZone }).eq("org_id", orgId)
-  if (tzError) return { ok: false, error: `Saved, but payment settings kept their old time zone: ${tzError.message}` }
+  if (tzError) return { ok: false, error: `Saved, but payment settings kept their old time zone. Try saving again.` }
 
   revalidatePath("/", "layout")
   return { ok: true }

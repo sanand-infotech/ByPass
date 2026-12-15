@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchFundingSourceSchema = z.object({
   name: z.string().min(1).optional(),
@@ -38,7 +38,7 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   if (!data) return apiError("Funding source not found.", 404, "not_found")
   return apiOk(data)
 }
@@ -101,7 +101,7 @@ export async function PATCH(
     .select("*")
     .maybeSingle()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!data) return apiError("Funding source not found.", 404, "not_found")
   return apiOk(data)
 }

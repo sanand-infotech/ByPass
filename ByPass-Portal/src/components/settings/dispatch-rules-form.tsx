@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
@@ -85,7 +87,7 @@ export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: Disp
 
   function save() {
     startSaving(async () => {
-      const r = await saveDispatchSettingsAction(v)
+      const r = await guarded(saveDispatchSettingsAction)(v)
       if (!r.ok) toast.error(r.error)
       else toast.success("Dispatch rules saved")
     })

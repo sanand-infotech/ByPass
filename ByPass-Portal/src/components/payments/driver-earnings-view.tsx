@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useAppRouter } from "@/hooks/use-app-router"
@@ -157,7 +159,7 @@ export function DriverEarningsView({
     e.preventDefault()
     if (!activeDispute) return
     startTransition(async () => {
-      const res = await resolvePayoutDisputeAction({
+      const res = await guarded(resolvePayoutDisputeAction)({
         disputeId: activeDispute.id,
         status: disputeStatus,
         confirmedAmount: confirmedAmount.trim() ? Number(confirmedAmount) : null,

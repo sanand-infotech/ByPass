@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiOk } from "@/lib/api/response"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
     .eq("org_id", ctx.orgId)
     .order("id")
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
 
   const uuids = (drivers ?? [])
     .map((d) => d.uuid)

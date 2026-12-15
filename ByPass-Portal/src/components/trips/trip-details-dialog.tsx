@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react"
 import Link from "next/link"
 import { format, parseISO } from "date-fns"
-import { CalendarClock, ClipboardCheck, CopyPlus, History, KeyRound, Link2, Loader2, MapPin, Navigation, Pencil, Phone, PhoneCall, Repeat, Undo2, UserRound, UserX } from "lucide-react"
+import { CalendarClock, ClipboardCheck, CopyPlus, History, KeyRound, Link2, Loader2, MapPin, Navigation, Pencil, Phone, PhoneCall, Repeat, RotateCw, Undo2, UserRound, UserX } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -35,6 +35,7 @@ import {
   tripStatusVariant,
 } from "@/lib/format/trip-display"
 import { tripLegs, type TripLeg } from "@/lib/trips/legs"
+import { guardAction } from "@/lib/client/guard-action"
 
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
@@ -130,6 +131,7 @@ export function TripDetailsDialog({
 }) {
   const [detail, setDetail] = useState<TripDetail | null>(null)
   const [loading, setLoading] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
   const [reload, setReload] = useState(0)
   const [history, setHistory] = useState<TripHistory | null>(null)
   const [acting, startAction] = useTransition()
@@ -142,20 +144,29 @@ export function TripDetailsDialog({
     let cancelled = false
     startTransition(() => {
       setLoading(true)
+      setLoadFailed(false)
       setDetail(null)
       setHistory(null)
     })
-    getTripHistoryAction(tripId).then((h) => {
-      if (!cancelled) startTransition(() => setHistory(h))
-    })
-    getTripDetailAction(tripId).then((d) => {
-      if (!cancelled) {
-        startTransition(() => {
-          setDetail(d)
-          setLoading(false)
-        })
-      }
-    })
+    getTripHistoryAction(tripId)
+      .then((h) => {
+        if (!cancelled) startTransition(() => setHistory(h))
+      })
+      // History is secondary: show it as empty rather than "Loading…" forever.
+      .catch(() => {
+        if (!cancelled) startTransition(() => setHistory({ entries: [], enabled: true }))
+      })
+    getTripDetailAction(tripId)
+      .then((d) => {
+        if (!cancelled) startTransition(() => setDetail(d))
+      })
+      .catch((err) => {
+        console.error("[trip details] load failed", err)
+        if (!cancelled) startTransition(() => setLoadFailed(true))
+      })
+      .finally(() => {
+        if (!cancelled) startTransition(() => setLoading(false))
+      })
     return () => {
       cancelled = true
     }
@@ -185,7 +196,7 @@ export function TripDetailsDialog({
 
   function act(run: () => Promise<{ ok: true; message: string } | { ok: false; error: string }>) {
     startAction(async () => {
-      const r = await run()
+      const r = await guardAction(run())
       if (!r.ok) toast.error(r.error)
       else {
         toast.success(r.message)
@@ -244,8 +255,16 @@ export function TripDetailsDialog({
             </div>
             <Skeleton className="h-20 rounded-xl" />
           </div>
+        ) : loadFailed ? (
+          <div role="alert" className="grid justify-items-center gap-3 py-10 text-center">
+            <p className="text-sm font-medium">Couldn&apos;t load this trip.</p>
+            <p className="text-muted-foreground text-xs">Check your connection, then try again.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => setReload((n) => n + 1)}>
+              <RotateCw className="size-3.5" /> Try again
+            </Button>
+          </div>
         ) : !detail ? (
-          <p className="text-muted-foreground py-8 text-center text-sm">Trip not found.</p>
+          <p className="text-muted-foreground py-8 text-center text-sm">Trip not found. It may have been deleted, or it belongs to another organization.</p>
         ) : (
           <div className="grid gap-3">
             {finished ? reportSection : null}
@@ -375,7 +394,7 @@ export function TripDetailsDialog({
               disabled={acting}
               onClick={() =>
                 startAction(async () => {
-                  const r = await getTrackingLinkAction(detail.id)
+                  const r = await guardAction(getTrackingLinkAction(detail.id))
                   if (!r.ok) return void toast.error(r.error)
                   try {
                     await navigator.clipboard.writeText(r.url)

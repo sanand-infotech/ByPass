@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -42,7 +42,7 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (tripErr) return apiError(tripErr.message, 500)
+  if (tripErr) return apiDbError(tripErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
 
   if (
@@ -86,8 +86,8 @@ export async function GET(
         .order("created_at", { ascending: false }),
     ])
 
-  if (itemsErr) return apiError(itemsErr.message, 500)
-  if (dispErr) return apiError(dispErr.message, 500)
+  if (itemsErr) return apiDbError(itemsErr, 500)
+  if (dispErr) return apiDbError(dispErr, 500)
 
   return apiOk({
     runItem: items?.[0] ?? null,

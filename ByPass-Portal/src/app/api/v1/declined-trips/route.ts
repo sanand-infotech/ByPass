@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiOk } from "@/lib/api/response"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
   if (unresolvedOnly) query = query.eq("is_resolved", false)
 
   const { data: rows, count, error } = await query
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
 
   const tripIds = [...new Set((rows ?? []).map((r) => r.trip_id).filter((v): v is number => v != null))]
   const { data: trips } = tripIds.length

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { isMissingTableError } from "@/lib/api/db-errors"
+import { describeDbError, isMissingTableError } from "@/lib/api/db-errors"
 import { getCurrentUserResult } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
@@ -80,7 +80,7 @@ export async function saveSourceBillingProfile(raw: SourceBillingProfileInput): 
     },
     { onConflict: "org_id,funding_source_id" }
   )
-  if (error) return { ok: false, error: isMissingTableError(error) ? NOT_READY : error.message }
+  if (error) return { ok: false, error: isMissingTableError(error) ? NOT_READY : describeDbError(error).message }
 
   revalidatePath("/payment-profiles")
   revalidatePath("/contractor-sources")
@@ -99,7 +99,7 @@ export async function deleteSourceBillingProfile(fundingSourceId: number): Promi
     .delete()
     .eq("org_id", who.orgId)
     .eq("funding_source_id", fundingSourceId)
-  if (error) return { ok: false, error: isMissingTableError(error) ? NOT_READY : error.message }
+  if (error) return { ok: false, error: isMissingTableError(error) ? NOT_READY : describeDbError(error).message }
   revalidatePath("/payment-profiles")
   revalidatePath("/contractor-sources")
   revalidatePath("/revenue")

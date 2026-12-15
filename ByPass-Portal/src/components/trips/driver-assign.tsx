@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { assignDriverToTrip } from "@/lib/actions/trips"
+import { guardAction } from "@/lib/client/guard-action"
 import type { DriverOption } from "@/lib/data/trips"
 import { cn } from "@/lib/utils"
 
@@ -38,7 +39,7 @@ export function DriverAssign({
   function assign(id: number) {
     setOpen(false)
     startTransition(async () => {
-      const result = await assignDriverToTrip(tripId, id)
+      const result = await guardAction(assignDriverToTrip(tripId, id))
       if (!result.ok) toast.error(result.error)
       else toast.success(result.notified ? "Driver assigned and notified" : "Driver assigned")
     })

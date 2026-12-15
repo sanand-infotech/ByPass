@@ -41,8 +41,8 @@ export default async function PaymentReportsPage({
 
   const [items, adjustments, auditLog] = selectedPeriod
     ? await Promise.all([
-        fetchRunItems(selectedPeriod.id),
-        fetchAdjustments(selectedPeriod.id),
+        fetchRunItems(user.orgId, selectedPeriod.id),
+        fetchAdjustments(user.orgId, selectedPeriod.id),
         fetchAuditLog(selectedPeriod.id),
       ])
     : [[], [], []]

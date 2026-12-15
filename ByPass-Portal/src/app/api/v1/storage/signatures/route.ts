@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const uploadSignatureSchema = z.object({
   path: z
@@ -71,6 +71,6 @@ export async function POST(req: NextRequest) {
       upsert: false,
     })
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   return apiOk({ path: parsed.data.path }, 201)
 }

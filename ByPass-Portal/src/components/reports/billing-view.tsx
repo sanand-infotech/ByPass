@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useMemo, useState, useSyncExternalStore, useTransition } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
@@ -316,7 +318,7 @@ function BillEditor({ kind, partyId, from, to, today, orgName, data }: EditorPro
     const ids = (billed ? unbilled : trips.filter((t) => t.billedAt)).map((t) => t.tripId)
     if (ids.length === 0) return
     startBilling(async () => {
-      const r = await markTripsBilledAction(ids, billed, number)
+      const r = await guarded(markTripsBilledAction)(ids, billed, number)
       if (!r.ok) toast.error(r.error)
       else {
         toast.success(r.message)

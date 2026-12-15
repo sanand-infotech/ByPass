@@ -6,27 +6,29 @@ import { requireCurrentUser } from "@/lib/auth/current-user"
 import { isValidTimeZone } from "@/lib/dates/time-zones"
 import { createClient } from "@/lib/supabase/server"
 import { canEdit } from "@/lib/auth/permissions"
+import { describeDbError } from "@/lib/api/db-errors"
 import {
   addAdjustment,
+  deleteAdjustment,
   deleteProfile,
   deleteRunItems,
   fetchAdjustments,
-  fetchProfiles,
   fetchPeriods,
+  fetchProfiles,
   fetchRunItems,
   fetchSettings,
   logPaymentAudit,
   markItemPaid,
   markPeriodGenerated,
+  paymentErrorMessage,
   saveProfile,
   saveSettings,
   setPeriodStatus,
   unmarkItemPaid,
+  updatePeriodTotals,
   upsertPeriod,
   upsertRunItems,
-  updatePeriodTotals,
 } from "@/lib/data/payments"
-import { sendTripNotification } from "@/lib/services/notifications"
 import { missingColumn } from "@/lib/supabase/optional-columns"
 import type {
   PaymentAdjustment,
@@ -38,6 +40,8 @@ import type {
 import type { PaymentPeriodFrequency } from "@/lib/supabase/database.types"
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
+/** `warning`: the change was saved but a follow-up step (pay line / totals) didn't finish. */
+export type AdjustmentActionResult = { ok: true; warning: string | null } | { ok: false; error: string }
 
 // ----------------------------------------------------------------- settings
 
@@ -52,7 +56,7 @@ export async function loadPaymentSettings(): Promise<{
     const settings = await fetchSettings(user.orgId)
     return { settings, error: null }
   } catch (err) {
-    return { settings: null, error: err instanceof Error ? err.message : "Failed to load settings" }
+    return { settings: null, error: paymentErrorMessage(err, "Failed to load settings") }
   }
 }
 
@@ -69,6 +73,7 @@ export async function savePaymentSettings(values: {
 }): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   try {
     await saveSettings(user.orgId, {
@@ -100,7 +105,7 @@ export async function savePaymentSettings(values: {
     revalidatePath("/payment-settings")
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to save settings" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to save settings") }
   }
 }
 
@@ -117,14 +122,14 @@ export async function loadPaymentProfiles(): Promise<{
     const profiles = await fetchProfiles(user.orgId)
     return { profiles, error: null }
   } catch (err) {
-    return { profiles: [], error: err instanceof Error ? err.message : "Failed to load profiles" }
+    return { profiles: [], error: paymentErrorMessage(err, "Failed to load profiles") }
   }
 }
 
 export async function savePaymentProfile(profile: PaymentProfile): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
-  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay profiles." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   const payModel = profile.pay_model === "revenue_share" ? "revenue_share" : "per_distance"
   const percent = profile.revenue_share_percent == null ? null : Number(profile.revenue_share_percent)
@@ -155,7 +160,7 @@ export async function savePaymentProfile(profile: PaymentProfile): Promise<Actio
       delete legacy.revenue_share_percent
       ;({ error } = await saveProfile(user.orgId, legacy as PaymentProfile))
     }
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: describeDbError(error).message }
     await logPaymentAudit({
       orgId: user.orgId,
       action: isNew ? "profile_created" : "profile_updated",
@@ -166,18 +171,18 @@ export async function savePaymentProfile(profile: PaymentProfile): Promise<Actio
     revalidatePath("/payment-profiles")
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to save profile" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to save profile") }
   }
 }
 
 export async function deletePaymentProfile(profileId: number): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
-  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay profiles." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   try {
     const { error } = await deleteProfile(user.orgId, profileId)
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: describeDbError(error).message }
     await logPaymentAudit({
       orgId: user.orgId,
       action: "profile_deleted",
@@ -188,7 +193,7 @@ export async function deletePaymentProfile(profileId: number): Promise<ActionRes
     revalidatePath("/payment-profiles")
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to delete profile" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to delete profile") }
   }
 }
 
@@ -218,7 +223,7 @@ export async function loadPaymentPeriods({
     const periods = await fetchPeriods({ orgId: user.orgId, from, to })
     return { periods, error: null }
   } catch (err) {
-    return { periods: [], error: err instanceof Error ? err.message : "Failed to load periods" }
+    return { periods: [], error: paymentErrorMessage(err, "Failed to load periods") }
   }
 }
 
@@ -234,12 +239,12 @@ export async function loadPaymentRunItems(periodId: number): Promise<{
 
   try {
     const [items, adjustments] = await Promise.all([
-      fetchRunItems(periodId),
-      fetchAdjustments(periodId),
+      fetchRunItems(user.orgId, periodId),
+      fetchAdjustments(user.orgId, periodId),
     ])
     return { items, adjustments, error: null }
   } catch (err) {
-    return { items: [], adjustments: [], error: err instanceof Error ? err.message : "Failed to load run items" }
+    return { items: [], adjustments: [], error: paymentErrorMessage(err, "Failed to load run items") }
   }
 }
 
@@ -260,15 +265,16 @@ export async function markPaymentItemPaid({
 }): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   try {
-    await markItemPaid({ itemId, amount, reference, note, userId: user.id })
+    const line = await markItemPaid({ orgId: user.orgId, itemId, amount, reference, note, userId: user.id })
     await logPaymentAudit({
       orgId: user.orgId,
       action: "marked_paid",
       periodId,
       runItemId: itemId,
-      driverId: undefined,
+      driverId: line.driver_id,
       actorUserId: user.id,
       actorEmail: user.email,
       details: { itemId, amount, reference },
@@ -276,7 +282,7 @@ export async function markPaymentItemPaid({
     revalidatePath(`/payment-reports`)
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to mark paid" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to mark paid") }
   }
 }
 
@@ -289,15 +295,16 @@ export async function unmarkPaymentItemPaid({
 }): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   try {
-    await unmarkItemPaid(itemId)
+    const line = await unmarkItemPaid(user.orgId, itemId)
     await logPaymentAudit({
       orgId: user.orgId,
       action: "marked_unpaid",
       periodId,
       runItemId: itemId,
-      driverId: undefined,
+      driverId: line.driver_id,
       actorUserId: user.id,
       actorEmail: user.email,
       details: { itemId },
@@ -305,7 +312,7 @@ export async function unmarkPaymentItemPaid({
     revalidatePath(`/payment-reports`)
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to unmark paid" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to unmark paid") }
   }
 }
 
@@ -321,12 +328,14 @@ export async function addPaymentAdjustment({
   amount: number
   reason: string
   tripId?: number | null
-}): Promise<ActionResult> {
+}): Promise<AdjustmentActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
+  if (tripId != null && (!Number.isInteger(tripId) || tripId <= 0)) return { ok: false, error: "Choose a trip from this period." }
 
   try {
-    await addAdjustment({
+    const { warning } = await addAdjustment({
       orgId: user.orgId,
       periodId,
       driverId,
@@ -346,9 +355,44 @@ export async function addPaymentAdjustment({
       details: { amount, reason, tripId },
     })
     revalidatePath(`/payment-reports`)
-    return { ok: true }
+    revalidatePath("/payment-run")
+    revalidatePath("/driver-earnings")
+    return { ok: true, warning }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to add adjustment" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to add adjustment") }
+  }
+}
+
+/** Remove an adjustment (soft delete). A trip bonus comes off that trip's pay line too. */
+export async function deletePaymentAdjustment({
+  periodId,
+  adjustmentId,
+}: {
+  periodId: number
+  adjustmentId: number
+}): Promise<AdjustmentActionResult> {
+  const user = await requireCurrentUser()
+  if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
+  if (!Number.isInteger(periodId) || !Number.isInteger(adjustmentId)) return { ok: false, error: "That adjustment wasn't found." }
+
+  try {
+    const { adjustment, warning } = await deleteAdjustment({ orgId: user.orgId, periodId, adjustmentId })
+    await logPaymentAudit({
+      orgId: user.orgId,
+      action: "adjustment_deleted",
+      periodId,
+      driverId: adjustment.driver_id,
+      actorUserId: user.id,
+      actorEmail: user.email,
+      details: { adjustmentId, amount: adjustment.amount, reason: adjustment.reason, tripId: adjustment.trip_id },
+    })
+    revalidatePath(`/payment-reports`)
+    revalidatePath("/payment-run")
+    revalidatePath("/driver-earnings")
+    return { ok: true, warning }
+  } catch (err) {
+    return { ok: false, error: paymentErrorMessage(err, "Failed to remove adjustment") }
   }
 }
 
@@ -361,9 +405,10 @@ export async function setPaymentPeriodStatus({
 }): Promise<ActionResult> {
   const user = await requireCurrentUser()
   if (!user.orgId) return { ok: false, error: "No organisation." }
+  if (!canEdit(user, "pay")) return { ok: false, error: "Only the organization owner can change driver pay." }
 
   try {
-    await setPeriodStatus(periodId, status, user.id)
+    await setPeriodStatus(user.orgId, periodId, status, user.id)
     await logPaymentAudit({
       orgId: user.orgId,
       action: status === "approved" ? "approved" : "closed",
@@ -375,31 +420,11 @@ export async function setPaymentPeriodStatus({
     revalidatePath("/payment-reports")
     return { ok: true }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : "Failed to update period status" }
+    return { ok: false, error: paymentErrorMessage(err, "Failed to update period status") }
   }
 }
 
 // ----------------------------------------------------------------- notification trigger
-
-export async function notifyTrip({
-  userId,
-  title,
-  message,
-  tripId,
-  userType,
-  orgId,
-}: {
-  userId: number
-  title: string
-  message: string
-  tripId: number
-  userType?: string | null
-  orgId: number
-}) {
-  return sendTripNotification({ userId, title, message, tripId, userType, orgId })
-}
-
-// ----------------------------------------------------------------- run generation & driver earnings
 
 export async function generatePaymentRunAction({
   periodStart,
@@ -445,6 +470,11 @@ export async function generatePaymentRunAction({
         .eq("org_id", user.orgId),
     ])
 
+    if (tripsRes.error || driversRes.error) {
+      console.error("[payments] run generation could not read trips/vehicles", tripsRes.error ?? driversRes.error)
+      return { ok: false, error: "Couldn't load this period's trips. Nothing was changed; try again." }
+    }
+
     const period = await upsertPeriod({
       orgId: user.orgId,
       label,
@@ -488,7 +518,7 @@ export async function generatePaymentRunAction({
     }
 
     const profilesById = new Map(profiles.map((p) => [p.id, p]))
-    const existingItems = await fetchRunItems(period.id)
+    const existingItems = await fetchRunItems(user.orgId, period.id)
     const existingByTrip = new Map(
       existingItems
         .filter((i): i is PaymentRunItem & { trip_id: number } => i.trip_id != null)
@@ -515,7 +545,7 @@ export async function generatePaymentRunAction({
     }
 
     const guaranteeUplifts = calcMod.buildGuaranteeTopups(computed, profilesById)
-    const adjustments = await fetchAdjustments(period.id)
+    const adjustments = await fetchAdjustments(user.orgId, period.id)
     const periodAdjustmentsByTrip = new Map<number, number>()
     const driverLevelAdjustments = new Map<number, number>()
     for (const adj of adjustments) {
@@ -595,7 +625,7 @@ export async function generatePaymentRunAction({
         .map((item) => (!item.is_paid && item.trip_id != null && !matchedTripIds.has(item.trip_id) ? item.trip_id : null))
         .filter((id): id is number => id != null)
       if (staleIds.length > 0) {
-        await deleteRunItems(period.id, staleIds)
+        await deleteRunItems(user.orgId, period.id, staleIds)
       }
     }
 
@@ -624,7 +654,7 @@ export async function generatePaymentRunAction({
       )
     )
 
-    await updatePeriodTotals(period.id, {
+    await updatePeriodTotals(user.orgId, period.id, {
       tripCount: itemsToUpsert.length,
       driverCount: allDrivers.size,
       totalGross,
@@ -635,6 +665,7 @@ export async function generatePaymentRunAction({
     })
 
     await markPeriodGenerated({
+      orgId: user.orgId,
       periodId: period.id,
       regenerated: regenerate || (period.generation_count ?? 0) > 0,
       userId: user.id,
@@ -656,7 +687,7 @@ export async function generatePaymentRunAction({
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to generate payment run",
+      error: paymentErrorMessage(err, "Failed to generate payment run") + " Generating the run again is safe: paid lines are kept.",
     }
   }
 }
@@ -678,21 +709,24 @@ export async function markAllPeriodItemsPaidAction({
     return { ok: false, error: "Permission denied." }
   }
 
+  let marked = 0
   try {
     for (const item of itemIds) {
       await markItemPaid({
+        orgId: user.orgId,
         itemId: item.id,
         amount: item.amount,
         reference,
         note,
         userId: user.id,
       })
+      marked++
     }
 
-    const freshItems = await fetchRunItems(periodId)
-    const adjustments = await fetchAdjustments(periodId)
+    const freshItems = await fetchRunItems(user.orgId, periodId)
+    const adjustments = await fetchAdjustments(user.orgId, periodId)
     const adjSum = adjustments.reduce((s, a) => s + Number(a.amount ?? 0), 0)
-    await updatePeriodTotals(periodId, {
+    await updatePeriodTotals(user.orgId, periodId, {
       tripCount: freshItems.length,
       driverCount: new Set(freshItems.map((i) => i.driver_id)).size,
       totalGross: freshItems.reduce((s, i) => s + Number(i.gross_amount ?? 0), 0),
@@ -721,7 +755,10 @@ export async function markAllPeriodItemsPaidAction({
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to mark items as paid",
+      error:
+        marked > 0 && marked < itemIds.length
+          ? `Marked ${marked} of ${itemIds.length} lines paid, then stopped: ${paymentErrorMessage(err, "a line couldn't be saved")} Mark the rest again.`
+          : paymentErrorMessage(err, "Failed to mark items as paid"),
     }
   }
 }
@@ -759,14 +796,14 @@ export async function resolvePayoutDisputeAction({
       .eq("id", disputeId)
       .eq("org_id", user.orgId)
 
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: describeDbError(error).message }
     revalidatePath("/driver-earnings")
     revalidatePath("/payment-reports")
     return { ok: true }
   } catch (err) {
     return {
       ok: false,
-      error: err instanceof Error ? err.message : "Failed to update dispute",
+      error: paymentErrorMessage(err, "Failed to update dispute"),
     }
   }
 }

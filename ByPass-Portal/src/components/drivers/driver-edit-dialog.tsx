@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -70,7 +72,7 @@ export function DriverEditDialog({
   async function onSubmit(values: EditDriverFormValues) {
     setSubmitting(true)
     setFormError(null)
-    const result = await updateDriver(driverId, driverUuid, values)
+    const result = await guarded(updateDriver)(driverId, driverUuid, values)
     setSubmitting(false)
     if (!result.ok) {
       setFormError(result.error)

@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { recordTripEvent } from "@/lib/trips/events"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { sendTripNotification } from "@/lib/services/notifications"
 import { notifyDriverById } from "@/lib/services/trip-notify"
 
@@ -61,7 +61,7 @@ export async function POST(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (fetchErr) return apiError(fetchErr.message, 500)
+  if (fetchErr) return apiDbError(fetchErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (trip.trip_status === "completed" || trip.trip_status === "cancelled") {
     return apiError(
@@ -89,7 +89,7 @@ export async function POST(
     .select("*")
     .single()
 
-  if (updateErr) return apiError(updateErr.message, 400)
+  if (updateErr) return apiDbError(updateErr, 400)
 
   if (trip.driver_id !== driverId) {
     await recordTripEvent(ctx.supabase, {

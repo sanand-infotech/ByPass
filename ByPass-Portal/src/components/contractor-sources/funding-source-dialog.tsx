@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Loader2 } from "lucide-react"
@@ -77,7 +79,7 @@ export function FundingSourceDialog({
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const res = await upsertFundingSource(source?.id ?? null, {
+    const res = await guarded(upsertFundingSource)(source?.id ?? null, {
       name,
       orgName,
       contactPerson,

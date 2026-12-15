@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Loader2, Pencil } from "lucide-react"
@@ -109,7 +111,7 @@ function ShiftPatternDialog({
     if (problem) return setError(problem)
     setError(null)
     startSaving(async () => {
-      const r = await saveShiftPatternAction(driverId, picked)
+      const r = await guarded(saveShiftPatternAction)(driverId, picked)
       if (!r.ok) return setError(r.error)
       toast.success("Shift pattern saved")
       setOpen(false)

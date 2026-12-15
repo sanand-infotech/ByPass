@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -74,8 +76,8 @@ export function VehicleFormDialog({
     setFormError(null)
     const result =
       mode === "add"
-        ? await createVehicle(values)
-        : await updateVehicle(vehicleId as number, values)
+        ? await guarded(createVehicle)(values)
+        : await guarded(updateVehicle)(vehicleId as number, values)
     setSubmitting(false)
     if (!result.ok) {
       setFormError(result.error)

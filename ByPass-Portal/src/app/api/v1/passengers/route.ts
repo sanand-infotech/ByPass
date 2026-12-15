@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { createPassengerRecord, createPassengerSchema } from "@/lib/passengers/create-record"
 
 export async function OPTIONS() {
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     .order("id", { ascending: true })
     .range(offset, offset + limit - 1)
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
 
   const uuids = (rows ?? [])
     .map((p) => p.uuid)
@@ -93,6 +93,6 @@ export async function POST(req: NextRequest) {
   }
 
   const created = await createPassengerRecord(ctx.supabase, ctx.orgId, parsed.data)
-  if (!created.ok) return apiError(created.error, 400)
+  if (!created.ok) return apiDbError(created.dbError, 400)
   return apiOk(created.passenger, 201)
 }

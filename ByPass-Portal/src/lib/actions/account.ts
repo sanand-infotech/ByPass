@@ -6,6 +6,7 @@ import { createClient as createStatelessClient } from "@supabase/supabase-js"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { createClient } from "@/lib/supabase/server"
 import { changePasswordSchema, profileSchema, toAddressJson } from "@/lib/validations/account"
+import { describeDbError } from "@/lib/api/db-errors"
 
 export type AccountResult = { ok: true } | { ok: false; error: string }
 
@@ -69,7 +70,7 @@ export async function updateMyProfile(input: unknown): Promise<AccountResult> {
     .from("users")
     .update({ name: v.name, mobile: v.mobile || null, address: toAddressJson(v) } as never)
     .eq("uuid", user.uuid)
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   revalidatePath("/", "layout")
   return { ok: true }

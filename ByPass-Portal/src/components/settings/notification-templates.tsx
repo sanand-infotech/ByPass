@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useMemo, useRef, useState, useTransition } from "react"
 import { Loader2, Mail, MessageSquare, RotateCcw } from "lucide-react"
 import { toast } from "sonner"
@@ -53,7 +55,7 @@ function TemplateEditor({ initial, canEdit }: { initial: TemplateState; canEdit:
 
   function save() {
     startSaving(async () => {
-      const r = await saveNotificationTemplateAction({ event: initial.event, channel: initial.channel, subject: sms ? null : subject, body, enabled })
+      const r = await guarded(saveNotificationTemplateAction)({ event: initial.event, channel: initial.channel, subject: sms ? null : subject, body, enabled })
       if (!r.ok) toast.error(r.error)
       else toast.success("Template saved")
     })

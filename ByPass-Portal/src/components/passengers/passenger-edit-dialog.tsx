@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -58,7 +60,7 @@ export function PassengerEditDialog({
   async function onSubmit(values: EditPassengerFormValues) {
     setSubmitting(true)
     setFormError(null)
-    const result = await updatePassenger(passengerId, passengerUuid, values)
+    const result = await guarded(updatePassenger)(passengerId, passengerUuid, values)
     setSubmitting(false)
     if (!result.ok) {
       setFormError(result.error)

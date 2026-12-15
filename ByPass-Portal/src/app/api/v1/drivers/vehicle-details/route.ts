@@ -1,9 +1,9 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
+import { authenticateRestRequest, denyStaffWithoutDriverAccess, invalidIdParam } from "@/lib/api/auth"
 import { isMissingTableError } from "@/lib/api/db-errors"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { isLegacySchema, lookupVehicleDetails } from "@/lib/vehicles/paperwork-store"
 
 const saveVehicleSchema = z.object({
@@ -34,6 +34,10 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req)
   if ("response" in auth) return auth.response
   const { ctx } = auth
+  const staffDenied = denyStaffWithoutDriverAccess(ctx)
+  if (staffDenied) return staffDenied
+  const badDriverId = invalidIdParam(req.nextUrl.searchParams.get("driverId"))
+  if (badDriverId) return badDriverId
 
   const requestedDriverId = req.nextUrl.searchParams.get("driverId")
   const targetDriverId =
@@ -61,7 +65,7 @@ export async function GET(req: NextRequest) {
       if (isMissingTableError(error)) {
         return apiError("Driver vehicle details table is not set up yet.", 501, "not_enabled")
       }
-      return apiError(error.message, 500)
+      return apiDbError(error, 500)
     }
     return apiOk({ vehicle: data?.[0] ?? null })
   }
@@ -72,7 +76,7 @@ export async function GET(req: NextRequest) {
     if (isMissingTableError(found.error)) {
       return apiError("Driver vehicle details table is not set up yet.", 501, "not_enabled")
     }
-    return apiError(found.error.message, 500)
+    return apiDbError(found.error, 500)
   }
   return apiOk({ vehicle: found.row, vehicleId: found.vehicleId })
 }
@@ -125,7 +129,7 @@ export async function POST(req: NextRequest) {
   // The row this submission replaces: the driver's own paperwork for their current vehicle.
   const found = await lookupVehicleDetails(ctx.supabase, ctx.orgId, targetDriverId)
   if (found.error && !isMissingTableError(found.error)) {
-    return apiError(found.error.message, 500)
+    return apiDbError(found.error, 500)
   }
 
   const isLocked =
@@ -175,7 +179,7 @@ export async function POST(req: NextRequest) {
     if (isMissingTableError(upsertError)) {
       return apiError("Driver vehicle details table is not set up yet.", 501, "not_enabled")
     }
-    return apiError(upsertError.message, 400)
+    return apiDbError(upsertError, 400)
   }
 
   return apiOk(saved, 201)

@@ -54,6 +54,7 @@ export default async function SchedulePage({ searchParams }: PageProps<"/schedul
         drivers={drivers}
         canEdit={canEdit}
         multiDay={multiDay}
+        date={multiDay ? undefined : range.from}
         selectedDriverId={selectedDriverId}
         showCancelled={showCancelled}
         pullInfo={pullInfo}

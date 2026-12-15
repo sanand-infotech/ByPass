@@ -3,7 +3,7 @@ import { z } from "zod"
 
 import { authenticateRestRequest, isStaff } from "@/lib/api/auth"
 import { recordVehicleAssignment } from "@/lib/vehicles/assignments"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const patchVehicleSchema = z.object({
   name: z.string().min(1).optional(),
@@ -48,7 +48,7 @@ export async function GET(
     .eq("org_id", ctx.orgId)
     .maybeSingle()
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   if (!data) return apiError("Vehicle not found.", 404, "not_found")
   if (!isStaff(ctx) && !(ctx.userType === "driver" && ctx.driverId !== null && data.driver_id === ctx.driverId)) {
     return apiError("Forbidden: staff access required.", 403, "forbidden")
@@ -130,7 +130,7 @@ export async function PATCH(
     .select("*")
     .maybeSingle()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!data) return apiError("Vehicle not found.", 404, "not_found")
   if (v.driverId !== undefined && before) {
     await recordVehicleAssignment(ctx.supabase, {

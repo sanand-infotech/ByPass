@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { CheckCircle2, Loader2, MoreHorizontal, UserPlus, XCircle } from "lucide-react"
@@ -47,7 +49,7 @@ export function DeclinedTripActions({
   function assign(driverId: number) {
     setAssignOpen(false)
     startTransition(async () => {
-      const result = await resolveDeclinedTripWithDriver(declinedTripRowId, tripId, driverId)
+      const result = await guarded(resolveDeclinedTripWithDriver)(declinedTripRowId, tripId, driverId)
       if (!result.ok) toast.error(result.error)
       else router.refresh()
     })
@@ -55,7 +57,7 @@ export function DeclinedTripActions({
 
   function cancel() {
     startTransition(async () => {
-      const result = await cancelDeclinedTrip(declinedTripRowId, tripId)
+      const result = await guarded(cancelDeclinedTrip)(declinedTripRowId, tripId)
       if (!result.ok) toast.error(result.error)
       else router.refresh()
     })

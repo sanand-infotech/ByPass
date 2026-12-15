@@ -1,5 +1,7 @@
 "use client"
 
+import { toast } from "sonner"
+
 import { useState } from "react"
 import { Loader2, Pencil } from "lucide-react"
 
@@ -18,10 +20,14 @@ export function DriverEditButton({ driverId }: { driverId: number }) {
 
   async function handleClick() {
     setLoading(true)
-    const result = await getDriverDetailAction(driverId)
+    // A failed or empty load must not leave the Edit button disabled, and must say so.
+    const result = await getDriverDetailAction(driverId).catch(() => null)
     setLoading(false)
     const uuid = result?.detail.uuid
-    if (!result || !uuid) return
+    if (!result || !uuid) {
+      toast.error("Couldn't load this driver. Try again.")
+      return
+    }
     const d = result.detail
     setValues({
       email: d.email,

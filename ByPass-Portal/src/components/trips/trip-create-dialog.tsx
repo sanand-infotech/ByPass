@@ -59,6 +59,9 @@ import {
 } from "@/lib/actions/trips"
 import type { DriverOption, TripDetail } from "@/lib/data/trips"
 import { cn } from "@/lib/utils"
+import { guardAction } from "@/lib/client/guard-action"
+import { addStandardFundingSource } from "@/lib/actions/funding-sources"
+import { missingStandardSources, type StandardSourceKey } from "@/lib/billing/standard-sources"
 import { useShortcut } from "@/hooks/use-shortcut"
 import { DEFAULT_RULES, ROAD_FACTOR, suggestPickupTime, suggestReturnTime } from "@/lib/dispatch/rules"
 import { straightLineMiles, type BookingSuggestions, type LatLon, type SuggestedPlace } from "@/lib/trips/suggestions"
@@ -322,6 +325,7 @@ export function TripCreateDialog({
   const [options, setOptions] = useState<Options | null>(null)
   const [loadingOptions, setLoadingOptions] = useState(false)
   const [saving, startSaving] = useTransition()
+  const [addingSource, startAddingSource] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<FormState>(init)
   const [suggestions, setSuggestions] = useState<BookingSuggestions | null>(null)
@@ -541,6 +545,8 @@ export function TripCreateDialog({
     setError(null)
     const f = form
     if (!f.passengerId) return setError("Choose a passenger.")
+    if (!f.pickup.street.trim()) return setError("Add the pick-up address.")
+    if (!f.dropoff.street.trim()) return setError("Add the drop-off address.")
     if (f.round && !f.returnTime) return setError("Add a return pick-up time for a round trip.")
     if (f.apptTime && f.pickupTime && f.apptTime < f.pickupTime) {
       return setError("The pick-up is after the appointment. Check both times.")
@@ -569,7 +575,7 @@ export function TripCreateDialog({
         pickupComment: f.notes || null,
         authorization: f.authorization || null,
       }
-      const result = mode === "update" && editTrip ? await updateTripAction(editTrip.id, values) : await createTripAction(values)
+      const result = await guardAction(mode === "update" && editTrip ? updateTripAction(editTrip.id, values) : createTripAction(values))
       if (!result.ok) {
         setError(result.error)
         return
@@ -592,6 +598,26 @@ export function TripCreateDialog({
   const passengers = options?.passengers ?? []
   const selectedPassenger = passengers.find((p) => p.id === form.passengerId) ?? null
   const selectedFunding = options?.fundingSources.find((f) => f.id === form.fundingId) ?? null
+  const missingFunding = options ? missingStandardSources(options.fundingSources.map((f) => f.name)) : []
+
+  /** One click: create Company Paid / Private Pay for the organization, add it to the list and pick it. */
+  function addFunding(key: StandardSourceKey) {
+    startAddingSource(async () => {
+      const result = await guardAction(addStandardFundingSource(key))
+      if (!result.ok) {
+        toast.error(result.error)
+        return
+      }
+      const source = result.source
+      setOptions((prev) =>
+        prev && !prev.fundingSources.some((f) => f.id === source.id)
+          ? { ...prev, fundingSources: [...prev.fundingSources, source].sort((a, b) => a.name.localeCompare(b.name)) }
+          : prev
+      )
+      update({ fundingId: source.id })
+      toast.success(`${source.name} added to your funding sources`)
+    })
+  }
   const selectedDriver = drivers.find((d) => d.id === form.driverId) ?? null
   const authRequired = !!selectedFunding?.requiresAuthorization
   const places = suggestions?.places ?? []
@@ -937,6 +963,23 @@ export function TripCreateDialog({
                         describe={(f) => (f.requiresAuthorization ? "Needs an authorization #" : null)}
                         allowNone="None"
                       />
+                      {options && missingFunding.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {missingFunding.map((s) => (
+                            <Button
+                              key={s.key}
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="text-primary h-6 px-1.5 text-xs"
+                              disabled={addingSource}
+                              onClick={() => addFunding(s.key)}
+                            >
+                              <Plus className="size-3" /> Add {s.name}
+                            </Button>
+                          ))}
+                        </div>
+                      ) : null}
                     </div>
                     <div className="grid content-start gap-1.5">
                       <Label htmlFor="trip-auth">Authorization #{authRequired ? " *" : ""}</Label>

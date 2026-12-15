@@ -1,6 +1,6 @@
 "use client"
 
-import { Building2, CalendarPlus, LayoutDashboard, Route } from "lucide-react"
+import { Building2, CalendarPlus, KeyRound, LayoutDashboard, LifeBuoy, ReceiptIndianRupee, Route } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -11,6 +11,9 @@ const ITEMS = [
   { href: "/organizations", label: "Organisations", icon: Building2 },
   { href: "/trips", label: "All trips", icon: Route },
   { href: "/trips/new", label: "Book a trip", icon: CalendarPlus },
+  { href: "/tickets", label: "Tickets", icon: LifeBuoy },
+  { href: "/billing", label: "Billing", icon: ReceiptIndianRupee },
+  { href: "/account", label: "My password", icon: KeyRound },
 ]
 
 function isActive(pathname: string, href: string) {

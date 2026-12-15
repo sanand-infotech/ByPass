@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { isMissingTableError } from "@/lib/api/db-errors"
+import { describeDbError, isMissingTableError } from "@/lib/api/db-errors"
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
@@ -95,7 +95,7 @@ export async function saveDispatchSettingsAction(raw: DispatchSettingsValues): P
   if (error) {
     return {
       ok: false,
-      error: isMissingTableError(error) ? "Dispatch rules aren't enabled in this database yet (migration not applied)." : error.message,
+      error: isMissingTableError(error) ? "Dispatch rules aren't enabled in this database yet (migration not applied)." : describeDbError(error).message,
     }
   }
   revalidatePath("/dispatch-rules")

@@ -1,15 +1,19 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { toast } from "sonner"
 import {
   CheckCircle2,
   Download,
+  Gift,
   Lock,
   Plus,
   RotateCcw,
   Wallet,
+  X,
 } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +22,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -41,18 +46,30 @@ import {
 } from "@/components/ui/table"
 import {
   addPaymentAdjustment,
+  deletePaymentAdjustment,
   markAllPeriodItemsPaidAction,
   markPaymentItemPaid,
   setPaymentPeriodStatus,
   unmarkPaymentItemPaid,
 } from "@/lib/actions/payments"
 import { downloadReportCsv } from "@/components/reports/report-print"
+import {
+  BONUS_REASONS,
+  adjustmentsByTrip,
+  describeTripAdjustment,
+  driverLevelAdjustmentTotal,
+  parseBonusAmount,
+  resolveBonusReason,
+} from "@/lib/payments/bonus"
 import type {
   PaymentAdjustment,
   PaymentAuditEntry,
   PaymentPeriod,
   PaymentRunItem,
 } from "@/lib/data/payments"
+
+/** Trip select value for an adjustment that isn't tied to a trip (Radix Select can't use ""). */
+const NO_TRIP = "none"
 
 type DriverOption = { id: number; licenseNo: string | null; driverName: string | null }
 
@@ -102,9 +119,20 @@ export function PaymentReportsView({
   const [adjDriverId, setAdjDriverId] = useState("")
   const [adjAmount, setAdjAmount] = useState("")
   const [adjReason, setAdjReason] = useState("")
+  const [adjTripId, setAdjTripId] = useState(NO_TRIP)
   const [payRef, setPayRef] = useState("")
+  // "Add bonus" on one trip line.
+  const [bonusItem, setBonusItem] = useState<PaymentRunItem | null>(null)
+  const [bonusAmount, setBonusAmount] = useState("")
+  const [bonusPick, setBonusPick] = useState<string>(BONUS_REASONS[0])
+  const [bonusNote, setBonusNote] = useState("")
 
   const currency = selectedPeriod?.currency || "INR"
+  // Same lock as the server (addAdjustment / deleteAdjustment): no pay changes once paid or closed.
+  const periodLocked = selectedPeriod?.status === "paid" || selectedPeriod?.status === "closed"
+  const canChangePay = canEdit && !periodLocked
+  const tripAdjustments = adjustmentsByTrip(adjustments)
+  const adjDriverTrips = items.filter((i) => String(i.driver_id) === adjDriverId && i.trip_id != null)
 
   const unpaidItems = items.filter((i) => !i.is_paid)
   const totalNet = items.reduce((s, i) => s + Number(i.net_amount ?? 0), 0)
@@ -113,6 +141,8 @@ export function PaymentReportsView({
     0
   )
   const adjTotal = adjustments.reduce((s, a) => s + Number(a.amount ?? 0), 0)
+  // Trip adjustments are already inside their line's net; only the rest is paid on top.
+  const driverLevelAdjTotal = driverLevelAdjustmentTotal(adjustments)
   // Revenue vs driver pay: only items whose run computed revenue count, so old runs don't skew the margin.
   const withRevenue = items.filter((i) => snapNumber(i, "trip_revenue") != null)
   const totalRevenue = withRevenue.reduce((s, i) => s + (snapNumber(i, "trip_revenue") ?? 0), 0)
@@ -157,7 +187,7 @@ export function PaymentReportsView({
   function handleMarkSinglePaid(item: PaymentRunItem) {
     if (!selectedPeriod) return
     startTransition(async () => {
-      const res = await markPaymentItemPaid({
+      const res = await guarded(markPaymentItemPaid)({
         itemId: item.id,
         amount: Number(item.net_amount ?? 0),
         periodId: selectedPeriod.id,
@@ -175,7 +205,7 @@ export function PaymentReportsView({
   function handleUnmarkPaid(item: PaymentRunItem) {
     if (!selectedPeriod) return
     startTransition(async () => {
-      const res = await unmarkPaymentItemPaid({
+      const res = await guarded(unmarkPaymentItemPaid)({
         itemId: item.id,
         periodId: selectedPeriod.id,
       })
@@ -191,7 +221,7 @@ export function PaymentReportsView({
   function handleMarkAllPaid() {
     if (!selectedPeriod || unpaidItems.length === 0) return
     startTransition(async () => {
-      const res = await markAllPeriodItemsPaidAction({
+      const res = await guarded(markAllPeriodItemsPaidAction)({
         periodId: selectedPeriod.id,
         itemIds: unpaidItems.map((i) => ({ id: i.id, amount: Number(i.net_amount ?? 0) })),
         reference: payRef.trim() || null,
@@ -208,7 +238,7 @@ export function PaymentReportsView({
   function handleStatusChange(status: "approved" | "closed") {
     if (!selectedPeriod) return
     startTransition(async () => {
-      const res = await setPaymentPeriodStatus({
+      const res = await guarded(setPaymentPeriodStatus)({
         periodId: selectedPeriod.id,
         status,
       })
@@ -225,23 +255,83 @@ export function PaymentReportsView({
     e.preventDefault()
     if (!selectedPeriod) return
     const driverId = Number(adjDriverId)
-    const amount = Number(adjAmount)
+    const amount = Math.round(Number(adjAmount) * 100) / 100
     if (!driverId || !Number.isFinite(amount) || amount === 0 || !adjReason.trim()) {
       toast.error("Driver, non-zero amount, and reason are required.")
       return
     }
+    const tripId = adjTripId === NO_TRIP ? null : Number(adjTripId)
     startTransition(async () => {
-      const res = await addPaymentAdjustment({
+      const res = await guarded(addPaymentAdjustment)({
         periodId: selectedPeriod.id,
         driverId,
         amount,
         reason: adjReason.trim(),
+        tripId,
       })
       if (res.ok) {
-        toast.success("Adjustment added")
+        if (res.warning) toast.warning(res.warning)
+        else toast.success(tripId ? `Adjustment added to trip #${tripId}` : "Adjustment added")
         setAdjOpen(false)
         setAdjAmount("")
         setAdjReason("")
+        setAdjTripId(NO_TRIP)
+        router.refresh()
+      } else {
+        toast.error(res.error)
+      }
+    })
+  }
+
+  function openBonus(item: PaymentRunItem) {
+    setBonusItem(item)
+    setBonusAmount("")
+    setBonusPick(BONUS_REASONS[0])
+    setBonusNote("")
+  }
+
+  function handleCreateBonus(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selectedPeriod || !bonusItem || bonusItem.trip_id == null) return
+    const amount = parseBonusAmount(bonusAmount)
+    if (!amount.ok) {
+      toast.error(amount.error)
+      return
+    }
+    const reason = resolveBonusReason(bonusPick, bonusNote)
+    if (!reason.ok) {
+      toast.error(reason.error)
+      return
+    }
+    const tripId = bonusItem.trip_id
+    startTransition(async () => {
+      const res = await guarded(addPaymentAdjustment)({
+        periodId: selectedPeriod.id,
+        driverId: bonusItem.driver_id,
+        amount: amount.amount,
+        reason: reason.reason,
+        tripId,
+      })
+      if (res.ok) {
+        if (res.warning) toast.warning(res.warning)
+        else toast.success(`Bonus added to trip #${tripId}`)
+        setBonusItem(null)
+        router.refresh()
+      } else {
+        toast.error(res.error)
+      }
+    })
+  }
+
+  function handleRemoveAdjustment(adj: PaymentAdjustment) {
+    if (!selectedPeriod) return
+    const what = describeTripAdjustment(Number(adj.amount), adj.reason, currency)
+    if (!window.confirm(`Remove ${what}${adj.trip_id ? ` from trip #${adj.trip_id}` : ""}?`)) return
+    startTransition(async () => {
+      const res = await guarded(deletePaymentAdjustment)({ periodId: selectedPeriod.id, adjustmentId: adj.id })
+      if (res.ok) {
+        if (res.warning) toast.warning(res.warning)
+        else toast.success(adj.trip_id ? "Removed from the trip's pay" : "Adjustment removed")
         router.refresh()
       } else {
         toast.error(res.error)
@@ -319,7 +409,7 @@ export function PaymentReportsView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canEdit && selectedPeriod.status !== "closed" ? (
+          {canChangePay ? (
             <>
               <Button variant="outline" size="sm" onClick={() => setAdjOpen(true)}>
                 <Plus className="mr-1.5 h-4 w-4" />
@@ -372,7 +462,7 @@ export function PaymentReportsView({
             <CardTitle className="text-muted-foreground text-xs">Net Payroll</CardTitle>
           </CardHeader>
           <CardContent className="text-2xl font-bold">
-            {fmtMoney(totalNet + adjTotal, currency)}
+            {fmtMoney(totalNet + driverLevelAdjTotal, currency)}
           </CardContent>
         </Card>
         <Card>
@@ -535,6 +625,30 @@ export function PaymentReportsView({
                     </TableCell>
                     <TableCell className="font-medium">
                       {fmtMoney(Number(item.net_amount), currency)}
+                      {item.trip_id != null && tripAdjustments.has(item.trip_id) ? (
+                        <ul className="mt-1 space-y-0.5">
+                          {tripAdjustments.get(item.trip_id)!.map((a) => (
+                            <li
+                              key={a.id}
+                              className={`flex items-center gap-1 text-xs font-normal ${Number(a.amount) >= 0 ? "text-success" : "text-destructive"}`}
+                            >
+                              <span>{describeTripAdjustment(Number(a.amount), a.reason, currency)}</span>
+                              {canChangePay && !item.is_paid ? (
+                                <button
+                                  type="button"
+                                  className="text-muted-foreground hover:text-destructive rounded p-0.5 disabled:opacity-50"
+                                  disabled={isPending}
+                                  onClick={() => handleRemoveAdjustment(a)}
+                                  aria-label={`Remove ${describeTripAdjustment(Number(a.amount), a.reason, currency)}`}
+                                  title="Remove"
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
                     </TableCell>
                     <TableCell className="text-xs">
                       {snapNumber(item, "trip_revenue") != null ? fmtMoney(snapNumber(item, "trip_revenue")!, currency) : "—"}
@@ -550,7 +664,18 @@ export function PaymentReportsView({
                       </Badge>
                     </TableCell>
                     {canEdit ? (
-                      <TableCell className="text-right">
+                      <TableCell className="space-x-1 text-right whitespace-nowrap">
+                        {canChangePay && !item.is_paid && item.trip_id != null ? (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            disabled={isPending}
+                            onClick={() => openBonus(item)}
+                          >
+                            <Gift className="mr-1 h-3.5 w-3.5" />
+                            Add bonus
+                          </Button>
+                        ) : null}
                         {item.is_paid ? (
                           <Button
                             variant="ghost"
@@ -591,15 +716,18 @@ export function PaymentReportsView({
               <TableHeader>
                 <TableRow>
                   <TableHead>Driver ID</TableHead>
+                  <TableHead>Trip</TableHead>
                   <TableHead>Reason</TableHead>
                   <TableHead>Amount</TableHead>
                   <TableHead>Created By</TableHead>
+                  {canChangePay ? <TableHead className="text-right">Action</TableHead> : null}
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {adjustments.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>#{a.driver_id}</TableCell>
+                    <TableCell className="font-mono text-xs">{a.trip_id ? `#${a.trip_id}` : "—"}</TableCell>
                     <TableCell>{a.reason}</TableCell>
                     <TableCell className="font-medium">
                       {fmtMoney(Number(a.amount), currency)}
@@ -607,6 +735,19 @@ export function PaymentReportsView({
                     <TableCell className="text-muted-foreground text-xs">
                       {a.created_by_email || "—"}
                     </TableCell>
+                    {canChangePay ? (
+                      <TableCell className="text-right">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={isPending}
+                          onClick={() => handleRemoveAdjustment(a)}
+                        >
+                          <X className="mr-1 h-3.5 w-3.5" />
+                          Remove
+                        </Button>
+                      </TableCell>
+                    ) : null}
                   </TableRow>
                 ))}
               </TableBody>
@@ -645,7 +786,13 @@ export function PaymentReportsView({
           <form onSubmit={handleCreateAdjustment} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Driver</Label>
-              <Select value={adjDriverId} onValueChange={setAdjDriverId}>
+              <Select
+                value={adjDriverId}
+                onValueChange={(v) => {
+                  setAdjDriverId(v)
+                  setAdjTripId(NO_TRIP)
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Choose driver" />
                 </SelectTrigger>
@@ -657,6 +804,26 @@ export function PaymentReportsView({
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>Trip (optional)</Label>
+              <Select value={adjTripId} onValueChange={setAdjTripId} disabled={!adjDriverId}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Whole period" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_TRIP}>Whole period (not tied to a trip)</SelectItem>
+                  {adjDriverTrips.map((i) => (
+                    <SelectItem key={i.id} value={String(i.trip_id)} disabled={i.is_paid}>
+                      Trip #{i.trip_id} · {i.trip_date} · {fmtMoney(Number(i.net_amount), currency)}
+                      {i.is_paid ? " (paid)" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-muted-foreground text-xs">
+                Tied to a trip, the amount is added to that trip&apos;s pay, which the driver sees on the trip.
+              </p>
             </div>
             <div className="space-y-1.5">
               <Label>Amount (use negative for deduction)</Label>
@@ -682,6 +849,74 @@ export function PaymentReportsView({
               </Button>
               <Button type="submit" disabled={isPending}>
                 Save Adjustment
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bonusItem != null} onOpenChange={(open) => {
+          if (!open) setBonusItem(null)
+        }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add bonus to trip #{bonusItem?.trip_id}</DialogTitle>
+            <DialogDescription>
+              {bonusItem
+                ? `${bonusItem.driver_name || `Driver #${bonusItem.driver_id}`} · ${bonusItem.trip_date} · current pay ${fmtMoney(Number(bonusItem.net_amount), currency)}`
+                : null}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateBonus} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="bonus-amount">Bonus amount ({currency})</Label>
+              <Input
+                id="bonus-amount"
+                type="number"
+                inputMode="decimal"
+                min="0.01"
+                step="0.01"
+                required
+                autoFocus
+                value={bonusAmount}
+                onChange={(e) => setBonusAmount(e.target.value)}
+                placeholder="15.00"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>Reason</Label>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Bonus reason">
+                {BONUS_REASONS.map((r) => (
+                  <Button
+                    key={r}
+                    type="button"
+                    size="sm"
+                    variant={bonusPick === r ? "default" : "outline"}
+                    role="radio"
+                    aria-checked={bonusPick === r}
+                    onClick={() => setBonusPick(r)}
+                  >
+                    {r}
+                  </Button>
+                ))}
+              </div>
+              <Input
+                value={bonusNote}
+                maxLength={200}
+                onChange={(e) => setBonusNote(e.target.value)}
+                placeholder={bonusPick === "Other" ? "Why the driver gets this bonus (required)" : "Note (optional), e.g. 28 mi to pickup"}
+                aria-label={bonusPick === "Other" ? "Reason" : "Note"}
+              />
+            </div>
+            <p className="text-muted-foreground text-xs">
+              The bonus is added to this trip&apos;s pay and shows on the trip in the driver app.
+            </p>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setBonusItem(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isPending}>
+                Add bonus
               </Button>
             </DialogFooter>
           </form>

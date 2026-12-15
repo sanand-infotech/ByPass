@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiOk } from "@/lib/api/response"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -19,6 +19,6 @@ export async function GET(req: NextRequest) {
     .order("priority", { ascending: true })
     .order("id", { ascending: true })
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   return apiOk({ items: data ?? [] })
 }

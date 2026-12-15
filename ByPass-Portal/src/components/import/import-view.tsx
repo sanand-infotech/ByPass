@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useMemo, useState } from "react"
 import { AlertCircle, CheckCircle2, Download, FileSpreadsheet, Loader2, Upload, X } from "lucide-react"
 import { toast } from "sonner"
@@ -169,7 +171,7 @@ export function ImportView({
     }
     setSubmitting(true)
     setSummary(null)
-    const res = await importTripsAction(tripRows.map(cleanRow), { geocodeWithOlaMaps: geocodeWithOla })
+    const res = await guarded(importTripsAction)(tripRows.map(cleanRow), { geocodeWithOlaMaps: geocodeWithOla })
     setSubmitting(false)
     if (!res.ok) {
       toast.error(res.error)
@@ -189,7 +191,7 @@ export function ImportView({
     }
     setSubmitting(true)
     setSummary(null)
-    const res = await importPassengersAction(passengerRows.map(cleanRow))
+    const res = await guarded(importPassengersAction)(passengerRows.map(cleanRow))
     setSubmitting(false)
     if (!res.ok) {
       toast.error(res.error)

@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { describeDbError } from "@/lib/api/db-errors"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDrivers } from "@/lib/auth/permissions"
@@ -222,20 +223,16 @@ export async function updateDriver(
   const v = parsed.data
 
   const supabase = await createClient()
+  if (!user.orgId) return { ok: false, error: "Your account isn't linked to an organization." }
+  // The users row is found through the driver in this org, never trusted from the client.
+  const { data: owner } = await supabase.from("drivers").select("uuid").eq("id", driverId).eq("org_id", user.orgId).maybeSingle()
+  if (!owner?.uuid || owner.uuid !== driverUuid) return { ok: false, error: "That driver isn't in your organization." }
 
   // Two separate updates, same as DriversController.updateDriverVehicles —
   // not an upsert, users and drivers are different tables.
-  const { error: userError } = await supabase
-    .from("users")
-    .update({
-      name: `${v.firstName.trim()} ${v.lastName.trim()}`,
-      mobile: v.mobile.trim(),
-      address: { street: v.street, city: v.city, state: v.state, zipcode: v.zipcode },
-    })
-    .eq("uuid", driverUuid)
-
-  if (userError) return { ok: false, error: userError.message }
-
+  // drivers first, then users; a failed users update puts the drivers fields back.
+  const { data: previous, error: readError } = await supabase.from("drivers").select("dob, client_code, comment, blood_group, organ_donor, emergency_contact_name, emergency_contact_number, license_no, license_class, license_issue_date, license_expiry_date, pull_out_time, pull_in_time").eq("id", driverId).eq("org_id", user.orgId).maybeSingle()
+  if (readError || !previous) return { ok: false, error: "Couldn't load the driver. Try again." }
   const { error: driverError } = await supabase
     .from("drivers")
     .update({
@@ -256,7 +253,21 @@ export async function updateDriver(
     .eq("id", driverId)
     .eq("org_id", user.orgId as number)
 
-  if (driverError) return { ok: false, error: driverError.message }
+  if (driverError) return { ok: false, error: describeDbError(driverError).message }
+  const { error: userError } = await supabase
+    .from("users")
+    .update({
+      name: `${v.firstName.trim()} ${v.lastName.trim()}`,
+      mobile: v.mobile.trim(),
+      address: { street: v.street, city: v.city, state: v.state, zipcode: v.zipcode },
+    })
+    .eq("uuid", owner.uuid)
+    .eq("org_id", user.orgId)
+  if (userError) {
+    const { error: revertError } = await supabase.from("drivers").update(previous).eq("id", driverId).eq("org_id", user.orgId)
+    if (revertError) console.error(`[drivers] reverting driver ${driverId} failed`, revertError)
+    return { ok: false, error: describeDbError(userError).message }
+  }
 
   revalidatePath("/drivers")
   return { ok: true }

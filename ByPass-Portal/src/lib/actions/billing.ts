@@ -9,6 +9,7 @@ import { missingColumn } from "@/lib/supabase/optional-columns"
 import { recordTripEvents } from "@/lib/trips/events"
 import { profileChargeForRow } from "@/lib/billing/source-profile"
 import { activeProfiles, getSourceBillingProfiles } from "@/lib/data/source-billing"
+import { describeDbError } from "@/lib/api/db-errors"
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
@@ -24,7 +25,7 @@ async function freezeProfileAmounts(supabase: Client, orgId: number, ids: number
     .eq("org_id", orgId)
     .in("id", ids)
   // Without billed_at the billing step itself reports the missing migration.
-  if (error) return missingColumn(error) ? null : error.message
+  if (error) return missingColumn(error) ? null : describeDbError(error).message
   const sourceIds = [...new Set((trips ?? []).map((t) => t.funding_source).filter((id): id is number => id != null))]
   const profiles = activeProfiles(await getSourceBillingProfiles(supabase, orgId, sourceIds))
   if (profiles.size === 0) return null
@@ -43,7 +44,7 @@ async function freezeProfileAmounts(supabase: Client, orgId: number, ids: number
       .update({ fixed_charges: amount, charges_per_mile: "0" })
       .eq("org_id", orgId)
       .in("id", group)
-    if (freezeError) return freezeError.message
+    if (freezeError) return describeDbError(freezeError).message
   }
   return null
 }
@@ -76,7 +77,7 @@ export async function markTripsBilledAction(
     .in("id", ids)
     .select("id")
   if (error) {
-    return { ok: false, error: missingColumn(error) === "billed_at" ? "Billing status isn't enabled in this database yet (migration not applied)." : error.message }
+    return { ok: false, error: missingColumn(error) === "billed_at" ? "Billing status isn't enabled in this database yet (migration not applied)." : describeDbError(error).message }
   }
   const updated = (data ?? []).map((r) => r.id)
   const invoice = invoiceNumber.trim().slice(0, 80)

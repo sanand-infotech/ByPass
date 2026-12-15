@@ -6,18 +6,20 @@ import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDispatch } from "@/lib/auth/permissions"
 import { getTripDetail, type TripDetail } from "@/lib/data/trips"
 import { getTripHistory, type TripHistory } from "@/lib/data/trip-events"
-import { hasOlaMapsCredentials, olaGeocode } from "@/lib/ola-maps/client"
+import { hasMapServiceCredentials, olaGeocode } from "@/lib/ola-maps/client"
 import { notifyDriverOfTrip } from "@/lib/services/trip-notify"
 import { createClient } from "@/lib/supabase/server"
-import type { TripStatus, TripType } from "@/lib/supabase/database.types"
-import { addressChanged, buildTripInsert, buildTripUpdate, createTripSchema, randomOtp } from "@/lib/trips/create"
+import type { TripStatus } from "@/lib/supabase/database.types"
+import { addressChanged, buildTripInsert, buildTripUpdate, createTripSchema, missingAddressError } from "@/lib/trips/create"
 import { getDispatchRules, getFundingSourceRules } from "@/lib/data/dispatch-settings"
 import { DEFAULT_RULES, diffTrip, willCallPickup, type DispatchRules } from "@/lib/dispatch/rules"
 import { getPassengerTripDefaults, type PassengerTripDefaults } from "@/lib/data/passenger-defaults"
 import { recordTripEvent } from "@/lib/trips/events"
+import { assignTripToDriver } from "@/lib/trips/assign"
 import { applyNoShow } from "@/lib/trips/no-show"
 import { missingColumn } from "@/lib/supabase/optional-columns"
 import { buildBookingSuggestions, toAddress, type BookingSuggestions } from "@/lib/trips/suggestions"
+import { describeDbError } from "@/lib/api/db-errors"
 
 /** Not a mutation — fetches one trip's full detail for the client-triggered
  * details sheet (which opens from a row click, so it can't be a plain
@@ -46,6 +48,8 @@ export async function getTripHistoryAction(tripId: number): Promise<TripHistory>
 
 export type ActionResult = { ok: true; notified?: boolean } | { ok: false; error: string }
 
+const TRIP_STATUS_VALUES: readonly TripStatus[] = ["pending", "started", "pickedUp", "dropping", "droppedOff", "completed", "cancelled"]
+
 export async function updateTripStatus(
   tripId: number,
   status: TripStatus
@@ -54,21 +58,25 @@ export async function updateTripStatus(
   if (!canControlDispatch(user)) {
     return { ok: false, error: "You don't have permission to change trips." }
   }
+  if (!user.orgId || !Number.isInteger(tripId) || tripId <= 0) return { ok: false, error: "Trip not found." }
+  if (!TRIP_STATUS_VALUES.includes(status)) return { ok: false, error: "Unknown trip status." }
 
   const supabase = await createClient()
-  const { data: before } = await supabase
+  const { data: before, error: readError } = await supabase
     .from("trips")
     .select("trip_status")
     .eq("id", tripId)
-    .eq("org_id", user.orgId as number)
+    .eq("org_id", user.orgId)
     .maybeSingle()
+  if (readError) return { ok: false, error: "Couldn't load the trip. Try again." }
+  if (!before) return { ok: false, error: "Trip not found in your organization." }
   const { error } = await supabase
     .from("trips")
     .update({ trip_status: status })
     .eq("id", tripId)
     .eq("org_id", user.orgId as number)
 
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   if (before && before.trip_status !== status) {
     await recordTripEvent(supabase, {
@@ -95,65 +103,14 @@ export async function assignDriverToTrip(
     return { ok: false, error: "You don't have permission to assign drivers." }
   }
 
+  if (!user.orgId) return { ok: false, error: "Trip not found." }
+
   const supabase = await createClient()
-
-  const { data: trip } = await supabase
-    .from("trips")
-    .select("trip_status, trip_type, pick_up_otp, return_pick_up_otp, driver_id")
-    .eq("id", tripId)
-    .eq("org_id", user.orgId as number)
-    .maybeSingle()
-
-  if (!trip) return { ok: false, error: "Trip not found." }
-  const { data: driver } = await supabase
-    .from("drivers")
-    .select("id, is_inactive")
-    .eq("id", driverId)
-    .eq("org_id", user.orgId as number)
-    .maybeSingle()
-  if (!driver) return { ok: false, error: "Driver not found in your organization." }
-  if (driver.is_inactive) return { ok: false, error: "That driver is inactive." }
-  if (trip.trip_status === "completed" || trip.trip_status === "cancelled") {
-    return {
-      ok: false,
-      error: `Cannot assign a driver to a ${trip.trip_status} trip.`,
-    }
-  }
-
-  const update: {
-    driver_id: number
-    pick_up_otp: string
-    return_pick_up_otp?: string
-  } = {
-    driver_id: driverId,
-    pick_up_otp: trip.pick_up_otp || randomOtp(),
-  }
-  if ((trip.trip_type as TripType | null) === "round") {
-    update.return_pick_up_otp = trip.return_pick_up_otp || randomOtp()
-  }
-
-  const { error } = await supabase
-    .from("trips")
-    .update(update)
-    .eq("id", tripId)
-    .eq("org_id", user.orgId as number)
-
-  if (error) return { ok: false, error: error.message }
-
-  if (trip.driver_id !== driverId) {
-    await recordTripEvent(supabase, {
-      orgId: user.orgId as number,
-      tripId,
-      action: "assigned",
-      userId: user.id,
-      actorName: user.name,
-      changes: [{ field: "driver_id", from: trip.driver_id, to: driverId }],
-    })
-  }
-  const notified = await notifyDriverOfTrip(supabase, user.orgId as number, driverId, tripId)
+  const result = await assignTripToDriver(supabase, { orgId: user.orgId, userId: user.id, actorName: user.name }, tripId, driverId)
+  if (!result.ok) return result
   revalidatePath("/trips")
   revalidatePath("/schedule")
-  return { ok: true, notified }
+  return { ok: true, notified: result.notified }
 }
 
 export type CreateTripResult =
@@ -168,7 +125,7 @@ function addressLine(a: Record<string, unknown>) {
 }
 
 async function geocodeLine(line: string): Promise<{ lat: number; lon: number } | null> {
-  if (!line || !hasOlaMapsCredentials()) return null
+  if (!line || !hasMapServiceCredentials()) return null
   try {
     const [hit] = await olaGeocode(line)
     return hit ? { lat: hit.lat, lon: hit.lon } : null
@@ -190,6 +147,8 @@ export async function createTripAction(input: unknown): Promise<CreateTripResult
 
   const parsed = createTripSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the trip details." }
+  const missing = missingAddressError(parsed.data)
+  if (missing) return { ok: false, error: missing }
   const v = parsed.data
   const orgId = user.orgId
   const supabase = await createClient()
@@ -226,7 +185,7 @@ export async function createTripAction(input: unknown): Promise<CreateTripResult
     .insert(row as never)
     .select("id, trip_number, appointment_date")
     .single()
-  if (error || !data) return { ok: false, error: error?.message ?? "Could not create the trip." }
+  if (error || !data) return { ok: false, error: error ? describeDbError(error).message : "Could not create the trip." }
 
   const created = data as { id: number; trip_number: string | null; appointment_date: string | null }
   await recordTripEvent(supabase, { orgId, tripId: created.id, action: "created", userId: user.id, actorName: user.name })
@@ -261,6 +220,8 @@ export async function updateTripAction(tripId: number, input: unknown): Promise<
 
   const parsed = createTripSchema.safeParse(input)
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the trip details." }
+  const missing = missingAddressError(parsed.data)
+  if (missing) return { ok: false, error: missing }
   const v = parsed.data
   const orgId = user.orgId
   const supabase = await createClient()
@@ -318,7 +279,7 @@ export async function updateTripAction(tripId: number, input: unknown): Promise<
   )
 
   const { error } = await supabase.from("trips").update(patch as never).eq("org_id", orgId).eq("id", tripId)
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   await recordTripEvent(supabase, {
     orgId,
@@ -490,7 +451,7 @@ export async function uncancelTripAction(tripId: number): Promise<TripChangeResu
     delete patch.no_show_at
     ;({ error } = await supabase.from("trips").update(patch as never).eq("org_id", orgId).eq("id", tripId))
   }
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   await recordTripEvent(supabase, {
     orgId,
@@ -540,7 +501,7 @@ export async function activateWillCallAction(tripId: number, nowMinutes: number)
   const rules = await getDispatchRules(supabase, orgId)
   const time = willCallPickup(nowMinutes, rules)
   const { error } = await supabase.from("trips").update({ [field]: time } as never).eq("org_id", orgId).eq("id", tripId)
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   await recordTripEvent(supabase, {
     orgId,

@@ -29,11 +29,14 @@ export type CreatedPassenger = Record<string, unknown> & {
   address: Record<string, unknown> | null
 }
 
+/** The failed database call, for `apiDbError` (which hides table and constraint names from clients). */
+export type PassengerDbError = { code?: string | null; message?: string | null; details?: string | null }
+
 export async function createPassengerRecord(
   client: SupabaseClient<Database>,
   orgId: number,
   v: CreatePassengerInput
-): Promise<{ ok: true; passenger: CreatedPassenger } | { ok: false; error: string }> {
+): Promise<{ ok: true; passenger: CreatedPassenger } | { ok: false; dbError: PassengerDbError }> {
   const passengerUuid = randomUUID()
 
   const { error: userErr } = await client.from("users").insert({
@@ -46,7 +49,7 @@ export async function createPassengerRecord(
     user_type: "passenger",
     is_active: v.isActive,
   } as never)
-  if (userErr) return { ok: false, error: userErr.message }
+  if (userErr) return { ok: false, dbError: userErr }
 
   const { data: passenger, error: passErr } = await client
     .from("passengers")
@@ -61,8 +64,23 @@ export async function createPassengerRecord(
     .single()
 
   if (passErr || !passenger) {
-    await client.from("users").delete().eq("uuid", passengerUuid)
-    return { ok: false, error: passErr?.message ?? "Could not save the passenger." }
+    // Undo the users row. Staff may not delete users under RLS, so when nothing was deleted the orphan
+    // account is switched off instead: it can't sign in and doesn't show as an active passenger.
+    const { data: deleted } = await client
+      .from("users")
+      .delete()
+      .eq("uuid", passengerUuid)
+      .eq("org_id", orgId)
+      .select("uuid")
+    if (!deleted || deleted.length === 0) {
+      const { error: offErr } = await client
+        .from("users")
+        .update({ is_active: false } as never)
+        .eq("uuid", passengerUuid)
+        .eq("org_id", orgId)
+      if (offErr) console.error(`[passengers] couldn't undo orphan user ${passengerUuid}`, offErr)
+    }
+    return { ok: false, dbError: passErr ?? { message: "Could not save the passenger." } }
   }
 
   return {

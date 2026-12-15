@@ -41,8 +41,7 @@ export function OlaAddressPicker({
       : null
   )
 
-  async function handleSearch(e?: React.FormEvent) {
-    e?.preventDefault()
+  async function handleSearch() {
     const trimmed = query.trim()
     if (trimmed.length < 3) {
       setError("Enter at least 3 characters to search.")
@@ -58,16 +57,30 @@ export function OlaAddressPicker({
         error?: { message?: string }
       }
       if (!res.ok || !json.ok) {
-        setError(json.error?.message ?? "Failed to search Ola Maps.")
+        setError(json.error?.message ?? "Address search failed. Try again.")
         setResults([])
       } else {
-        setResults(json.data ?? [])
-        if ((json.data ?? []).length === 0) {
-          setError("No matching locations found.")
+        const found = json.data ?? []
+        setResults(found)
+        if (found.length === 0) {
+          setError("No matching locations found. Check the address, or click the spot on the map.")
+        } else {
+          // Pin the best match straight away so the map shows it; other matches stay listed.
+          const top = found[0]
+          setSelected({
+            lat: top.lat,
+            lon: top.lon,
+            formattedAddress: top.formattedAddress,
+            street: top.street,
+            city: top.city,
+            state: top.state,
+            zipcode: top.zipcode,
+          })
+          if (found.length === 1) setResults([])
         }
       }
     } catch {
-      setError("Network error while searching Ola Maps.")
+      setError("Network error while searching addresses.")
     } finally {
       setSearching(false)
     }
@@ -119,20 +132,36 @@ export function OlaAddressPicker({
 
   return (
     <div className="flex flex-col gap-3">
-      <form onSubmit={handleSearch} className="flex gap-2">
+      {/* Not a <form>: this picker opens inside the trip form, and a nested form's submit
+          reaches the trip form too (React events bubble through portals), which created
+          the trip half-filled. Enter and the button search here only. */}
+      <div className="flex gap-2">
         <div className="relative flex-1">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search address via Ola Maps…"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return
+              e.preventDefault()
+              e.stopPropagation()
+              void handleSearch()
+            }}
+            placeholder="Search an address…"
             className="pl-9"
           />
         </div>
-        <Button type="submit" disabled={searching}>
+        <Button
+          type="button"
+          disabled={searching}
+          onClick={(e) => {
+            e.stopPropagation()
+            void handleSearch()
+          }}
+        >
           {searching ? <Loader2 className="size-4 animate-spin" /> : "Search"}
         </Button>
-      </form>
+      </div>
 
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
 

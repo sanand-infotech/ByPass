@@ -1,5 +1,7 @@
 import "server-only"
 
+import { describeDbError } from "@/lib/api/db-errors"
+import { applyTripAdjustments, computePeriodTotals, tripAdjustmentTotal } from "@/lib/payments/bonus"
 import { createClient } from "@/lib/supabase/server"
 import type {
   PaymentAdjustmentsRow,
@@ -17,6 +19,34 @@ export type PaymentRunItem = PaymentRunItemsRow & { driver_name?: string | null 
 export type PaymentAdjustment = PaymentAdjustmentsRow
 export type PaymentAuditEntry = PaymentAuditLogRow
 
+/**
+ * A payment read or write that failed. The message is safe to show; the database error is logged.
+ * Every helper below throws it instead of returning Supabase's `{ error }`, so a failed write can never
+ * be reported as success and a failed read can never look like "no items".
+ */
+export class PaymentDataError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "PaymentDataError"
+  }
+}
+
+function check<R extends { error: unknown }>(result: R, what: string): R {
+  if (result.error) {
+    console.error(`[payments] ${what} failed`, result.error)
+    const d = describeDbError(result.error as { code?: string; message?: string })
+    throw new PaymentDataError(d.status >= 500 ? `Couldn't ${what}. Nothing was changed by this step; try again.` : d.message)
+  }
+  return result
+}
+
+/** For action catch blocks: a safe message for any error thrown while handling payments. */
+export function paymentErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof PaymentDataError) return err.message
+  console.error("[payments]", err)
+  return fallback
+}
+
 /** Ported from PaymentRepository in the Flutter app (lib/controller/payments/payment_repository.dart).
  *
  * Every query filters on `org_id`, which is the only tenant boundary in this
@@ -25,45 +55,49 @@ export type PaymentAuditEntry = PaymentAuditLogRow
 
 export async function fetchSettings(orgId: number): Promise<PaymentSettings | null> {
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data } = check(await supabase
     .from("payment_settings")
     .select("*")
     .eq("org_id", orgId)
     .limit(1)
-    .maybeSingle() as { data: PaymentSettings | null; error: unknown }
+    .maybeSingle() as { data: PaymentSettings | null; error: unknown }, "load the payment settings")
 
   return data ?? null
 }
 
 export async function saveSettings(orgId: number, value: Omit<PaymentSettings, "id" | "created_at">) {
   const supabase = await createClient()
-  const { data: existing } = await supabase
+  const found = await supabase
     .from("payment_settings")
     .select("id")
     .eq("org_id", orgId)
     .limit(1)
     .maybeSingle() as { data: { id: number } | null; error: unknown }
+  const existing = check(found, "load the payment settings").data
 
   const payload: Record<string, unknown> = { ...value }
   delete (payload as { id?: unknown }).id
 
   if (!existing) {
-    return supabase.from("payment_settings").insert({ ...payload, org_id: orgId } as PaymentSettings)
+    check(await supabase.from("payment_settings").insert({ ...payload, org_id: orgId } as PaymentSettings), "save the payment settings")
+    return
   }
-  return supabase
-    .from("payment_settings")
-    .update(payload as Partial<PaymentSettings>)
-    .eq("id", existing.id)
+  check(
+    await supabase
+      .from("payment_settings")
+      .update(payload as Partial<PaymentSettings>)
+      .eq("id", existing.id)
+      .eq("org_id", orgId),
+    "save the payment settings"
+  )
 }
 
 export async function fetchProfiles(orgId: number): Promise<PaymentProfile[]> {
   const supabase = await createClient()
-  const { data } = await supabase
-    .from("payment_profiles")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("scope")
-    .order("priority")
+  const { data } = check(
+    await supabase.from("payment_profiles").select("*").eq("org_id", orgId).order("scope").order("priority"),
+    "load the pay profiles"
+  )
 
   return (data ?? []).map((r) => r as PaymentProfile)
 }
@@ -170,7 +204,7 @@ export async function upsertPeriod({
 }): Promise<PaymentPeriod> {
   const supabase = await createClient()
 
-  const { data: existing } = await supabase
+  const found = await supabase
     .from("payment_periods")
     .select("*")
     .eq("org_id", orgId)
@@ -178,12 +212,13 @@ export async function upsertPeriod({
     .eq("period_end", end)
     .limit(1)
     .maybeSingle() as { data: PaymentPeriod | null; error: unknown }
+  const existing = check(found, "load the payment period").data
 
   if (existing) {
     return existing
   }
 
-  const { data } = await supabase
+  const created = await supabase
     .from("payment_periods")
     .insert({
       org_id: orgId,
@@ -196,10 +231,10 @@ export async function upsertPeriod({
     .select("*")
     .single()
 
-  return data as PaymentPeriod
+  return check(created, "create the payment period").data as PaymentPeriod
 }
 
-export async function updatePeriodTotals(periodId: number, values: {
+export async function updatePeriodTotals(orgId: number, periodId: number, values: {
   tripCount: number
   driverCount: number
   totalGross: number
@@ -209,7 +244,7 @@ export async function updatePeriodTotals(periodId: number, values: {
   totalPaid: number
 }) {
   const supabase = await createClient()
-  return supabase
+  const result = await supabase
     .from("payment_periods")
     .update({
       trip_count: values.tripCount,
@@ -221,37 +256,51 @@ export async function updatePeriodTotals(periodId: number, values: {
       total_paid: values.totalPaid,
     })
     .eq("id", periodId)
+    .eq("org_id", orgId)
+  check(result, "update the period totals")
 }
 
 export async function markPeriodGenerated({
+  orgId,
   periodId,
   regenerated,
   userId,
 }: {
+  orgId: number
   periodId: number
   regenerated: boolean
   userId: number | null
 }) {
   const supabase = await createClient()
 
-  const { data: rows } = await supabase
-    .from("payment_periods")
-    .select("generation_count")
-    .eq("id", periodId)
-    .limit(1)
-    .maybeSingle()
+  const { data: rows } = check(
+    await supabase
+      .from("payment_periods")
+      .select("generation_count")
+      .eq("id", periodId)
+      .eq("org_id", orgId)
+      .limit(1)
+      .maybeSingle(),
+    "load the payment period"
+  )
 
   const current = rows?.generation_count ?? 0
 
-  return supabase.from("payment_periods").update({
-    status: "generated",
-    generated_at: new Date().toISOString(),
-    generated_by: userId,
-    generation_count: regenerated ? current + 1 : 1,
-  }).eq("id", periodId)
+  check(
+    await supabase.from("payment_periods").update({
+      status: "generated",
+      generated_at: new Date().toISOString(),
+      generated_by: userId,
+      generation_count: regenerated ? current + 1 : 1,
+    }).eq("id", periodId).eq("org_id", orgId),
+    "mark the period generated"
+  )
 }
 
-export async function setPeriodStatus(periodId: number, status: string, userId: number) {
+export const PERIOD_STATUSES = ["draft", "generated", "approved", "paid", "closed"] as const
+
+export async function setPeriodStatus(orgId: number, periodId: number, status: string, userId: number) {
+  if (!(PERIOD_STATUSES as readonly string[]).includes(status)) throw new PaymentDataError("Unknown period status.")
   const supabase = await createClient()
   const now = new Date().toISOString()
   const payload: Record<string, unknown> = { status }
@@ -269,15 +318,20 @@ export async function setPeriodStatus(periodId: number, status: string, userId: 
     payload.approved_by = userId
   }
 
-  return supabase.from("payment_periods").update(payload as never).eq("id", periodId)
+  const { data } = check(
+    await supabase.from("payment_periods").update(payload as never).eq("id", periodId).eq("org_id", orgId).select("id"),
+    "change the period status"
+  )
+  if (!data || data.length === 0) throw new PaymentDataError("That payment period wasn't found.")
 }
 
-export async function fetchRunItems(periodId: number): Promise<PaymentRunItem[]> {
+export async function fetchRunItems(orgId: number, periodId: number): Promise<PaymentRunItem[]> {
   const supabase = await createClient()
-  const { data } = (await supabase
+  const { data } = check((await supabase
     .from("payment_run_items")
     .select("*,drivers(id,license_no,users(name))")
     .eq("payment_period_id", periodId)
+    .eq("org_id", orgId)
     .order("driver_id")
     .order("trip_date")) as {
     data: Array<
@@ -290,7 +344,7 @@ export async function fetchRunItems(periodId: number): Promise<PaymentRunItem[]>
       }
     > | null
     error: unknown
-  }
+  }, "load the run items")
 
   return (data ?? []).map((r) => {
     const driver = r.drivers as { id?: number; license_no?: string | null; users?: { name?: string | null } | null } | null
@@ -313,36 +367,46 @@ export async function upsertRunItems(items: Array<Record<string, unknown>>) {
     return copy
   })
 
-  return supabase
-    .from("payment_run_items")
-    .upsert(payload as never, { onConflict: "payment_period_id,trip_id" })
+  check(
+    await supabase.from("payment_run_items").upsert(payload as never, { onConflict: "payment_period_id,trip_id" }),
+    "save the run items"
+  )
 }
 
-export async function deleteRunItems(periodId: number, tripIds: number[]) {
+export async function deleteRunItems(orgId: number, periodId: number, tripIds: number[]) {
   const supabase = await createClient()
   if (tripIds.length === 0) return
-  return supabase
-    .from("payment_run_items")
-    .delete()
-    .eq("payment_period_id", periodId)
-    .in("trip_id", tripIds)
+  check(
+    await supabase
+      .from("payment_run_items")
+      .delete()
+      .eq("payment_period_id", periodId)
+      .eq("org_id", orgId)
+      // Paid lines are never removed, even if their trip left the period.
+      .eq("is_paid", false)
+      .in("trip_id", tripIds),
+    "remove outdated run items"
+  )
 }
 
 export async function markItemPaid({
+  orgId,
   itemId,
   amount,
   reference,
   note,
   userId,
 }: {
+  orgId: number
   itemId: number
   amount: number
   reference?: string | null
   note?: string | null
   userId: number
 }) {
+  if (!Number.isFinite(amount) || amount < 0) throw new PaymentDataError("The paid amount must be zero or more.")
   const supabase = await createClient()
-  return supabase.from("payment_run_items").update({
+  const { data } = check(await supabase.from("payment_run_items").update({
     is_paid: true,
     paid_amount: amount,
     paid_at: new Date().toISOString(),
@@ -350,28 +414,36 @@ export async function markItemPaid({
     payment_reference: reference ?? null,
     payment_note: note ?? null,
     updated_at: new Date().toISOString(),
-  }).eq("id", itemId)
+  }).eq("id", itemId).eq("org_id", orgId).select("id, driver_id"), "mark the line paid")
+  if (!data || data.length === 0) throw new PaymentDataError("That pay line wasn't found.")
+  return data[0] as { id: number; driver_id: number | null }
 }
 
-export async function unmarkItemPaid(itemId: number) {
+export async function unmarkItemPaid(orgId: number, itemId: number) {
   const supabase = await createClient()
-  return supabase.from("payment_run_items").update({
+  const { data } = check(await supabase.from("payment_run_items").update({
     is_paid: false,
     paid_amount: 0,
     paid_at: null,
     paid_by: null,
     updated_at: new Date().toISOString(),
-  }).eq("id", itemId)
+  }).eq("id", itemId).eq("org_id", orgId).select("id, driver_id"), "mark the line unpaid")
+  if (!data || data.length === 0) throw new PaymentDataError("That pay line wasn't found.")
+  return data[0] as { id: number; driver_id: number | null }
 }
 
-export async function fetchAdjustments(periodId: number): Promise<PaymentAdjustment[]> {
+export async function fetchAdjustments(orgId: number, periodId: number): Promise<PaymentAdjustment[]> {
   const supabase = await createClient()
-  const { data } = await supabase
-    .from("payment_adjustments")
-    .select("*")
-    .eq("payment_period_id", periodId)
-    .eq("is_deleted", false)
-    .order("id")
+  const { data } = check(
+    await supabase
+      .from("payment_adjustments")
+      .select("*")
+      .eq("payment_period_id", periodId)
+      .eq("org_id", orgId)
+      .eq("is_deleted", false)
+      .order("id"),
+    "load the adjustments"
+  )
 
   return (data ?? []).map((r) => r as PaymentAdjustment)
 }
@@ -395,8 +467,26 @@ export async function addAdjustment({
   userId: number
   userEmail?: string | null
 }) {
+  if (!Number.isFinite(amount) || amount === 0) throw new PaymentDataError("Enter a non-zero amount.")
+  if (!reason.trim()) throw new PaymentDataError("Give a reason for the adjustment.")
   const supabase = await createClient()
-  return supabase.from("payment_adjustments").insert({
+  const [period, driver] = await Promise.all([
+    supabase.from("payment_periods").select("id, status").eq("id", periodId).eq("org_id", orgId).maybeSingle(),
+    supabase.from("drivers").select("id").eq("id", driverId).eq("org_id", orgId).maybeSingle(),
+  ])
+  if (!check(period, "load the payment period").data) throw new PaymentDataError("That payment period wasn't found.")
+  if (!check(driver, "load the driver").data) throw new PaymentDataError("That driver isn't in your organization.")
+  const status = (period.data as { status?: string } | null)?.status
+  if (status === "paid" || status === "closed") throw new PaymentDataError(`This period is ${status}; adjustments are locked.`)
+  if (tripId != null) {
+    // A trip adjustment is paid through that trip's pay line, so the line must be in this period, belong
+    // to this driver and still be open.
+    const line = await fetchTripLine(orgId, periodId, tripId)
+    if (!line) throw new PaymentDataError(`Trip #${tripId} has no pay line in this period. Generate the run first.`)
+    if (line.driver_id !== driverId) throw new PaymentDataError(`Trip #${tripId} was driven by another driver.`)
+    if (line.is_paid) throw new PaymentDataError(`Trip #${tripId} is already marked paid. Unmark it first to change its pay.`)
+  }
+  check(await supabase.from("payment_adjustments").insert({
     org_id: orgId,
     payment_period_id: periodId,
     driver_id: driverId,
@@ -405,7 +495,153 @@ export async function addAdjustment({
     reason,
     created_by: userId,
     created_by_email: userEmail ?? null,
-  })
+  }), "add the adjustment")
+  return afterSaved("saved", () =>
+    tripId != null ? syncTripLine(orgId, periodId, tripId, amount) : refreshPeriodTotals(orgId, periodId)
+  )
+}
+
+/**
+ * The adjustment row is already written, so a failure here must not read as "nothing saved" (a retry would
+ * add it twice): it comes back as a warning. Regenerating the run applies the same numbers.
+ */
+async function afterSaved(what: "saved" | "removed", step: () => Promise<void>): Promise<{ warning: string | null }> {
+  try {
+    await step()
+    return { warning: null }
+  } catch (err) {
+    console.error("[payments] adjustment follow-up failed", err)
+    return {
+      warning: `The adjustment was ${what}, but the pay line and totals couldn't be updated. Recalculate the period on Payment Run to apply it.`,
+    }
+  }
+}
+
+/** Assert a period exists in the org and is still open for pay changes. */
+async function requireOpenPeriod(orgId: number, periodId: number) {
+  const supabase = await createClient()
+  const { data } = check(
+    await supabase.from("payment_periods").select("id, status").eq("id", periodId).eq("org_id", orgId).maybeSingle(),
+    "load the payment period"
+  )
+  if (!data) throw new PaymentDataError("That payment period wasn't found.")
+  const status = (data as { status?: string }).status
+  if (status === "paid" || status === "closed") throw new PaymentDataError(`This period is ${status}; adjustments are locked.`)
+}
+
+type TripLine = Pick<
+  PaymentRunItemsRow,
+  "id" | "driver_id" | "is_paid" | "net_amount" | "adjustment_amount" | "snapshot"
+>
+
+async function fetchTripLine(orgId: number, periodId: number, tripId: number): Promise<TripLine | null> {
+  const supabase = await createClient()
+  const { data } = check(
+    await supabase
+      .from("payment_run_items")
+      .select("id, driver_id, is_paid, net_amount, adjustment_amount, snapshot")
+      .eq("org_id", orgId)
+      .eq("payment_period_id", periodId)
+      .eq("trip_id", tripId)
+      .limit(1)
+      .maybeSingle(),
+    "load the trip's pay line"
+  )
+  return (data as TripLine | null) ?? null
+}
+
+/**
+ * Fold a trip's adjustments into its pay line (what the driver apps read) and refresh the period totals,
+ * with the same arithmetic as the pay run. `change` is the amount just added, or minus the amount removed.
+ */
+async function syncTripLine(orgId: number, periodId: number, tripId: number, change: number) {
+  const line = await fetchTripLine(orgId, periodId, tripId)
+  if (!line || line.is_paid) return refreshPeriodTotals(orgId, periodId)
+  const adjustments = await fetchAdjustments(orgId, periodId)
+  const next = applyTripAdjustments(line, tripAdjustmentTotal(adjustments, tripId), change)
+  const snapshot =
+    line.snapshot && typeof line.snapshot === "object" && !Array.isArray(line.snapshot) ? { ...line.snapshot } : {}
+  if (next.platform_margin != null) (snapshot as Record<string, unknown>).platform_margin = next.platform_margin
+  const supabase = await createClient()
+  check(
+    await supabase
+      .from("payment_run_items")
+      .update({
+        adjustment_amount: next.adjustment_amount,
+        net_amount: next.net_amount,
+        snapshot: snapshot as never,
+        updated_at: new Date().toISOString(),
+      } as never)
+      .eq("id", line.id)
+      .eq("org_id", orgId)
+      .eq("is_paid", false),
+    "update the trip's pay line"
+  )
+  await refreshPeriodTotals(orgId, periodId, adjustments)
+}
+
+/** Recompute the period's stored totals from its lines and live adjustments (same rule as the pay run). */
+async function refreshPeriodTotals(orgId: number, periodId: number, adjustments?: PaymentAdjustment[]) {
+  const [items, adj] = await Promise.all([
+    fetchRunItems(orgId, periodId),
+    adjustments ? Promise.resolve(adjustments) : fetchAdjustments(orgId, periodId),
+  ])
+  await updatePeriodTotals(orgId, periodId, computePeriodTotals(items, adj))
+}
+
+/**
+ * Soft-delete an adjustment (`is_deleted = true`) in an open period. A trip adjustment comes off its pay
+ * line straight away; a line already marked paid has to be unmarked first.
+ */
+export async function deleteAdjustment({
+  orgId,
+  periodId,
+  adjustmentId,
+}: {
+  orgId: number
+  periodId: number
+  adjustmentId: number
+}): Promise<{ adjustment: PaymentAdjustment; warning: string | null }> {
+  await requireOpenPeriod(orgId, periodId)
+  const supabase = await createClient()
+  const { data: found } = check(
+    await supabase
+      .from("payment_adjustments")
+      .select("*")
+      .eq("id", adjustmentId)
+      .eq("org_id", orgId)
+      .eq("payment_period_id", periodId)
+      .eq("is_deleted", false)
+      .maybeSingle(),
+    "load the adjustment"
+  )
+  const adjustment = found as PaymentAdjustment | null
+  if (!adjustment) throw new PaymentDataError("That adjustment wasn't found. It may already be removed.")
+  if (adjustment.trip_id != null) {
+    const line = await fetchTripLine(orgId, periodId, adjustment.trip_id)
+    if (line?.is_paid) {
+      throw new PaymentDataError(`Trip #${adjustment.trip_id} is already marked paid. Unmark it first to change its pay.`)
+    }
+  }
+  const { data: updated } = check(
+    await supabase
+      .from("payment_adjustments")
+      .update({ is_deleted: true })
+      .eq("id", adjustmentId)
+      .eq("org_id", orgId)
+      .eq("payment_period_id", periodId)
+      .eq("is_deleted", false)
+      .select("id"),
+    "remove the adjustment"
+  )
+  if (!updated || updated.length === 0) throw new PaymentDataError("That adjustment wasn't found. It may already be removed.")
+  const tripId = adjustment.trip_id
+  const { warning } = await afterSaved("removed", () =>
+    tripId != null
+      ? syncTripLine(orgId, periodId, tripId, -(Number(adjustment.amount) || 0))
+      : refreshPeriodTotals(orgId, periodId)
+  )
+  return { adjustment, warning }
 }
 
 export async function logPaymentAudit({

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest, denyNonStaff } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 
 const createFundingSourceSchema = z.object({
   name: z.string().min(1),
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
     .eq("org_id", ctx.orgId)
     .order("name")
 
-  if (error) return apiError(error.message, 500)
+  if (error) return apiDbError(error, 500)
   return apiOk({ items: data ?? [] })
 }
 
@@ -80,6 +80,6 @@ export async function POST(req: NextRequest) {
     .select("*")
     .single()
 
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   return apiOk(data, 201)
 }

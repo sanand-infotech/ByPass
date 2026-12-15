@@ -4,10 +4,11 @@ import { revalidatePath } from "next/cache"
 
 import { getCurrentUserResult } from "@/lib/auth/current-user"
 import { canControlDispatch, canControlPassengers } from "@/lib/auth/permissions"
-import { getOlaServerApiKey, olaGeocode } from "@/lib/ola-maps/client"
+import { hasMapServiceCredentials, olaGeocode } from "@/lib/ola-maps/client"
 import type { Json } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 import { recordTripEvents } from "@/lib/trips/events"
+import { describeDbError } from "@/lib/api/db-errors"
 
 export type ImportPassengerInput = {
   name: string
@@ -82,7 +83,7 @@ async function ensurePassengers(
     .eq("user_type", "passenger")
     .in("mobile", phones)
 
-  if (userErr) return { ok: false, error: userErr.message }
+  if (userErr) return { ok: false, error: describeDbError(userErr).message }
 
   const uuidByPhone = new Map<string, string>()
   for (const u of existingUsers ?? []) {
@@ -118,7 +119,7 @@ async function ensurePassengers(
     })
 
     const { error: insUserErr } = await supabase.from("users").insert(toInsertUsers)
-    if (insUserErr) return { ok: false, error: insUserErr.message }
+    if (insUserErr) return { ok: false, error: describeDbError(insUserErr).message }
     createdCount = toInsertUsers.length
   }
 
@@ -129,7 +130,7 @@ async function ensurePassengers(
     .eq("org_id", orgId)
     .in("uuid", allUuids)
 
-  if (passErr) return { ok: false, error: passErr.message }
+  if (passErr) return { ok: false, error: describeDbError(passErr).message }
 
   const passIdByUuid = new Map<string, number>()
   for (const p of existingPassengers ?? []) {
@@ -153,7 +154,7 @@ async function ensurePassengers(
       .from("passengers")
       .insert(missingPassengerRows)
       .select("id, uuid")
-    if (insPassErr) return { ok: false, error: insPassErr.message }
+    if (insPassErr) return { ok: false, error: describeDbError(insPassErr).message }
     for (const p of insertedPassengers ?? []) {
       if (p.uuid) passIdByUuid.set(p.uuid, p.id)
     }
@@ -236,7 +237,7 @@ export async function importTripsAction(
     (existingTrips ?? []).map((t) => t.unique_trip_number).filter((v): v is string => !!v)
   )
 
-  const canGeocode = options.geocodeWithOlaMaps && !!getOlaServerApiKey()
+  const canGeocode = options.geocodeWithOlaMaps && hasMapServiceCredentials()
   const geocodeCache = new Map<string, string>()
 
   async function resolveLatLng(street: string, city: string, state: string, zip: string) {
@@ -342,7 +343,7 @@ export async function importTripsAction(
 
   if (inserts.length > 0) {
     const { data: created, error } = await supabase.from("trips").insert(inserts as never).select("id")
-    if (error) return { ok: false, error: error.message }
+    if (error) return { ok: false, error: describeDbError(error).message }
     await recordTripEvents(
       supabase,
       ((created ?? []) as { id: number }[]).map((t) => ({ orgId, tripId: t.id, action: "created" as const, userId: auth.user.id, actorName: auth.user.name, source: "import" as const }))

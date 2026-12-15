@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 import { z } from "zod"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { applyNoShow } from "@/lib/trips/no-show"
 
 const noShowSchema = z.object({
@@ -55,7 +55,7 @@ export async function POST(
     .eq("id", tripId)
     .eq("org_id", ctx.orgId)
     .maybeSingle()
-  if (fetchErr) return apiError(fetchErr.message, 500)
+  if (fetchErr) return apiDbError(fetchErr, 500)
   if (!trip) return apiError("Trip not found.", 404, "not_found")
   if (isDriverSelf && !ctx.canDispatch && trip.driver_id !== ctx.driverId) {
     return apiError("Forbidden: trip is not assigned to this driver.", 403, "forbidden")

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 
 import { authenticateRestRequest } from "@/lib/api/auth"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
-import { hasOlaMapsCredentials, olaAutocomplete } from "@/lib/ola-maps/client"
+import { hasMapServiceCredentials, olaAutocomplete } from "@/lib/ola-maps/client"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -12,9 +12,9 @@ export async function GET(req: NextRequest) {
   const auth = await authenticateRestRequest(req, { allowPassenger: true })
   if ("response" in auth) return auth.response
 
-  if (!hasOlaMapsCredentials()) {
+  if (!hasMapServiceCredentials()) {
     return apiError(
-      "Ola Maps credentials are not configured.",
+      "Map service credentials are not configured.",
       503,
       "ola_maps_unconfigured"
     )
@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
     return apiOk({ predictions })
   } catch (err) {
     return apiError(
-      err instanceof Error ? err.message : "Ola Maps autocomplete failed.",
+      err instanceof Error ? err.message : "Map service autocomplete failed.",
       502,
       "ola_maps_error"
     )

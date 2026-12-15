@@ -10,6 +10,7 @@ import { getCurrentUserResult } from "@/lib/auth/current-user"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import { missingColumn } from "@/lib/supabase/optional-columns"
+import { describeDbError } from "@/lib/api/db-errors"
 
 // Team members' per-feature access is stored in desktop.access (JSON). The four legacy desktop.full_*
 // switches are written alongside it, because the driver/mobile API and older code still read them.
@@ -27,7 +28,7 @@ async function saveAccessColumn(
   if (match.uuid) q = q.eq("uuid", match.uuid)
   const { error } = await q
   if (!error || missingColumn(error) === "access") return null
-  return error.message
+  return describeDbError(error).message
 }
 
 const createDesktopUserSchema = z.object({
@@ -178,8 +179,8 @@ export async function updateDesktopUser(
       .eq("org_id", auth.user.orgId),
   ])
 
-  if (desktopErr) return { ok: false, error: desktopErr.message }
-  if (userErr) return { ok: false, error: userErr.message }
+  if (desktopErr) return { ok: false, error: describeDbError(desktopErr).message }
+  if (userErr) return { ok: false, error: describeDbError(userErr).message }
 
   const accessError = await saveAccessColumn(supabase, auth.user.orgId, { id: v.id }, access)
   if (accessError) return { ok: false, error: accessError }

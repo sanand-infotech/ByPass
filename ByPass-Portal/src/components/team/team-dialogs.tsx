@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { Check, Copy, Eye, EyeOff, Loader2, Lock, PencilLine } from "lucide-react"
@@ -187,7 +189,7 @@ export function TeamMemberAddDialog({ trigger }: { trigger: React.ReactNode }) {
     e.preventDefault()
     setSubmitting(true)
     setError(null)
-    const res = await createDesktopUser({ firstName, lastName, email, mobile, clientCode, comment, access })
+    const res = await guarded(createDesktopUser)({ firstName, lastName, email, mobile, clientCode, comment, access })
     setSubmitting(false)
     if (!res.ok) {
       setError(res.error)
@@ -334,7 +336,7 @@ export function TeamMemberEditDialog({ user, trigger }: { user: DesktopUserItem;
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSaving(true)
-    const res = await updateDesktopUser({ id: user.id, uuid: user.uuid, clientCode, comment, isActive, access })
+    const res = await guarded(updateDesktopUser)({ id: user.id, uuid: user.uuid, clientCode, comment, isActive, access })
     setSaving(false)
     if (!res.ok) {
       toast.error(res.error)

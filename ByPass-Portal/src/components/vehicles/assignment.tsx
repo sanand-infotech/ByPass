@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState, useTransition } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { Check, Loader2, Truck, UserRound, UserX } from "lucide-react"
@@ -125,7 +127,7 @@ function PickDialog({
 function useAssign() {
   const router = useAppRouter()
   return async (vehicleId: number, driverId: number | null, success: string) => {
-    const res = await assignVehicleDriver(vehicleId, driverId)
+    const res = await guarded(assignVehicleDriver)(vehicleId, driverId)
     if (!res.ok) {
       toast.error(res.error)
       return false

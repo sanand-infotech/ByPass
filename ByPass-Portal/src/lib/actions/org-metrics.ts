@@ -7,6 +7,7 @@ import { getCurrentUserResult } from "@/lib/auth/current-user"
 import { CURRENCIES, DISTANCE_UNITS } from "@/lib/metrics/units"
 import { missingColumn } from "@/lib/supabase/optional-columns"
 import { createClient } from "@/lib/supabase/server"
+import { describeDbError } from "@/lib/api/db-errors"
 
 const schema = z.object({
   distanceUnit: z.enum(DISTANCE_UNITS),
@@ -55,7 +56,7 @@ export async function saveOrgMetrics(raw: OrgMetricsInput): Promise<{ ok: true }
     }
     ;({ error } = await write({ currency }))
   }
-  if (error) return { ok: false, error: error.message }
+  if (error) return { ok: false, error: describeDbError(error).message }
 
   revalidatePath("/", "layout")
   return { ok: true }

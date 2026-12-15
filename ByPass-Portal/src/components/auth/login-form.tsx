@@ -45,7 +45,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       setFormError(
         error.message === "Invalid login credentials"
           ? "That email or password isn't right. Try again."
-          : error.message
+          : // Supabase Auth bans every account of an organisation that ByPass has paused or deleted.
+            error.code === "user_banned"
+            ? "Access for this account is paused. Contact your organisation's administrator or the ByPass team."
+            : error.message
       )
       return
     }

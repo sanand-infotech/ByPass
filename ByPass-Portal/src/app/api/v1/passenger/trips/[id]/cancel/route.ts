@@ -1,5 +1,5 @@
 import { after, type NextRequest } from "next/server"
-import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
+import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { cancelTripSchema, passengerPermissions } from "@/lib/passenger/rules"
 import {
   PASSENGER_TRIP_SELECT,
@@ -70,7 +70,7 @@ export async function POST(
     .in("trip_status", ["pending", "started"] as never)
     .select(PASSENGER_TRIP_SELECT as "*")
     .maybeSingle()
-  if (error) return apiError(error.message, 400)
+  if (error) return apiDbError(error, 400)
   if (!updated) {
     return apiError("The trip changed and can no longer be cancelled here. Call dispatch.", 409, "conflict")
   }

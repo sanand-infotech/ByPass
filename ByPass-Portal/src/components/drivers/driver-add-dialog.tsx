@@ -1,5 +1,7 @@
 "use client"
 
+import { guarded } from "@/lib/client/guard-action"
+
 import { useState } from "react"
 import { useAppRouter } from "@/hooks/use-app-router"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -93,7 +95,7 @@ export function DriverAddDialog({ trigger }: { trigger: React.ReactNode }) {
   async function onSubmit(values: DriverFormValues) {
     setSubmitting(true)
     setFormError(null)
-    const result = await createDriver(values)
+    const result = await guarded(createDriver)(values)
     setSubmitting(false)
     if (!result.ok) {
       setFormError(result.error)
