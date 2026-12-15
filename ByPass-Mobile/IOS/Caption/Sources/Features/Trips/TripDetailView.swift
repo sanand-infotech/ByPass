@@ -300,8 +300,8 @@ struct TripDetailView: View {
                 }
                 .buttonStyle(.pressable)
                 .sensoryFeedback(.impact(weight: .medium), trigger: session?.id)
-                if let address = trip.pickUpAddress?.singleLine, !address.isEmpty {
-                    iconButton("map.fill", label: "Open pickup in Maps") { openURL(Self.mapsURL(for: address)) }
+                if let destination = Self.pickupDirections(for: trip) {
+                    iconButton("map.fill", label: "Open pickup in Maps") { openURL(Directions.appleMapsURL(destination: destination)) }
                 }
             } else if let status = trip.tripStatus {
                 Label(status == .cancelled ? "Trip cancelled" : "Trip completed",
@@ -362,12 +362,8 @@ struct TripDetailView: View {
         }
     }
 
-    static func mapsURL(for address: String) -> URL {
-        var components = URLComponents(string: "https://maps.apple.com/")!
-        components.queryItems = [
-            URLQueryItem(name: "daddr", value: address),
-            URLQueryItem(name: "dirflg", value: "d"),
-        ]
-        return components.url!
+    /// Where "Directions" goes for a trip card: the pickup address, or its coordinate when there is no street.
+    static func pickupDirections(for trip: Trip) -> String? {
+        Directions.destination(address: trip.pickUpAddress, latLon: trip.pickupLatLong)
     }
 }

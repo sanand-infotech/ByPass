@@ -3,8 +3,9 @@
 import { revalidatePath } from "next/cache"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
-import { canControlDispatch } from "@/lib/auth/permissions"
-import { getTripDetail, type TripDetail } from "@/lib/data/trips"
+import type { CurrentUser } from "@/lib/auth/current-user"
+import { canControlDispatch, canEdit, canView } from "@/lib/auth/permissions"
+import { getTripDetail, type TripDetail, type TripRevenueInfo } from "@/lib/data/trips"
 import { getTripHistory, type TripHistory } from "@/lib/data/trip-events"
 import { hasMapServiceCredentials, olaGeocode } from "@/lib/ola-maps/client"
 import { notifyDriverOfTrip } from "@/lib/services/trip-notify"
@@ -12,7 +13,7 @@ import { createClient } from "@/lib/supabase/server"
 import type { TripStatus } from "@/lib/supabase/database.types"
 import { addressChanged, buildTripInsert, buildTripUpdate, createTripSchema, missingAddressError } from "@/lib/trips/create"
 import { getDispatchRules, getFundingSourceRules } from "@/lib/data/dispatch-settings"
-import { DEFAULT_RULES, diffTrip, willCallPickup, type DispatchRules } from "@/lib/dispatch/rules"
+import { DEFAULT_RULES, diffTrip, TRIP_FIELD_LABEL, willCallPickup, type DispatchRules } from "@/lib/dispatch/rules"
 import { getPassengerTripDefaults, type PassengerTripDefaults } from "@/lib/data/passenger-defaults"
 import { recordTripEvent } from "@/lib/trips/events"
 import { assignTripToDriver } from "@/lib/trips/assign"
@@ -20,6 +21,9 @@ import { applyNoShow } from "@/lib/trips/no-show"
 import { missingColumn } from "@/lib/supabase/optional-columns"
 import { buildBookingSuggestions, toAddress, type BookingSuggestions } from "@/lib/trips/suggestions"
 import { describeDbError } from "@/lib/api/db-errors"
+import { chargeColumns, flatPriceOf, parseMoney, readTripMoneyInput, round2, withCustomerMiles, type TripMoneyInput } from "@/lib/trips/trip-money"
+import { getOrgMetrics } from "@/lib/data/org-metrics"
+import { DEFAULT_METRICS, type OrgMetrics } from "@/lib/metrics/units"
 
 /** Not a mutation — fetches one trip's full detail for the client-triggered
  * details sheet (which opens from a row click, so it can't be a plain
@@ -28,14 +32,69 @@ import { describeDbError } from "@/lib/api/db-errors"
 export async function getTripDetailAction(tripId: number): Promise<TripDetail | null> {
   const user = await requireCurrentUser()
   if (!user.orgId) return null
-  return getTripDetail(user.orgId, tripId)
+  const detail = await getTripDetail(user.orgId, tripId)
+  if (!detail) return null
+  // What the org is paid is office-only: people without Billing & revenue access don't get it at all.
+  if (!canView(user, "billing")) return { ...detail, chargesPerMile: null, fixedCharges: null, revenue: null }
+  return { ...detail, revenue: await tripRevenueInfo(user, user.orgId, detail) }
 }
 
-/** A trip's change history for the details dialog. */
+/** The trip's price, estimated miles and (with Driver pay access) its driver pay and margin. */
+async function tripRevenueInfo(user: CurrentUser, orgId: number, detail: TripDetail): Promise<TripRevenueInfo> {
+  const expectedPayment = flatPriceOf(detail.fixedCharges, detail.chargesPerMile)
+  const perMile = parseMoney(detail.chargesPerMile)
+  const miles = Math.max(detail.outboundMiles ?? 0, detail.returnMiles ?? 0)
+  const payVisible = canView(user, "pay")
+  const { currency, distanceUnit } = await getOrgMetrics(orgId)
+  let driverPay: number | null = null
+  if (payVisible) {
+    // A trip has one line per pay run it was in (normally one); the latest is what the driver is paid.
+    const supabase = await createClient()
+    const { data } = await supabase
+      .from("payment_run_items")
+      .select("gross_amount, updated_at")
+      .eq("org_id", orgId)
+      .eq("trip_id", detail.id)
+      .order("updated_at", { ascending: false })
+      .limit(1)
+    const gross = data?.[0]?.gross_amount
+    driverPay = gross != null && Number.isFinite(Number(gross)) ? round2(Number(gross)) : null
+  }
+  return {
+    currency,
+    distanceUnit,
+    expectedPayment,
+    perMilePrice: perMile != null && perMile > 0 ? { perMile, fixed: parseMoney(detail.fixedCharges) ?? 0 } : null,
+    estimatedMiles: miles > 0 ? round2(miles) : null,
+    canEdit: canEdit(user, "billing"),
+    driverPay,
+    payVisible,
+    margin: expectedPayment != null && driverPay != null ? round2(expectedPayment - driverPay) : null,
+  }
+}
+
+const MONEY_LABELS = new Set([TRIP_FIELD_LABEL.fixed_charges, TRIP_FIELD_LABEL.charges_per_mile])
+
+/** A trip's change history for the details dialog. Charge changes are left out for people who can't see revenue. */
 export async function getTripHistoryAction(tripId: number): Promise<TripHistory> {
   const user = await requireCurrentUser()
   if (!user.orgId || !Number.isInteger(tripId)) return { entries: [], enabled: true }
-  return getTripHistory(user.orgId, tripId)
+  const history = await getTripHistory(user.orgId, tripId)
+  if (canView(user, "billing")) return history
+  return {
+    ...history,
+    entries: history.entries.map((e) => ({ ...e, changes: e.changes.filter((c) => !MONEY_LABELS.has(c.label)) })),
+  }
+}
+
+/**
+ * The trip form's "Expected payment" and "Estimated miles", for people who may change billing. Everyone
+ * else's values (and any raw fixedCharges / chargesPerMile) are ignored, not refused, so the same form works.
+ */
+function readTripMoney(user: CurrentUser, input: unknown): { ok: true; value: TripMoneyInput; allowed: boolean } | { ok: false; error: string } {
+  if (!canEdit(user, "billing")) return { ok: true, value: {}, allowed: false }
+  const read = readTripMoneyInput(input)
+  return read.ok ? { ...read, allowed: true } : read
 }
 
 // Ported from TripsController.updateTripsStatus /
@@ -149,6 +208,8 @@ export async function createTripAction(input: unknown): Promise<CreateTripResult
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the trip details." }
   const missing = missingAddressError(parsed.data)
   if (missing) return { ok: false, error: missing }
+  const money = readTripMoney(user, input)
+  if (!money.ok) return { ok: false, error: money.error }
   const v = parsed.data
   const orgId = user.orgId
   const supabase = await createClient()
@@ -178,11 +239,17 @@ export async function createTripAction(input: unknown): Promise<CreateTripResult
     ...v,
     pickupLatlong: v.pickupLatlong ?? pickup,
     dropLatlong: v.dropLatlong ?? drop,
+    // Charges are office-only: only people who may change billing set them.
+    fixedCharges: money.allowed ? v.fixedCharges : undefined,
+    chargesPerMile: money.allowed ? v.chargesPerMile : undefined,
   })
+  const insert: Record<string, unknown> = { ...row }
+  if (money.value.expectedPayment !== undefined) Object.assign(insert, chargeColumns(money.value.expectedPayment))
+  if (money.value.estimatedMiles != null) insert.mileage = withCustomerMiles(null, money.value.estimatedMiles, v.tripType === "round")
 
   const { data, error } = await supabase
     .from("trips")
-    .insert(row as never)
+    .insert(insert as never)
     .select("id, trip_number, appointment_date")
     .single()
   if (error || !data) return { ok: false, error: error ? describeDbError(error).message : "Could not create the trip." }
@@ -222,6 +289,8 @@ export async function updateTripAction(tripId: number, input: unknown): Promise<
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the trip details." }
   const missing = missingAddressError(parsed.data)
   if (missing) return { ok: false, error: missing }
+  const money = readTripMoney(user, input)
+  if (!money.ok) return { ok: false, error: money.error }
   const v = parsed.data
   const orgId = user.orgId
   const supabase = await createClient()
@@ -277,6 +346,21 @@ export async function updateTripAction(tripId: number, input: unknown): Promise<
     },
     { driverId: existing.driver_id, pickUpOtp: existing.pick_up_otp, returnPickUpOtp: existing.return_pick_up_otp }
   )
+  // Price and miles change only when the form sent them (it sends them only when they were edited).
+  if (money.value.expectedPayment !== undefined) {
+    const next = chargeColumns(money.value.expectedPayment)
+    const changed =
+      (next.fixed_charges ?? "") !== (existing.fixed_charges ?? "") || (next.charges_per_mile ?? "") !== (existing.charges_per_mile ?? "")
+    if (changed) {
+      const locked = await chargesLockRule(supabase, orgId, existing)
+      if (locked) return { ok: false, error: locked }
+      Object.assign(patch, next)
+    }
+  }
+  if (money.value.estimatedMiles !== undefined) {
+    // Merged into the trip's mileage: the GPS miles_covered and route miles of each leg stay as they are.
+    patch.mileage = withCustomerMiles(existing.mileage, money.value.estimatedMiles, v.tripType === "round")
+  }
 
   const { error } = await supabase.from("trips").update(patch as never).eq("org_id", orgId).eq("id", tripId)
   if (error) return { ok: false, error: describeDbError(error).message }
@@ -308,6 +392,10 @@ export type TripFormOptions = {
   }[]
   fundingSources: { id: number; name: string; requiresAuthorization: boolean }[]
   rules: Pick<DispatchRules, "pickupCalc" | "pickupLeadMinutes" | "averageSpeedMph" | "returnAfterMinutes" | "serviceLevels">
+  /** Shows the office-only Expected payment / Estimated distance fields (Billing & revenue: Full access). */
+  canEditRevenue: boolean
+  /** The org's currency and distance unit, for those fields (stored in miles, typed in the org's unit). */
+  metrics: OrgMetrics
 }
 
 /** Options for the New trip form: active passengers (with home address and trip defaults), funding sources and the org's pickup rules. */
@@ -320,13 +408,14 @@ export async function getTripFormOptionsAction(): Promise<TripFormOptions> {
     returnAfterMinutes: DEFAULT_RULES.returnAfterMinutes,
     serviceLevels: DEFAULT_RULES.serviceLevels,
   }
-  if (!user.orgId || !canControlDispatch(user)) return { passengers: [], fundingSources: [], rules: noRules }
+  if (!user.orgId || !canControlDispatch(user)) return { passengers: [], fundingSources: [], rules: noRules, canEditRevenue: false, metrics: DEFAULT_METRICS }
   const supabase = await createClient()
-  const [{ data: pax }, sources, rules, defaults] = await Promise.all([
+  const [{ data: pax }, sources, rules, defaults, orgMetrics] = await Promise.all([
     supabase.from("passengers").select("id, uuid").eq("org_id", user.orgId).eq("is_active", true).limit(5000),
     getFundingSourceRules(supabase, user.orgId),
     getDispatchRules(supabase, user.orgId),
     getPassengerTripDefaults(supabase, user.orgId),
+    getOrgMetrics(user.orgId),
   ])
   const funding = [...sources.values()].filter((f) => f.isActive).sort((a, b) => a.name.localeCompare(b.name))
   const uuids = (pax ?? []).map((p) => p.uuid).filter((u): u is string => !!u)
@@ -359,6 +448,8 @@ export async function getTripFormOptionsAction(): Promise<TripFormOptions> {
       returnAfterMinutes: rules.returnAfterMinutes,
       serviceLevels: rules.serviceLevels,
     },
+    canEditRevenue: canEdit(user, "billing"),
+    metrics: { currency: orgMetrics.currency, distanceUnit: orgMetrics.distanceUnit },
   }
 }
 
@@ -417,6 +508,17 @@ async function billedLockRule(
   return source?.lockChargesAfterBilled
     ? `This trip has been billed to ${source.name}, which locks charges after billing, so its funding source can't change.`
     : null
+}
+
+/** A billed trip under a funding source that locks charges keeps its charges. */
+async function chargesLockRule(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  orgId: number,
+  existing: { billed_at?: string | null; funding_source: number | null }
+): Promise<string | null> {
+  if (!existing.billed_at || !existing.funding_source) return null
+  const source = (await getFundingSourceRules(supabase, orgId, [existing.funding_source])).get(existing.funding_source)
+  return source?.lockChargesAfterBilled ? `This trip has been billed to ${source.name}, which locks charges after billing.` : null
 }
 
 type TripChangeResult = { ok: true; message: string } | { ok: false; error: string }

@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useAppRouter } from "@/hooks/use-app-router"
 import { applyAutoAssign, previewAutoAssign, type AutoAssignPreview } from "@/lib/actions/auto-assign"
 import { guardAction } from "@/lib/client/guard-action"
+import { RELAXED_PASS } from "@/lib/dispatch/auto-assign"
 import type { ScheduleTripItem } from "@/lib/data/schedule"
 import type { SpaceType } from "@/lib/supabase/database.types"
 import { formatSpaceType, formatTimeOrWillCall } from "@/lib/format/trip-display"
@@ -25,7 +26,7 @@ import { KM_PER_MILE, type DistanceUnit } from "@/lib/metrics/units"
 
 /** "25 mph" / "40 km/h": speeds are stored in mph and shown in the org's distance unit. */
 function speedLabel(speedMph: number, unit: DistanceUnit): string {
-  return unit === "km" ? `${Math.round(speedMph * KM_PER_MILE)} km/h` : `${speedMph} mph`
+  return unit === "km" ? `${Math.round(speedMph * KM_PER_MILE)} km/h` : `${Math.round(speedMph)} mph`
 }
 
 type Preview = Extract<AutoAssignPreview, { ok: true }>
@@ -50,6 +51,8 @@ export function AutoAssignButton({
   const [preview, setPreview] = useState<Preview | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<number>>(new Set())
+  /** Drivers picked by hand for trips the plan left unassigned: trip id → driver id. */
+  const [manual, setManual] = useState<Map<number, number>>(new Map())
   const [loading, startLoading] = useTransition()
   const [applying, startApplying] = useTransition()
 
@@ -66,6 +69,7 @@ export function AutoAssignButton({
         return
       }
       setPreview(res)
+      setManual(new Map())
       // Rows the dispatcher should check first (vehicle capability not recorded) start unticked.
       setSelected(new Set(res.assignments.filter((a) => !a.needsReview).map((a) => a.tripId)))
     })
@@ -88,7 +92,10 @@ export function AutoAssignButton({
 
   function apply() {
     if (!preview) return
-    const chosen = preview.assignments.filter((a) => selected.has(a.tripId)).map((a) => ({ tripId: a.tripId, driverId: a.driverId }))
+    const chosen = [
+      ...preview.assignments.filter((a) => selected.has(a.tripId)).map((a) => ({ tripId: a.tripId, driverId: a.driverId })),
+      ...[...manual.entries()].map(([tripId, driverId]) => ({ tripId, driverId })),
+    ]
     if (!chosen.length) return
     startApplying(async () => {
       const res = await guardAction(applyAutoAssign(preview.date, chosen))
@@ -113,7 +120,17 @@ export function AutoAssignButton({
 
   const all = preview?.assignments ?? []
   const allOn = all.length > 0 && all.every((a) => selected.has(a.tripId))
-  const count = all.filter((a) => selected.has(a.tripId)).length
+  const count = all.filter((a) => selected.has(a.tripId)).length + manual.size
+
+  function pickManually(tripId: number, value: string) {
+    setManual((cur) => {
+      const n = new Map(cur)
+      const id = Number(value)
+      if (value && Number.isInteger(id) && id > 0) n.set(tripId, id)
+      else n.delete(tripId)
+      return n
+    })
+  }
 
   return (
     <>
@@ -204,7 +221,7 @@ export function AutoAssignButton({
                               {a.needsReview ? (
                                 <Badge variant="outline" className="mr-1 border-amber-500/50 text-amber-600">
                                   <TriangleAlert className="size-3" />
-                                  Check
+                                  {a.tight ? "Tight" : "Check"}
                                 </Badge>
                               ) : null}
                               {a.reason}
@@ -224,14 +241,36 @@ export function AutoAssignButton({
                   <p className="text-sm font-semibold">
                     Left unassigned ({preview.unassignable.length})
                   </p>
-                  <ul className="grid gap-1.5 text-sm">
+                  <p className="text-muted-foreground text-xs">
+                    No driver fits these on the estimates, even with tight timing. You know the day better: pick a driver to assign one
+                    anyway, or leave it for later.
+                  </p>
+                  <ul className="grid gap-2 text-sm">
                     {preview.unassignable.map((u) => {
                       const info = infoById.get(u.tripId)
+                      const label = info?.tripNumber ?? `#${u.tripId}`
                       return (
-                        <li key={u.tripId} className="flex gap-2">
-                          <span className="shrink-0 font-medium">{info?.tripNumber ?? `#${u.tripId}`}</span>
+                        <li key={u.tripId} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="shrink-0 font-medium">{label}</span>
                           <span className="text-muted-foreground shrink-0">{formatTimeOrWillCall(info?.pickupTime ?? null)}</span>
-                          <span className="text-muted-foreground">{u.reason}</span>
+                          {passengerById.get(u.tripId) ? (
+                            <span className="max-w-36 shrink-0 truncate">{passengerById.get(u.tripId)}</span>
+                          ) : null}
+                          <span className="text-muted-foreground min-w-48 flex-1">{u.reason}</span>
+                          <select
+                            aria-label={`Driver for ${label}`}
+                            className="border-input bg-background/70 h-8 rounded-lg border px-2 text-sm"
+                            value={manual.get(u.tripId)?.toString() ?? ""}
+                            onChange={(e) => pickManually(u.tripId, e.target.value)}
+                            disabled={applying}
+                          >
+                            <option value="">Leave unassigned</option>
+                            {preview.drivers.map((d) => (
+                              <option key={d.id} value={d.id}>
+                                {d.name}
+                              </option>
+                            ))}
+                          </select>
                         </li>
                       )
                     })}
@@ -241,8 +280,10 @@ export function AutoAssignButton({
 
               <p className="text-muted-foreground text-xs">
                 Assumes {speedLabel(preview.settings.speedMph, preview.settings.distanceUnit)} (straight-line distance × road factor) and {preview.settings.bufferMinutes} min after
-                each drop-off. {preview.driverCount} active driver{preview.driverCount === 1 ? "" : "s"} considered. Drivers are notified as
-                usual.
+                each drop-off; trips that don&apos;t fit get a second try at{" "}
+                {speedLabel(preview.settings.speedMph * RELAXED_PASS.speedFactor, preview.settings.distanceUnit)} with no buffer, shown as Tight. A
+                round trip&apos;s booked return time is trusted over the estimate.{" "}
+                {preview.driverCount} active driver{preview.driverCount === 1 ? "" : "s"} considered. Drivers are notified as usual.
               </p>
             </div>
           ) : null}

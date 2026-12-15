@@ -113,9 +113,62 @@ test("unreachable in time: a far previous drop-off rules the driver out", () => 
 
 test("a new trip must not make the driver late for their next existing trip", () => {
   const d1 = driver(1, { trips: [trip(96, { pickupMinutes: H(10), pickupPoint: at(30), dropPoint: at(31) })] })
-  const plan = planAutoAssign([trip(1, { pickupMinutes: H(9), pickupPoint: at(0), dropPoint: at(2) })], [d1])
+  const plan = planAutoAssign([trip(1, { pickupMinutes: H(9), pickupPoint: at(0), dropPoint: at(2) })], [d1], { relaxedPass: false })
   assert.equal(plan.assignments.length, 0)
   assert.match(plan.unassignable[0].reason, /late for their next trip/)
+})
+
+test("leftovers get a relaxed second pass, proposed as Tight and unticked for review", () => {
+  // Strictly ~10:50 at trip 96's pickup (10:00); at 35 mph with no buffer it is about on time.
+  const d1 = driver(1, { trips: [trip(96, { pickupMinutes: H(10), pickupPoint: at(30), dropPoint: at(31) })] })
+  const plan = planAutoAssign([trip(1, { pickupMinutes: H(9), pickupPoint: at(0), dropPoint: at(2) })], [d1])
+  assert.equal(plan.assignments.length, 1)
+  const a = plan.assignments[0]
+  assert.equal(a.tight, true)
+  assert.equal(a.needsReview, true)
+  assert.match(a.reason, /^Tight timing/)
+})
+
+test("the relaxed pass never double-books and never fixes vehicle or shift problems", () => {
+  const busy = planAutoAssign([trip(1, { pickupMinutes: H(9, 5) })], [driver(1, { trips: [trip(99, { pickupMinutes: H(9) })] })])
+  assert.equal(busy.assignments.length, 0)
+  assert.match(busy.unassignable[0].reason, /^No driver fits: every driver is already busy then\.$/)
+
+  const wch = planAutoAssign([trip(1, { spaceType: "wch" })], [driver(1, { capabilities: [] })])
+  assert.equal(wch.assignments.length, 0)
+
+  const off = planAutoAssign([trip(1)], [driver(1, { shifts: [] })])
+  assert.equal(off.assignments.length, 0)
+  assert.match(off.unassignable[0].reason, /every driver is off that day/)
+})
+
+test("one shared reason reads as a sentence", () => {
+  const d1 = driver(1, { trips: [trip(97, { pickupMinutes: H(8, 30), pickupPoint: at(35), dropPoint: at(40), durationMinutes: 45 })] })
+  const plan = planAutoAssign([trip(1, { pickupMinutes: H(9, 45), pickupPoint: at(0) })], [d1])
+  assert.equal(plan.unassignable[0].reason, "No driver fits: no driver can reach the pickup in time.")
+})
+
+test("round trip: the broker's return time wins over a longer outbound estimate", () => {
+  // 50 miles each way estimates ~2.5 h, but the return is booked 1 h after the pickup.
+  const round = trip(1, {
+    tripType: "round",
+    pickupMinutes: H(13, 45),
+    returnPickupMinutes: H(14, 45),
+    pickupPoint: at(0),
+    dropPoint: at(5),
+    legMiles: 50,
+  })
+  const plan = planAutoAssign([round], [driver(1)])
+  assert.equal(plan.assignments.length, 1)
+  assert.match(plan.assignments[0].reason, /planned to the booked return time/)
+  assert.equal(plan.assignments[0].needsReview, false)
+})
+
+test("round trip with the return at or before the outbound pickup is left for the dispatcher", () => {
+  const bad = trip(1, { tripType: "round", pickupMinutes: H(14), returnPickupMinutes: H(13), pickupPoint: at(0), dropPoint: at(5) })
+  const plan = planAutoAssign([bad], [driver(1)])
+  assert.equal(plan.assignments.length, 0)
+  assert.match(plan.unassignable[0].reason, /check the times/)
 })
 
 test("round trip: both legs block the same driver; the return is its own time block", () => {

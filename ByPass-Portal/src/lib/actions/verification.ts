@@ -1,14 +1,18 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canControlDrivers } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
+import type { DocumentReviewStatus } from "@/lib/supabase/database.types"
 import { describeDbError } from "@/lib/api/db-errors"
+import { notifyDriver } from "@/lib/services/trip-notify"
 import {
   allowedDecisions,
+  DOCUMENT_KIND_LABEL,
   noteRequired,
   statusForDecision,
   type ReviewDecision,
@@ -16,6 +20,29 @@ import {
 } from "@/lib/verification/rules"
 
 export type ActionResult = { ok: true } | { ok: false; error: string }
+
+/** What the driver is told about a review decision. */
+function reviewMessage(what: string, decision: ReviewDecision, note?: string): { title: string; message: string } {
+  const why = note ? ` ${note}` : ""
+  switch (decision) {
+    case "verified":
+      return { title: `${what} approved`, message: `Your ${what.toLowerCase()} was approved.` }
+    case "rejected":
+      return { title: `${what} needs attention`, message: `Please upload your ${what.toLowerCase()} again.${why}` }
+    case "change_approved":
+      return { title: "Change request approved", message: `You can now update your ${what.toLowerCase()} in the app.` }
+    case "change_denied":
+      return { title: "Change request declined", message: `Your request to change your ${what.toLowerCase()} was declined.${why}` }
+  }
+}
+
+const PROFILE_FIELD_LABEL: Record<string, string> = {
+  name: "name",
+  email: "email",
+  mobile: "phone number",
+  phone: "phone number",
+  address: "address",
+}
 
 const decisionSchema = z.object({
   id: z.number().int().positive(),
@@ -43,12 +70,16 @@ async function reviewItem(
   }
 
   const supabase = await createClient()
-  const { data: row, error: readErr } = await supabase
+  // Only documents have a kind; vehicle paperwork is one record per vehicle.
+  const { data: row, error: readErr } = (await supabase
     .from(table)
-    .select("id, review_status")
+    .select(table === "driver_documents" ? "id, review_status, driver_id, kind" : "id, review_status, driver_id")
     .eq("id", id)
     .eq("org_id", user.orgId)
-    .maybeSingle()
+    .maybeSingle()) as {
+    data: { id: number; review_status: DocumentReviewStatus; driver_id: number; kind?: string } | null
+    error: { code?: string; message?: string } | null
+  }
   if (readErr) return { ok: false, error: describeDbError(readErr).message }
   if (!row) return { ok: false, error: "Item not found." }
 
@@ -71,6 +102,14 @@ async function reviewItem(
     .select("id")
   if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "Someone else already reviewed this item." }
+
+  const what =
+    table === "driver_vehicle_details"
+      ? "Vehicle details"
+      : DOCUMENT_KIND_LABEL[row.kind ?? ""] ?? "Document"
+  const orgId = user.orgId
+  const driverId = row.driver_id
+  after(() => notifyDriver(supabase, orgId, driverId, { category: "documents", ...reviewMessage(what, decision, note) }))
 
   revalidatePath("/driver-verification")
   return { ok: true }
@@ -117,9 +156,23 @@ export async function reviewProfileRequest(input: {
     .eq("id", id)
     .eq("org_id", user.orgId)
     .eq("status", "pending")
-    .select("id")
+    .select("id, driver_id, field")
   if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "This request is no longer pending." }
+
+  const request = updated[0]
+  const field = PROFILE_FIELD_LABEL[request.field] ?? request.field.replace(/_/g, " ")
+  const orgId = user.orgId
+  after(() =>
+    notifyDriver(supabase, orgId, request.driver_id, {
+      category: "documents",
+      title: decision === "approved" ? "Profile change approved" : "Profile change declined",
+      message:
+        decision === "approved"
+          ? `Your ${field} was updated.`
+          : `Your request to change your ${field} was declined.${note ? ` ${note}` : ""}`,
+    })
+  )
 
   revalidatePath("/driver-verification")
   revalidatePath("/drivers")

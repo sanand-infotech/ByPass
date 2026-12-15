@@ -160,7 +160,7 @@ export async function POST(
       ),
       notifyRole(ctx.orgId, "desktop", tripId, "Trip Update", "Other Driver accepted the trip"),
       claimedByOther
-        ? notifyDriverById(ctx.supabase, ctx.orgId, targetDriverId, tripId, "New Trip Assigned", "A trip has been assigned to you.")
+        ? notifyDriverById(ctx.supabase, ctx.orgId, targetDriverId, tripId, "New Trip Assigned", "A trip has been assigned to you.", "trip_assigned")
         : Promise.resolve(false),
     ])
   })

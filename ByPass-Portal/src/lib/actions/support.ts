@@ -1,12 +1,20 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 import { z } from "zod"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { describeDbError } from "@/lib/api/db-errors"
+import { notifyDriver } from "@/lib/services/trip-notify"
+
+/** First line of a message, shortened for a notification. */
+function snippet(text: string, max = 140): string {
+  const line = text.replace(/\s+/g, " ").trim()
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line
+}
 
 export type SupportActionResult = { ok: true } | { ok: false; error: string }
 
@@ -30,7 +38,7 @@ export async function replyToTicket(input: { ticketId: number; body: string }): 
   const supabase = await createClient()
   const { data: ticket } = await supabase
     .from("support_tickets")
-    .select("id, status")
+    .select("id, status, driver_id, subject")
     .eq("id", parsed.data.ticketId)
     .eq("org_id", user.orgId)
     .maybeSingle()
@@ -43,6 +51,16 @@ export async function replyToTicket(input: { ticketId: number; body: string }): 
     .insert({ ticket_id: ticket.id, author: "office", body: parsed.data.body })
   if (error) return { ok: false, error: describeDbError(error).message }
 
+  const orgId = user.orgId
+  after(() =>
+    notifyDriver(supabase, orgId, ticket.driver_id, {
+      category: "support",
+      title: "Support replied",
+      message: `${snippet(ticket.subject, 60)}: ${snippet(parsed.data.body)}`,
+      tripId: null,
+      data: { ticketId: String(ticket.id) },
+    })
+  )
   revalidatePath("/support-tickets")
   return { ok: true }
 }
@@ -62,9 +80,21 @@ export async function closeTicket(input: { ticketId: number; note?: string }): P
     .eq("id", parsed.data.ticketId)
     .eq("org_id", user.orgId)
     .neq("status", "closed")
-    .select("id")
+    .select("id, driver_id, subject")
   if (error) return { ok: false, error: describeDbError(error).message }
   if (!updated?.length) return { ok: false, error: "This ticket is already closed." }
+
+  const closed = updated[0]
+  const orgId = user.orgId
+  const note = parsed.data.note
+  after(() =>
+    notifyDriver(supabase, orgId, closed.driver_id, {
+      category: "support",
+      title: "Support ticket closed",
+      message: note ? `${snippet(closed.subject, 60)}: ${snippet(note)}` : `"${snippet(closed.subject, 80)}" was closed by the office.`,
+      data: { ticketId: String(closed.id) },
+    })
+  )
 
   revalidatePath("/support-tickets")
   return { ok: true }

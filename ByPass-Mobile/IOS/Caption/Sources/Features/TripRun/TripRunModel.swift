@@ -114,19 +114,21 @@ final class TripRunModel {
         return Trip.coordinate(from: latLon)
     }
 
-    func navigationURL(toPickup: Bool) -> URL {
-        let destination: String
-        if let coordinate = legCoordinate(pickup: toPickup) {
-            destination = "\(coordinate.latitude),\(coordinate.longitude)"
-        } else {
-            destination = toPickup ? pickupAddress : dropOffAddress
-        }
-        var components = URLComponents(string: "https://maps.apple.com/")!
-        components.queryItems = [
-            URLQueryItem(name: "daddr", value: destination),
-            URLQueryItem(name: "dirflg", value: "d"),
-        ]
-        return components.url!
+    /// What "Get directions" navigates to for this leg's pickup or drop-off: the address text when it has a
+    /// street, else the stored coordinate, else the destination name (see `Directions.destination`).
+    func navigationDestination(toPickup: Bool) -> String? {
+        // Same leg swap as `pickupAddress` / `dropOffAddress`.
+        let fromPickupSide = toPickup != reversesAddresses
+        return Directions.destination(
+            address: fromPickupSide ? trip.pickUpAddress : trip.dropOffAddress,
+            latLon: fromPickupSide ? trip.pickupLatLong : trip.dropLatLong,
+            fallbackName: fromPickupSide ? nil : trip.destinationName
+        )
+    }
+
+    /// Apple Maps driving directions for this leg, or nil when the stop has no address or coordinate.
+    func navigationURL(toPickup: Bool) -> URL? {
+        navigationDestination(toPickup: toPickup).map(Directions.appleMapsURL(destination:))
     }
 
     // MARK: Steps
@@ -265,7 +267,8 @@ final class TripRunModel {
             ?? legCoordinate(pickup: true).map { RoutePoint(latitude: $0.latitude, longitude: $0.longitude) }
         let end = finalFix.map { RoutePoint(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude) }
             ?? legCoordinate(pickup: false).map { RoutePoint(latitude: $0.latitude, longitude: $0.longitude) }
-        if let start, let end, let road = await RouteDistance.drivingMiles(from: start, to: end) {
+        // A stored pin in the wrong place (another country) must never turn into hundreds of paid miles.
+        if let start, let end, let road = await RouteDistance.drivingMiles(from: start, to: end), road <= maxRoadEstimateMiles {
             measuredMiles = road
             distanceSource = .roadEstimate
         } else {
@@ -517,3 +520,6 @@ final class TripRouteRecorder: NSObject, CLLocationManagerDelegate {
         }
     }
 }
+
+/// Longest believable single leg for a road estimate; beyond it the stored pins are wrong.
+private let maxRoadEstimateMiles = 300.0

@@ -425,7 +425,7 @@ private fun ActionBar(trip: Trip, onRun: () -> Unit) {
                     )
                     Text(runTitle, style = AppFont.semibold(16), color = Brand.onYellow)
                 }
-                trip.pickupLine?.let { address ->
+                trip.pickupDirections?.let { address ->
                     SquareButton(Icons.Filled.Map, "Open pickup in Maps") { openDirections(context, address) }
                 }
             } else if (status != null) {

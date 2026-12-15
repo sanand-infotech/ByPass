@@ -3,7 +3,9 @@
 // practice: "Trip Number / Pickup Address / Destination Address" (one-line
 // addresses) and "Member's First Name / Pickup City / Delivery Address" (split
 // addresses). Dates and times are normalised to what the import expects.
-// Pure: no imports, so the unit tests can load it directly.
+// Pure (one relative import of another pure module), so the unit tests can load it directly.
+
+import { parseMiles, parseMoney, tidyNumberCell } from "../trips/trip-money.ts"
 
 // ------------------------------------------------------------ CSV / TSV
 
@@ -98,6 +100,11 @@ const TRIP_ALIASES: Aliases = {
   destinationName: ["destination_name", "destination", "delivery_name", "facility", "facility_name"],
   destinationPhone: ["destination_phone", "delivery_phone_number", "delivery_phone", "facility_phone"],
   willCall: ["will_call_flag", "will_call", "willcall"],
+  // What the broker pays for the leg (MTM "Trip Cost") and the leg's miles (MTM "Trip Mileage"; older
+  // 29-column MTM sheets have "Mileage" only). Bare "rate" is left out on purpose: in a sheet it is as
+  // likely a per-mile rate as a trip price, and reading one as the other would misstate revenue.
+  tripCost: ["trip_cost", "cost", "trip_price", "price", "trip_amount", "amount", "fare", "trip_fare", "trip_rate"],
+  tripMiles: ["trip_mileage", "mileage", "miles", "trip_miles", "distance", "trip_distance"],
 }
 
 const PASSENGER_ALIASES: Aliases = {
@@ -315,6 +322,10 @@ export type TableTripRow = {
   appointmentTime: string
   destinationName: string
   destinationPhone: string
+  /** The leg's price, tidied ("$1,113.14" -> "1113.14"); empty when the sheet has none. */
+  tripCost: string
+  /** The leg's miles, tidied; empty when the sheet has none. */
+  tripMiles: string
 }
 
 export function tripsFromTable(matrix: string[][], today: string): MappedTable<TableTripRow> | null {
@@ -342,6 +353,8 @@ export function tripsFromTable(matrix: string[][], today: string): MappedTable<T
       appointmentTime: toTime(cell("appointmentTime")),
       destinationName: cell("destinationName"),
       destinationPhone: phone(cell("destinationPhone")),
+      tripCost: tidyNumberCell(cell("tripCost"), parseMoney),
+      tripMiles: tidyNumberCell(cell("tripMiles"), parseMiles),
     }
   })
 }

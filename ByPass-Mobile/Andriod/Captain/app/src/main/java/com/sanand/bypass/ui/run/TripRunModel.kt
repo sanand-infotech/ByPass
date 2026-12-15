@@ -1,6 +1,5 @@
 package com.sanand.bypass.ui.run
 
-import android.net.Uri
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -12,6 +11,7 @@ import com.sanand.bypass.BuildConfig
 import com.sanand.bypass.data.BackendDate
 import com.sanand.bypass.data.model.Trip
 import com.sanand.bypass.data.model.TripStatus
+import com.sanand.bypass.location.Directions
 import com.sanand.bypass.location.TripRouteRecorder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -134,13 +134,17 @@ class TripRunModel(initial: Trip, private val backend: TripRunBackend) : ViewMod
         else (if (pickup) trip.pickupLatLong else trip.dropLatLong),
     )
 
-    /** Google Maps turn-by-turn and a web fallback, to the leg's pickup or drop-off. */
-    fun navigationUris(toPickup: Boolean): List<Uri> {
-        val destination = legCoordinate(toPickup)?.let { "${it.latitude},${it.longitude}" }
-            ?: if (toPickup) pickupAddress else dropOffAddress
-        return listOf(
-            Uri.parse("google.navigation:q=${Uri.encode(destination)}&mode=d"),
-            Uri.parse("https://www.google.com/maps/dir/?api=1&destination=${Uri.encode(destination)}&travelmode=driving"),
+    /**
+     * What "Get directions" navigates to for this leg's pickup or drop-off: the address text when it has a
+     * street, else the stored coordinate, else the destination name (see [Directions.destination]).
+     */
+    fun navigationDestination(toPickup: Boolean): String? {
+        // Same leg swap as [pickupAddress] / [dropOffAddress].
+        val fromPickupSide = toPickup != reversesAddresses
+        return Directions.destination(
+            address = if (fromPickupSide) trip.pickUpAddress else trip.dropOffAddress,
+            latLon = if (fromPickupSide) trip.pickupLatLong else trip.dropLatLong,
+            fallbackName = if (fromPickupSide) null else trip.destinationName,
         )
     }
 
@@ -277,7 +281,9 @@ class TripRunModel(initial: Trip, private val backend: TripRunBackend) : ViewMod
                 ?: legCoordinate(pickup = true)?.let { RoutePoint(it.latitude, it.longitude) }
             val end = finalFix?.let { RoutePoint(it.latitude, it.longitude) }
                 ?: legCoordinate(pickup = false)?.let { RoutePoint(it.latitude, it.longitude) }
-            val road = if (start != null && end != null) RouteDistance.estimatedRoadMiles(start, end) else null
+            // A stored pin in the wrong place (another country) must never turn into hundreds of paid miles.
+            val road = (if (start != null && end != null) RouteDistance.estimatedRoadMiles(start, end) else null)
+                ?.takeIf { it <= MAX_ROAD_ESTIMATE_MILES }
             if (road != null) {
                 measuredMiles = road
                 distanceSource = DistanceSource.RoadEstimate
@@ -428,3 +434,6 @@ class TripRunModel(initial: Trip, private val backend: TripRunBackend) : ViewMod
         }
     }
 }
+
+/** Longest believable single leg for a road estimate; beyond it the stored pins are wrong. */
+private const val MAX_ROAD_ESTIMATE_MILES = 300.0

@@ -21,6 +21,14 @@ export function pointLooksWrong(raw: string | null | undefined, country: string 
   return p.lat < b.minLat || p.lat > b.maxLat || p.lon < b.minLon || p.lon > b.maxLon
 }
 
+/** Whether two saved points are the same place (within about a kilometre). */
+export function samePlace(a: string | null | undefined, b: string | null | undefined): boolean {
+  const p = parsePoint(a)
+  const q = parsePoint(b)
+  if (!p || !q) return false
+  return Math.abs(p.lat - q.lat) < 0.01 && Math.abs(p.lon - q.lon) < 0.01
+}
+
 /** "street, city, state 560001" from a saved address, or "" when there is no street to look up. */
 export function addressQuery(raw: unknown): string {
   if (!raw || typeof raw !== "object") return ""

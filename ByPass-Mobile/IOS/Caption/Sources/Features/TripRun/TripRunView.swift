@@ -245,7 +245,7 @@ struct TripRunView: View {
             case .toPickup:
                 Button {
                     Task {
-                        if await model.headToPickup() { openURL(model.navigationURL(toPickup: true)) }
+                        if await model.headToPickup(), let url = model.navigationURL(toPickup: true) { openURL(url) }
                     }
                 } label: {
                     Label("Start & get directions", systemImage: "location.fill")
@@ -276,7 +276,7 @@ struct TripRunView: View {
             case .toDropOff:
                 Button {
                     Task {
-                        if await model.headToDropOff() { openURL(model.navigationURL(toPickup: false)) }
+                        if await model.headToDropOff(), let url = model.navigationURL(toPickup: false) { openURL(url) }
                     }
                 } label: {
                     Label("Get directions to drop-off", systemImage: "location.fill")
@@ -299,7 +299,7 @@ struct TripRunView: View {
 
     private func directionsLink(toPickup: Bool) -> some View {
         Button {
-            openURL(model.navigationURL(toPickup: toPickup))
+            if let url = model.navigationURL(toPickup: toPickup) { openURL(url) }
         } label: {
             Label(toPickup ? "Directions to pickup" : "Directions to drop-off", systemImage: "map")
                 .font(AppFont.medium(14))

@@ -82,10 +82,51 @@ test("broker layout A: one-line addresses, serial dates, Will Call pickup", () =
     appointmentTime: "",
     destinationName: "City Clinic",
     destinationPhone: "5125550199",
+    tripCost: "",
+    tripMiles: "4.2",
   })
   assert.equal(out.rows[1].pickupTime, "")
-  assert.ok(out.unusedHeaders.includes("Mileage"))
+  // The older 29-column MTM sheet has the leg's miles ("Mileage") but no price.
+  assert.ok(!out.unusedHeaders.includes("Mileage"))
+  assert.ok(out.missingFields.includes("tripCost"))
   assert.ok(!out.unusedHeaders.includes("Trip Number"))
+})
+
+test("MTM 41-column sheet: Trip Cost and Trip Mileage are read per leg and tidied", () => {
+  const matrix = [
+    ["Appointment Date", "Delivery Address", "Delivery City", "Member's First Name", "Member's Last Name", "Member's Phone Number", "Pickup Address", "Pickup City", "Time", "Trip Cost", "Trip Mileage", "Trip Number", "Trip Status", "Trip Type"],
+    ["10/22/2026", "500 Medical Pkwy", "Austin", "Jane", "Doe", "5125550100", "120 N Main St", "Austin", "08:30 AM", "113.14", "50.08", "M4ABC1A", "Scheduled", "Standard"],
+    ["10/22/2026", "120 N Main St", "Austin", "Jane", "Doe", "5125550100", "500 Medical Pkwy", "Austin", "11:00 AM", "$1,113.14", "8.4600000000000009", "M4ABC1B", "Scheduled", "Standard"],
+    ["10/22/2026", "120 N Main St", "Austin", "Jane", "Doe", "5125550100", "500 Medical Pkwy", "Austin", "11:00 AM", "", "", "M4ABC2A", "Scheduled", "Standard"],
+  ]
+  const out = tripsFromTable(matrix, "2026-01-01")!
+  assert.deepEqual(
+    out.rows.map((r) => [r.tripNumber, r.tripCost, r.tripMiles]),
+    [
+      ["M4ABC1A", "113.14", "50.08"],
+      ["M4ABC1B", "1113.14", "8.46"],
+      ["M4ABC2A", "", ""],
+    ]
+  )
+  assert.ok(!out.unusedHeaders.includes("Trip Cost"))
+  assert.ok(!out.unusedHeaders.includes("Trip Mileage"))
+  // "Time" is still the pickup time and "Trip Type" / "Trip Status" aren't mistaken for anything.
+  assert.equal(out.rows[0].pickupTime, "08:30")
+  assert.ok(out.unusedHeaders.includes("Trip Type"))
+  assert.ok(out.unusedHeaders.includes("Trip Status"))
+})
+
+test("cost aliases: a bare Rate column is not read as the trip price", () => {
+  const out = tripsFromTable(
+    [
+      ["Trip Number", "Name", "Pickup Address", "Rate", "Miles"],
+      ["1A", "Jane Doe", "120 Main St, Austin, TX 78701", "2.50", "12 mi"],
+    ],
+    "2026-01-01"
+  )!
+  assert.equal(out.rows[0].tripCost, "")
+  assert.equal(out.rows[0].tripMiles, "12")
+  assert.ok(out.unusedHeaders.includes("Rate"))
 })
 
 test("broker layout B: first/last name, split addresses, MM/DD/YYYY, will-call flag", () => {

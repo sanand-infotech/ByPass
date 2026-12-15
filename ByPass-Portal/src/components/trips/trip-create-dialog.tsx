@@ -13,6 +13,7 @@ import {
   CopyPlus,
   Info,
   Loader2,
+  LockKeyhole,
   MapPin,
   PersonStanding,
   Phone,
@@ -65,6 +66,8 @@ import { missingStandardSources, type StandardSourceKey } from "@/lib/billing/st
 import { useShortcut } from "@/hooks/use-shortcut"
 import { DEFAULT_RULES, ROAD_FACTOR, suggestPickupTime, suggestReturnTime } from "@/lib/dispatch/rules"
 import { straightLineMiles, type BookingSuggestions, type LatLon, type SuggestedPlace } from "@/lib/trips/suggestions"
+import { parseMiles, parseMoney, round2 } from "@/lib/trips/trip-money"
+import { CURRENCY_INFO, DEFAULT_METRICS, DISTANCE_INFO, formatMoney, formatRate, milesToUnit, unitToMiles, type DistanceUnit } from "@/lib/metrics/units"
 
 // The map pulls in maplibre; load it only when there is something to show.
 const RoutePreview = dynamic(() => import("@/components/trips/route-preview"), {
@@ -111,6 +114,9 @@ type FormState = {
   destinationName: string
   notes: string
   authorization: string
+  /** Office-only (Billing & revenue: Full access): what the client pays for the trip, and its distance in the org's unit. */
+  expectedPayment: string
+  estimatedMiles: string
   /** Times the dispatcher typed are never overwritten by a suggestion. */
   pickupTouched: boolean
   returnTouched: boolean
@@ -272,6 +278,8 @@ function initialValues(trip: TripDetail | undefined, defaultDate: string): FormS
     destinationName: trip?.destinationName ?? "",
     notes: trip?.pickupComment ?? "",
     authorization: trip?.authorization ?? "",
+    expectedPayment: trip?.revenue?.expectedPayment != null ? String(trip.revenue.expectedPayment) : "",
+    estimatedMiles: trip?.revenue?.estimatedMiles != null ? distanceForInput(trip.revenue.estimatedMiles, trip.revenue.distanceUnit) : "",
     pickupTouched: !!trip,
     returnTouched: !!trip?.returnTripTimeOnly,
   }
@@ -291,6 +299,15 @@ function suggestTimes(f: FormState, rules: Rules, fallbackMiles: number | null) 
     pickupTime: suggestPickupTime(f.apptTime, full, tripMiles(f, fallbackMiles), f.spaceType),
     returnTime: suggestReturnTime(f.apptTime, full),
   }
+}
+
+/**
+ * Stored miles (2 decimals, about 16 m) as typed text in the org's unit. Kilometres get 1 decimal so a value saved
+ * as "10" km reopens as "10", not "9.99".
+ */
+function distanceForInput(miles: number, unit: DistanceUnit): string {
+  const v = milesToUnit(miles, unit)
+  return String(unit === "km" ? Math.round(v * 10) / 10 : round2(v))
 }
 
 export function TripCreateDialog({
@@ -323,6 +340,8 @@ export function TripCreateDialog({
   const editable = !!editTrip && (editTrip.tripStatus == null || editTrip.tripStatus === "pending")
   const [open, setOpen] = useState(false)
   const [options, setOptions] = useState<Options | null>(null)
+  /** The org's currency and distance unit for the office-only price and distance fields. */
+  const metrics = options?.metrics ?? DEFAULT_METRICS
   const [loadingOptions, setLoadingOptions] = useState(false)
   const [saving, startSaving] = useTransition()
   const [addingSource, startAddingSource] = useTransition()
@@ -551,6 +570,21 @@ export function TripCreateDialog({
     if (f.apptTime && f.pickupTime && f.apptTime < f.pickupTime) {
       return setError("The pick-up is after the appointment. Check both times.")
     }
+    // Office-only money: sent only by people who may change it. A new trip sends what was typed; an edit
+    // sends only what changed, so an untouched field never overwrites the trip's price or miles.
+    const revenueFields: { expectedPayment?: string; estimatedMiles?: string } = {}
+    if (options?.canEditRevenue) {
+      if (f.expectedPayment.trim() && parseMoney(f.expectedPayment) == null) return setError("Expected payment must be an amount like 113.14.")
+      if (f.estimatedMiles.trim() && parseMiles(f.estimatedMiles) == null) return setError("Estimated distance must be a number like 12.5.")
+      const send = (key: "expectedPayment" | "estimatedMiles") =>
+        mode === "update" ? f[key].trim() !== init[key].trim() : f[key].trim() !== ""
+      if (send("expectedPayment")) revenueFields.expectedPayment = f.expectedPayment.trim()
+      if (send("estimatedMiles")) {
+        // Typed in the org's unit; stored in miles.
+        const typed = parseMiles(f.estimatedMiles)
+        revenueFields.estimatedMiles = typed == null ? "" : String(round2(unitToMiles(typed, metrics.distanceUnit)))
+      }
+    }
     startSaving(async () => {
       const values = {
         passengerId: f.passengerId,
@@ -574,6 +608,7 @@ export function TripCreateDialog({
         destinationName: f.destinationName.trim() || null,
         pickupComment: f.notes || null,
         authorization: f.authorization || null,
+        ...revenueFields,
       }
       const result = await guardAction(mode === "update" && editTrip ? updateTripAction(editTrip.id, values) : createTripAction(values))
       if (!result.ok) {
@@ -998,6 +1033,43 @@ export function TripCreateDialog({
                       ) : null}
                     </div>
                   </div>
+                  {options?.canEditRevenue ? (
+                    <fieldset className="grid gap-3 rounded-lg border border-dashed p-3 sm:grid-cols-2">
+                      <legend className="text-muted-foreground flex items-center gap-1.5 px-1 text-xs font-medium">
+                        <LockKeyhole className="size-3.5" aria-hidden /> Office only · for revenue and profit
+                      </legend>
+                      <div className="grid content-start gap-1.5">
+                        <Label htmlFor="trip-expected-payment">Expected payment ({CURRENCY_INFO[metrics.currency].symbol})</Label>
+                        <Input
+                          id="trip-expected-payment"
+                          inputMode="decimal"
+                          placeholder="113.14"
+                          value={form.expectedPayment}
+                          onChange={(e) => update({ expectedPayment: e.target.value })}
+                          aria-describedby="trip-expected-payment-hint"
+                        />
+                        <p id="trip-expected-payment-hint" className="text-muted-foreground text-xs">
+                          {editTrip?.revenue?.perMilePrice && !init.expectedPayment
+                            ? `Priced now at ${formatRate(editTrip.revenue.perMilePrice.perMile, metrics)} + ${formatMoney(editTrip.revenue.perMilePrice.fixed, metrics.currency)}. An amount here replaces that.`
+                            : "What the client pays for the whole trip. Blank uses the funding source's rates."}
+                        </p>
+                      </div>
+                      <div className="grid content-start gap-1.5">
+                        <Label htmlFor="trip-estimated-miles">Estimated distance ({DISTANCE_INFO[metrics.distanceUnit].short})</Label>
+                        <Input
+                          id="trip-estimated-miles"
+                          inputMode="decimal"
+                          placeholder="12.5"
+                          value={form.estimatedMiles}
+                          onChange={(e) => update({ estimatedMiles: e.target.value })}
+                          aria-describedby="trip-estimated-miles-hint"
+                        />
+                        <p id="trip-estimated-miles-hint" className="text-muted-foreground text-xs">
+                          The whole trip{form.round ? ", both legs together" : ""}.
+                        </p>
+                      </div>
+                    </fieldset>
+                  ) : null}
                   <div className="grid gap-1.5">
                     <Label htmlFor="trip-notes">Pick-up notes</Label>
                     <Textarea

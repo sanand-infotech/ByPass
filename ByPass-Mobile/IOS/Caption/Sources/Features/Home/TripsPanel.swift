@@ -464,9 +464,9 @@ struct TripTimelineCard: View {
                 .buttonStyle(.pressable)
 
                 HStack(spacing: Spacing.s) {
-                    if let address = trip.pickUpAddress?.singleLine, !address.isEmpty {
+                    if let destination = TripDetailView.pickupDirections(for: trip) {
                         quickAction("Directions", "arrow.triangle.turn.up.right.diamond.fill") {
-                            openURL(TripDetailView.mapsURL(for: address))
+                            openURL(Directions.appleMapsURL(destination: destination))
                         }
                     }
                     if let digits = trip.passengers?.users?.mobile?.filter(\.isNumber), !digits.isEmpty,

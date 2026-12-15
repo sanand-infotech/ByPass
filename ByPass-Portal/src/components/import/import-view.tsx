@@ -34,7 +34,8 @@ import {
   duplicateTripNumbers,
   PASSENGER_COLUMNS,
   rowIssues,
-  TRIP_COLUMNS,
+  TRIP_REVENUE_KEYS,
+  tripColumnsFor,
 } from "@/lib/import/rows"
 
 type ReadTable = { matrix: string[][]; source: string }
@@ -85,12 +86,16 @@ const PASSENGERS_TEMPLATE =
 export function ImportView({
   canImportTrips,
   canImportPassengers,
+  canImportRevenue,
   olaConfigured,
 }: {
   canImportTrips: boolean
   canImportPassengers: boolean
+  /** Trip cost and miles columns (office-only revenue): shown and imported for people who can change billing. */
+  canImportRevenue: boolean
   olaConfigured: boolean
 }) {
+  const tripColumns = useMemo(() => tripColumnsFor(canImportRevenue), [canImportRevenue])
   const [tripRows, setTripRows] = useState<ImportTripInput[]>([])
   const [passengerRows, setPassengerRows] = useState<ImportPassengerInput[]>([])
   const [geocodeWithOla, setGeocodeWithOla] = useState(olaConfigured)
@@ -131,7 +136,14 @@ export function ImportView({
         return
       }
       // Keep every row, even incomplete ones: the preview flags them for fixing.
-      if (trips) setTripRows(trips.rows)
+      if (trips) {
+        // Without billing access the cost and miles stay in the file: they aren't shown or sent.
+        setTripRows(
+          canImportRevenue
+            ? trips.rows
+            : trips.rows.map((r) => ({ ...r, ...Object.fromEntries(TRIP_REVENUE_KEYS.map((k) => [k, ""])) }))
+        )
+      }
       if (passengers) setPassengerRows(passengers.rows)
       setFileInfo({
         kind,
@@ -145,7 +157,7 @@ export function ImportView({
     }
   }
 
-  const tripIssues = useMemo(() => tripRows.map((r) => rowIssues(r, TRIP_COLUMNS)), [tripRows])
+  const tripIssues = useMemo(() => tripRows.map((r) => rowIssues(r, tripColumns)), [tripRows, tripColumns])
   const tripDupes = useMemo(() => duplicateTripNumbers(tripRows), [tripRows])
   const tripDupeIssue = (r: ImportTripInput) =>
     tripDupes.has(r.tripNumber.trim().toUpperCase()) ? "This trip number is on more than one row" : null
@@ -158,7 +170,7 @@ export function ImportView({
   const editPassenger = (index: number, key: keyof ImportPassengerInput, value: string) =>
     setPassengerRows((rows) => rows.map((r, i) => (i === index ? { ...r, [key]: value } : r)))
   const blankTrip = (): ImportTripInput => ({
-    ...(Object.fromEntries(TRIP_COLUMNS.map((c) => [c.key, ""])) as ImportTripInput),
+    ...(Object.fromEntries(tripColumns.map((c) => [c.key, ""])) as ImportTripInput),
     // A new row usually belongs to the same day as the one above it.
     tripDate: tripRows.at(-1)?.tripDate ?? new Date().toISOString().slice(0, 10),
   })
@@ -283,7 +295,7 @@ export function ImportView({
                 />
                 <EditablePreview
                   label="Trips to import"
-                  columns={TRIP_COLUMNS}
+                  columns={tripColumns}
                   rows={tripRows}
                   issues={tripIssues}
                   extraIssue={tripDupeIssue}

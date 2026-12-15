@@ -12,6 +12,7 @@ import {
   mapPeliasResults,
   mapValhallaMatrix,
   mapValhallaRoute,
+  preferHomeCountry,
   type PeliasResponse,
   type ValhallaMatrix,
   type ValhallaRoute,
@@ -29,7 +30,10 @@ export function getStadiaApiKey(): string | null {
   )
 }
 
-/** Country searches are limited to (ISO code), default India. `MAP_COUNTRY=` (empty) searches worldwide. */
+/**
+ * The operating country (ISO code) whose addresses come first, default India. Searches also look
+ * worldwide, so places abroad still resolve. `MAP_COUNTRY=` (empty) searches worldwide only.
+ */
 function searchCountry(): string | undefined {
   const raw = process.env.MAP_COUNTRY
   if (raw === undefined) return "IN"
@@ -66,10 +70,14 @@ async function stadiaFetch<T>(
 export async function stadiaGeocode(address: string, opts?: { language?: string }): Promise<OlaGeocodeResult[]> {
   const text = address.trim()
   if (!text) return []
-  const data = await stadiaFetch<PeliasResponse>("/geocoding/v1/search", {
-    params: { text, size: 5, lang: opts?.language ?? "en", "boundary.country": searchCountry() },
-  })
-  return mapPeliasResults(data)
+  const country = searchCountry()
+  const search = (boundary?: string) =>
+    stadiaFetch<PeliasResponse>("/geocoding/v1/search", {
+      params: { text, size: 5, lang: opts?.language ?? "en", "boundary.country": boundary },
+    })
+  if (!country) return mapPeliasResults(await search())
+  const [home, world] = await Promise.all([search(country), search().catch(() => null)])
+  return mapPeliasResults(preferHomeCountry(home, world, country, "search"))
 }
 
 export async function stadiaReverseGeocode(
@@ -89,17 +97,21 @@ export async function stadiaAutocomplete(
 ): Promise<OlaAutocompletePrediction[]> {
   const text = input.trim()
   if (!text) return []
-  const data = await stadiaFetch<PeliasResponse>("/geocoding/v1/autocomplete", {
-    params: {
-      text,
-      size: 8,
-      lang: opts?.language ?? "en",
-      "boundary.country": searchCountry(),
-      "focus.point.lat": opts?.location?.lat,
-      "focus.point.lon": opts?.location?.lon,
-    },
-  })
-  return mapPeliasPredictions(data)
+  const country = searchCountry()
+  const complete = (boundary?: string) =>
+    stadiaFetch<PeliasResponse>("/geocoding/v1/autocomplete", {
+      params: {
+        text,
+        size: 8,
+        lang: opts?.language ?? "en",
+        "boundary.country": boundary,
+        "focus.point.lat": opts?.location?.lat,
+        "focus.point.lon": opts?.location?.lon,
+      },
+    })
+  if (!country) return mapPeliasPredictions(await complete())
+  const [home, world] = await Promise.all([complete(country), complete().catch(() => null)])
+  return mapPeliasPredictions(preferHomeCountry(home, world, country, "autocomplete"))
 }
 
 export async function stadiaDirections(

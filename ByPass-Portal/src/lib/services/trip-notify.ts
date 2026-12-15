@@ -5,6 +5,7 @@ import { sendTripNotification } from "@/lib/services/notifications"
 import type { createClient } from "@/lib/supabase/server"
 import type { Database } from "@/lib/supabase/database.types"
 import { tripAssignedMessage } from "@/lib/trips/create"
+import type { PushCategory } from "@/lib/notifications/push-categories"
 
 type Supabase = Awaited<ReturnType<typeof createClient>>
 
@@ -45,7 +46,7 @@ export async function notifyDriverOfTrip(
       time: trip.appointment_time_only,
       passengerName: users?.find((u) => u.uuid === passenger?.uuid)?.name ?? null,
     })
-    const result = await sendTripNotification({ userId: driverUser.id, title, message, tripId, userType: "driver", orgId })
+    const result = await sendTripNotification({ userId: driverUser.id, title, message, tripId, userType: "driver", orgId, category: "trip_assigned" })
     if (!result.ok) console.warn(`[trips] driver ${driverId} not notified for trip ${tripId}: ${result.error}`)
     return result.ok
   } catch (err) {
@@ -107,13 +108,14 @@ export async function notifyTripPassenger(
   orgId: number,
   tripId: number,
   title: string,
-  message: string
+  message: string,
+  category: PushCategory = "trip_changes"
 ): Promise<boolean> {
   try {
     const target = await tripNotifyTarget(supabase, orgId, tripId)
     if (!target?.passengerUserId) return false
     const r = await sendTripNotification({
-      userId: target.passengerUserId, title, message, tripId, userType: "passenger", orgId,
+      userId: target.passengerUserId, title, message, tripId, userType: "passenger", orgId, category,
     })
     return r.ok
   } catch (err) {
@@ -122,22 +124,45 @@ export async function notifyTripPassenger(
   }
 }
 
-/** Push to one driver by `drivers.id`. Best effort: never throws. */
+/** Push to one driver by `drivers.id` about a trip. Best effort: never throws. */
 export async function notifyDriverById(
   supabase: Db,
   orgId: number,
   driverId: number,
   tripId: number,
   title: string,
-  message: string
+  message: string,
+  category: PushCategory = "trip_changes"
+): Promise<boolean> {
+  return notifyDriver(supabase, orgId, driverId, { category, title, message, tripId })
+}
+
+/**
+ * Push to one driver by `drivers.id` about anything (support reply, document review, payment...).
+ * `data` reaches the app next to `type` (the category) so a tap opens the right screen. Best effort: never throws.
+ */
+export async function notifyDriver(
+  supabase: Db,
+  orgId: number,
+  driverId: number,
+  n: { category: PushCategory; title: string; message: string; tripId?: number | null; data?: Record<string, string> }
 ): Promise<boolean> {
   try {
     const userId = await driverUserId(supabase, orgId, driverId)
     if (!userId) return false
-    const r = await sendTripNotification({ userId, title, message, tripId, userType: "driver", orgId })
+    const r = await sendTripNotification({
+      userId,
+      title: n.title,
+      message: n.message,
+      tripId: n.tripId ?? 0,
+      userType: "driver",
+      orgId,
+      category: n.category,
+      data: n.data,
+    })
     return r.ok
   } catch (err) {
-    console.warn(`[trips] driver ${driverId} notification for trip ${tripId} failed`, err)
+    console.warn(`[push] driver ${driverId} ${n.category} notification failed`, err)
     return false
   }
 }
@@ -148,10 +173,11 @@ export async function notifyRole(
   userType: "desktop" | "driver",
   tripId: number,
   title: string,
-  message: string
+  message: string,
+  category: PushCategory = userType === "driver" ? "open_trips" : "dispatch_alerts"
 ): Promise<boolean> {
   try {
-    const r = await sendTripNotification({ userId: 0, title, message, tripId, userType, orgId })
+    const r = await sendTripNotification({ userId: 0, title, message, tripId, userType, orgId, category })
     return r.ok
   } catch (err) {
     console.warn(`[trips] ${userType} broadcast for trip ${tripId} failed`, err)
