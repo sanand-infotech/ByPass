@@ -9,6 +9,7 @@ import {
   PASSENGER_COLUMNS,
   rowIssues,
   TRIP_COLUMNS,
+  tripColumnsFor,
 } from "./rows.ts"
 
 const trip = {
@@ -66,4 +67,16 @@ test("time and phone rules", () => {
 test("cleanRow trims and duplicateTripNumbers ignores case", () => {
   assert.deepEqual(cleanRow({ a: "  x ", b: undefined }), { a: "x", b: undefined })
   assert.deepEqual([...duplicateTripNumbers([{ tripNumber: "1A" }, { tripNumber: "1a " }, { tripNumber: "1B" }])], ["1A"])
+})
+
+test("trip cost and miles columns are only for people who may see revenue, and must be numbers", () => {
+  assert.deepEqual(tripColumnsFor(false), TRIP_COLUMNS)
+  const cols = tripColumnsFor(true)
+  assert.deepEqual(cols.slice(-2).map((c) => c.key), ["tripCost", "tripMiles"])
+  assert.deepEqual(rowIssues({ ...trip, tripCost: "113.14", tripMiles: "50.08" }, cols), {})
+  assert.deepEqual(rowIssues({ ...trip, tripCost: "", tripMiles: "" }, cols), {})
+  assert.deepEqual(rowIssues({ ...trip, tripCost: "$1,113.14", tripMiles: ".5" }, cols), {})
+  assert.deepEqual(Object.keys(rowIssues({ ...trip, tripCost: "abc", tripMiles: "-3" }, cols)), ["tripCost", "tripMiles"])
+  // Without revenue access a junk cost in the file doesn't block the import (it isn't sent).
+  assert.deepEqual(rowIssues({ ...trip, tripCost: "abc" }, tripColumnsFor(false)), {})
 })

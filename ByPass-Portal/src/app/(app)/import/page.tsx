@@ -3,7 +3,7 @@ import { Upload } from "lucide-react"
 
 import { ImportView } from "@/components/import/import-view"
 import { requireFeature } from "@/lib/auth/require-feature"
-import { canControlDispatch, canControlPassengers } from "@/lib/auth/permissions"
+import { canControlDispatch, canControlPassengers, canEdit } from "@/lib/auth/permissions"
 import { hasMapServiceCredentials } from "@/lib/ola-maps/client"
 import { NoOrgNotice, PageHeader, PageShell } from "@/components/shared/page-header"
 
@@ -28,6 +28,7 @@ export default async function ImportPage() {
       <ImportView
         canImportTrips={canControlDispatch(user)}
         canImportPassengers={canControlPassengers(user)}
+        canImportRevenue={canEdit(user, "billing")}
         olaConfigured={hasMapServiceCredentials()}
       />
     </PageShell>

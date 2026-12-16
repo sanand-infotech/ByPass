@@ -4,6 +4,8 @@ import { isMissingTableError } from "@/lib/api/db-errors"
 import { loadServiceAccount, sendFcm, type FirebaseServiceAccount } from "@/lib/services/fcm"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { UserType } from "@/lib/supabase/database.types"
+import { pushDecision, type OrgPushSettings, type PushCategory } from "@/lib/notifications/push-categories"
+import { loadMutedCategories, loadOrgPushSettings } from "@/lib/notifications/push-settings"
 
 // Two ways to deliver a push, chosen by what the server has:
 //   1. "fcm": a Firebase service account in the portal env (see SERVICE_ACCOUNT_ENV_NAMES) plus
@@ -13,7 +15,8 @@ import type { UserType } from "@/lib/supabase/database.types"
 // Either way pushes are best effort: callers never fail an action because a push did not go out.
 
 export type SendNotificationResult =
-  | { ok: true; pushed?: number }
+  /** `skipped`: the organization turned this category off, so nothing was sent. */
+  | { ok: true; pushed?: number; skipped?: "category_disabled" | "muted" }
   | { ok: false; error: string }
 
 export type NotificationPayload = {
@@ -23,6 +26,10 @@ export type NotificationPayload = {
   tripId: number
   userType?: string | null
   orgId: number
+  /** Which kind of notification this is. Decides whether it is sent (org settings) and pushed (user mutes). */
+  category: PushCategory
+  /** Extra keys for the app (for example ticketId), sent as FCM data next to `type` and `tripId`. */
+  data?: Record<string, string>
 }
 
 export type NotificationsMode = "fcm" | "edge_function" | "off"
@@ -67,12 +74,15 @@ function fail(error: string, payload: NotificationPayload): SendNotificationResu
 }
 
 export async function sendTripNotification(payload: NotificationPayload): Promise<SendNotificationResult> {
+  const org = await loadOrgPushSettings(payload.orgId)
+  if (pushDecision(payload.category, org, []) === "skip") return { ok: true, pushed: 0, skipped: "category_disabled" }
+
   const mode = notificationsMode()
   if (mode === "fcm") {
     const sa = loadServiceAccount()
-    if (sa.ok) return sendDirect(sa.account, payload)
+    if (sa.ok) return sendDirect(sa.account, payload, org)
   }
-  if (mode === "edge_function") return sendViaEdgeFunction(payload)
+  if (mode === "edge_function") return sendViaEdgeFunction(payload, org)
 
   const issue = notificationsSetupIssue() ?? "Push is not configured."
   if (!warnedUnconfigured) {
@@ -84,7 +94,7 @@ export async function sendTripNotification(payload: NotificationPayload): Promis
 
 type Recipient = { id: number; org_id: number | null; fcmToken: string | null }
 
-async function sendDirect(account: FirebaseServiceAccount, payload: NotificationPayload): Promise<SendNotificationResult> {
+async function sendDirect(account: FirebaseServiceAccount, payload: NotificationPayload, org: OrgPushSettings): Promise<SendNotificationResult> {
   const admin = createAdminClient()
   if (!admin) return fail("SUPABASE_SERVICE_ROLE_KEY is not configured.", payload)
 
@@ -104,6 +114,12 @@ async function sendDirect(account: FirebaseServiceAccount, payload: Notification
     return payload.userId > 0 ? fail("Recipient not found in this organization.", payload) : { ok: true, pushed: 0 }
   }
 
+  // Users who muted this category still get the inbox copy, just no push. Locked categories ignore mutes.
+  const muted = await loadMutedCategories(recipients.map((r) => r.id))
+  const pushable = new Set(
+    recipients.filter((r) => pushDecision(payload.category, org, muted.get(r.id) ?? []) === "push").map((r) => r.id)
+  )
+
   // In-app inbox copy first, so a missed push (or a phone without a token) can still be read.
   const rows = recipients.map((r) => ({
     org_id: payload.orgId,
@@ -117,16 +133,16 @@ async function sendDirect(account: FirebaseServiceAccount, payload: Notification
     console.warn(`[push] inbox rows not saved for trip ${payload.tripId} (${inboxError.code ?? "db"})`)
   }
 
-  const targets = recipients.filter((r) => typeof r.fcmToken === "string" && r.fcmToken.trim() !== "")
+  const targets = recipients.filter((r) => pushable.has(r.id) && typeof r.fcmToken === "string" && r.fcmToken.trim() !== "")
   if (targets.length === 0) {
-    // Nothing to push to; the inbox row still reaches the user.
-    return { ok: true, pushed: 0 }
+    // Nothing to push to (muted, or no token); the inbox row still reaches the user.
+    return { ok: true, pushed: 0, ...(payload.userId > 0 && pushable.size === 0 ? { skipped: "muted" as const } : {}) }
   }
 
   const message = {
     title: payload.title,
     body: payload.message,
-    data: { tripId: String(payload.tripId) },
+    data: { ...payload.data, type: payload.category, tripId: String(payload.tripId) },
   }
   let pushed = 0
   let lastError: string | null = null
@@ -154,7 +170,15 @@ async function sendDirect(account: FirebaseServiceAccount, payload: Notification
   return { ok: true, pushed }
 }
 
-async function sendViaEdgeFunction(payload: NotificationPayload): Promise<SendNotificationResult> {
+async function sendViaEdgeFunction(payload: NotificationPayload, org: OrgPushSettings): Promise<SendNotificationResult> {
+  // The edge function pushes without reading mutes, so a muted single recipient is skipped here.
+  // (Role broadcasts can't be filtered on this path; use the Firebase service account for that.)
+  if (payload.userId > 0) {
+    const muted = await loadMutedCategories([payload.userId])
+    if (pushDecision(payload.category, org, muted.get(payload.userId) ?? []) !== "push") {
+      return { ok: true, pushed: 0, skipped: "muted" }
+    }
+  }
   const url = process.env.NOTIFICATION_URL!.trim()
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim()
   try {
@@ -171,6 +195,7 @@ async function sendViaEdgeFunction(payload: NotificationPayload): Promise<SendNo
         tripId: payload.tripId,
         userType: payload.userType ?? null,
         orgId: payload.orgId,
+        type: payload.category,
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })

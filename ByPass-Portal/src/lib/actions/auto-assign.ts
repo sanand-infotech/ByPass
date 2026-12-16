@@ -51,6 +51,8 @@ export type AutoAssignPreview =
       settings: { speedMph: number; bufferMinutes: number; distanceUnit: DistanceUnit }
       /** How many drivers were considered (active in the org). */
       driverCount: number
+      /** The active drivers, for picking one by hand for a trip the plan left over. */
+      drivers: { id: number; name: string }[]
     }
   | { ok: false; error: string }
 
@@ -245,6 +247,7 @@ export async function previewAutoAssign(date: string): Promise<AutoAssignPreview
     })),
     settings,
     driverCount: drivers.length,
+    drivers: drivers.map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name)),
   }
 }
 

@@ -92,9 +92,12 @@ export async function POST(req: NextRequest) {
     tripId,
     userType: v.userType,
     orgId: ctx.orgId,
+    // A driver's call is a trip status update for their passenger; dispatch sends office messages.
+    category: ctx.canDispatch ? "messages" : "trip_progress",
   })
   if (!result.ok) {
     return apiError(result.error, 502, "notification_failed")
   }
-  return apiOk({ sent: true })
+  // sent is false when the organization turned this kind of notification off.
+  return apiOk({ sent: result.skipped !== "category_disabled", ...(result.skipped ? { skipped: result.skipped } : {}) })
 }

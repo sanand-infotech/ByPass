@@ -8,7 +8,7 @@ export type ImportColumn<K extends string> = {
   width: string
   placeholder?: string
   required?: boolean
-  kind?: "date" | "time" | "phone" | "email" | "text"
+  kind?: "date" | "time" | "phone" | "email" | "text" | "number"
 }
 
 export type TripRowKey =
@@ -28,6 +28,8 @@ export type TripRowKey =
   | "appointmentTime"
   | "destinationName"
   | "destinationPhone"
+  | "tripCost"
+  | "tripMiles"
 
 export type PassengerRowKey = "name" | "phone" | "street" | "city" | "state" | "zipcode" | "email" | "dob"
 
@@ -50,6 +52,22 @@ export const TRIP_COLUMNS: ImportColumn<TripRowKey>[] = [
   { key: "destinationPhone", label: "Destination phone", width: "w-36", kind: "phone" },
 ]
 
+/**
+ * What the broker pays for each leg and the leg's miles. Office-only: shown and imported for people who can
+ * change billing (see TRIP_REVENUE_KEYS), summed per trip on import.
+ */
+export const TRIP_REVENUE_COLUMNS: ImportColumn<TripRowKey>[] = [
+  { key: "tripCost", label: "Trip cost ($)", width: "w-24", placeholder: "113.14", kind: "number" },
+  { key: "tripMiles", label: "Miles", width: "w-20", placeholder: "50.08", kind: "number" },
+]
+
+export const TRIP_REVENUE_KEYS: TripRowKey[] = TRIP_REVENUE_COLUMNS.map((c) => c.key)
+
+/** The preview's columns: the trip columns, plus cost and miles for people who may see revenue. */
+export function tripColumnsFor(canSeeRevenue: boolean): ImportColumn<TripRowKey>[] {
+  return canSeeRevenue ? [...TRIP_COLUMNS, ...TRIP_REVENUE_COLUMNS] : TRIP_COLUMNS
+}
+
 export const PASSENGER_COLUMNS: ImportColumn<PassengerRowKey>[] = [
   { key: "name", label: "Name", width: "w-40", placeholder: "Jane Doe", required: true },
   { key: "phone", label: "Phone", width: "w-36", placeholder: "+15551234567", required: true, kind: "phone" },
@@ -64,6 +82,8 @@ export const PASSENGER_COLUMNS: ImportColumn<PassengerRowKey>[] = [
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** A non-negative amount or distance, as the import tidies it ("1113.14", "8.46", "30"). */
+const PLAIN_NUMBER = /^\$?\s*(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d+)?$/
 
 export function isValidDate(v: string): boolean {
   if (!ISO_DATE.test(v)) return false
@@ -102,6 +122,7 @@ export function rowIssues<K extends string>(
     else if (c.kind === "time" && !isValidTime(v)) issues[c.key] = "Use HH:MM or h:mm AM/PM"
     else if (c.kind === "phone" && !isValidPhone(v)) issues[c.key] = "Not a phone number"
     else if (c.kind === "email" && !EMAIL.test(v)) issues[c.key] = "Not an email address"
+    else if (c.kind === "number" && (!PLAIN_NUMBER.test(v) || !/\d/.test(v))) issues[c.key] = "Use a number like 113.14"
   }
   return issues
 }

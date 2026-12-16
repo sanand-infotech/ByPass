@@ -1,6 +1,9 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
+import { formatMoney } from "@/lib/drivers/profile-format"
+import { notifyDriver } from "@/lib/services/trip-notify"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
 import { isValidTimeZone } from "@/lib/dates/time-zones"
@@ -279,6 +282,20 @@ export async function markPaymentItemPaid({
       actorEmail: user.email,
       details: { itemId, amount, reference },
     })
+    if (line.driver_id) {
+      const orgId = user.orgId
+      const driverId = line.driver_id
+      after(async () => {
+        const supabase = await createClient()
+        await notifyDriver(supabase, orgId, driverId, {
+          category: "payments",
+          title: "Trip pay sent",
+          message: `${formatMoney(amount, line.currency ?? "INR")} was paid${line.trip_date ? ` for your trip on ${line.trip_date}` : ""}${reference ? ` (ref ${reference})` : ""}.`,
+          tripId: line.trip_id,
+          data: { tripId: String(line.trip_id ?? 0) },
+        })
+      })
+    }
     revalidatePath(`/payment-reports`)
     return { ok: true }
   } catch (err) {
@@ -710,9 +727,11 @@ export async function markAllPeriodItemsPaidAction({
   }
 
   let marked = 0
+  // One push per driver after the whole batch, instead of one per trip.
+  const paidByDriver = new Map<number, { count: number; total: number; currency: string }>()
   try {
     for (const item of itemIds) {
-      await markItemPaid({
+      const line = await markItemPaid({
         orgId: user.orgId,
         itemId: item.id,
         amount: item.amount,
@@ -721,7 +740,24 @@ export async function markAllPeriodItemsPaidAction({
         userId: user.id,
       })
       marked++
+      if (line.driver_id) {
+        const sum = paidByDriver.get(line.driver_id) ?? { count: 0, total: 0, currency: line.currency ?? "INR" }
+        paidByDriver.set(line.driver_id, { ...sum, count: sum.count + 1, total: sum.total + item.amount })
+      }
     }
+    const orgId = user.orgId
+    after(async () => {
+      const supabase = await createClient()
+      await Promise.allSettled(
+        [...paidByDriver].map(([driverId, s]) =>
+          notifyDriver(supabase, orgId, driverId, {
+            category: "payments",
+            title: "Trip pay sent",
+            message: `${formatMoney(s.total, s.currency)} was paid for ${s.count} trip${s.count === 1 ? "" : "s"}${reference ? ` (ref ${reference})` : ""}.`,
+          })
+        )
+      )
+    })
 
     const freshItems = await fetchRunItems(user.orgId, periodId)
     const adjustments = await fetchAdjustments(user.orgId, periodId)
@@ -783,7 +819,7 @@ export async function resolvePayoutDisputeAction({
   try {
     const { createClient } = await import("@/lib/supabase/server")
     const supabase = await createClient()
-    const { error } = await supabase
+    const { data: updated, error } = await supabase
       .from("trip_payout_disputes")
       .update({
         status,
@@ -795,8 +831,25 @@ export async function resolvePayoutDisputeAction({
       })
       .eq("id", disputeId)
       .eq("org_id", user.orgId)
+      .select("driver_id, trip_id, reported_currency")
 
     if (error) return { ok: false, error: describeDbError(error).message }
+    const dispute = updated?.[0]
+    if (dispute && status !== "under_review") {
+      const orgId = user.orgId
+      after(() =>
+        notifyDriver(supabase, orgId, dispute.driver_id, {
+          category: "payments",
+          title: status === "resolved" ? "Payment query resolved" : "Payment query declined",
+          message:
+            status === "resolved"
+              ? `Your payment query was resolved${confirmedAmount != null ? `: ${formatMoney(confirmedAmount, dispute.reported_currency || "INR")} confirmed` : ""}.${resolutionNote ? ` ${resolutionNote}` : ""}`
+              : `Your payment query was declined.${resolutionNote ? ` ${resolutionNote}` : ""}`,
+          tripId: dispute.trip_id,
+          data: { tripId: String(dispute.trip_id) },
+        })
+      )
+    }
     revalidatePath("/driver-earnings")
     revalidatePath("/payment-reports")
     return { ok: true }

@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server"
 import { z } from "zod"
 
-import { authenticateRestRequest } from "@/lib/api/auth"
+import { authenticateRestRequest, isStaff } from "@/lib/api/auth"
 import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import { getFundingSourceRules } from "@/lib/data/dispatch-settings"
 import { chargesLocked, diffTrip, eventActionFor } from "@/lib/dispatch/rules"
 import { recordTripEvent } from "@/lib/trips/events"
+import { withoutTripMoney } from "@/lib/trips/trip-money"
 
 const latLonOrString = z
   .union([z.string(), z.object({ lat: z.number(), lon: z.number() })])
@@ -93,7 +94,8 @@ export async function GET(
   if (ctx.userType === "driver" && !ctx.canDispatch && data.driver_id !== ctx.driverId) {
     return apiError("Forbidden: trip is not assigned to you.", 403, "forbidden")
   }
-  return apiOk(data)
+  // What the org is paid for a trip is office-only: drivers and passengers get the trip without it.
+  return apiOk(isStaff(ctx) ? data : withoutTripMoney(data))
 }
 
 export async function PATCH(
@@ -275,5 +277,5 @@ export async function PATCH(
       changes,
     })
   }
-  return apiOk(data)
+  return apiOk(isStaff(ctx) ? data : withoutTripMoney(data))
 }

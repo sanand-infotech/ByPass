@@ -117,7 +117,7 @@ import com.sanand.bypass.ui.trips.TripRow
 import com.sanand.bypass.ui.trips.dialPassenger
 import com.sanand.bypass.ui.trips.droppedOffAt
 import com.sanand.bypass.ui.trips.openDirections
-import com.sanand.bypass.ui.trips.pickupLine
+import com.sanand.bypass.ui.trips.pickupDirections
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -734,7 +734,7 @@ private fun TripTimelineCard(trip: Trip, isLast: Boolean, onOpen: () -> Unit) {
                     trip.uniqueTripNumber?.takeIf { it.isNotBlank() }?.let { TimelineChip(Icons.Filled.Tag, it) }
                 }
             }
-            val address = trip.pickupLine
+            val address = trip.pickupDirections
             val digits = trip.passengerPhoneDigits
             if (address != null || digits != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {

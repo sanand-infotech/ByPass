@@ -1,6 +1,7 @@
 import "server-only"
 import { getOrgTimeZone } from "@/lib/data/dispatch-settings"
 import { buildTripReport, type ReportRow, type TripReport } from "@/lib/trips/report"
+import type { CurrencyCode, DistanceUnit } from "@/lib/metrics/units"
 
 import { createClient } from "@/lib/supabase/server"
 import { presentText } from "@/lib/trips/legs"
@@ -383,6 +384,31 @@ export type TripDetail = TripListItem & {
   /** Billed miles per leg; the return leg is null for one-way trips. */
   outboundMiles: number | null
   returnMiles: number | null
+  /**
+   * Office-only money for the trip, set by getTripDetailAction for people who can see revenue (Billing &
+   * revenue access); null or missing for everyone else, who also get chargesPerMile / fixedCharges as null.
+   */
+  revenue?: TripRevenueInfo | null
+}
+
+export type TripRevenueInfo = {
+  /** The org's currency and distance unit: distances below are stored in miles and shown in this unit. */
+  currency: CurrencyCode
+  distanceUnit: DistanceUnit
+  /** What the client pays when the trip has a flat price of its own (imported Trip Cost or typed in the form). */
+  expectedPayment: number | null
+  /** The trip's own per-mile price, when it has one instead ("$2.50/mi + $10.00"). */
+  perMilePrice: { perMile: number; fixed: number } | null
+  /** The trip's estimated miles (the whole trip; both legs carry it). */
+  estimatedMiles: number | null
+  /** Whether this viewer may change the two values above in the trip form. */
+  canEdit: boolean
+  /** Driver pay from the trip's pay-run line (gross, as the Revenue report uses); null when not in a run. */
+  driverPay: number | null
+  /** False when the viewer has no Driver pay access: driver pay and margin aren't shown. */
+  payVisible: boolean
+  /** Expected payment minus driver pay, when both are known. */
+  margin: number | null
 }
 
 export async function getTripDetail(orgId: number, tripId: number): Promise<TripDetail | null> {

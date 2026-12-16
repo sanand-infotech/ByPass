@@ -886,6 +886,23 @@ export type NotificationsRow = {
   read_at: string | null
 }
 
+/** Per-organization push controls (migration 20261222000100). Service role only. */
+export type OrgPushSettingsRow = {
+  org_id: number
+  disabled_categories: string[]
+  locked_categories: string[]
+  updated_at: string
+  updated_by: number | null
+}
+
+/** Categories one user muted in the app (migration 20261222000100). Service role only. */
+export type UserPushPreferencesRow = {
+  user_id: number
+  org_id: number
+  muted_categories: string[]
+  updated_at: string
+}
+
 export type Database = {
   public: {
     Tables: {
@@ -919,6 +936,8 @@ export type Database = {
       dispatch_settings: Table<DispatchSettingsRow>
       trip_events: Table<TripEventsRow>
       notifications: Table<NotificationsRow>
+      org_push_settings: Table<OrgPushSettingsRow>
+      user_push_preferences: Table<UserPushPreferencesRow>
       trip_tracking_links: Table<TripTrackingLinksRow>
       notification_templates: Table<NotificationTemplatesRow>
       driver_shift_templates: Table<DriverShiftTemplatesRow>

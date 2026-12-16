@@ -6,6 +6,7 @@ import { recordTripEvent } from "@/lib/trips/events"
 import { apiCorsPreflight, apiDbError, apiError, apiOk } from "@/lib/api/response"
 import type { TripStatus } from "@/lib/supabase/database.types"
 import { buildTripInsert, createTripSchema } from "@/lib/trips/create"
+import { withoutTripMoney } from "@/lib/trips/trip-money"
 
 export async function OPTIONS() {
   return apiCorsPreflight()
@@ -116,7 +117,9 @@ export async function GET(req: NextRequest) {
   const { data, count, error } = await query
   if (error) return apiDbError(error, 500)
 
-  return apiOk({ items: data ?? [], limit, offset, total: count ?? (data?.length ?? 0) })
+  // What the org is paid for a trip is office-only: drivers get their trips without it.
+  const items = isDriverOnly ? withoutTripMoney(data ?? []) : (data ?? [])
+  return apiOk({ items, limit, offset, total: count ?? (data?.length ?? 0) })
 }
 
 export async function POST(req: NextRequest) {

@@ -125,7 +125,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: "Contractor Sources", href: "/contractor-sources", icon: Building2 },
       { title: "Import Trips", href: "/import", icon: Upload },
       { title: "Dispatch Rules", href: "/dispatch-rules", icon: Timer },
-      { title: "Passenger Notifications", href: "/notifications", icon: BellRing },
+      { title: "Notifications", href: "/notifications", icon: BellRing },
       { title: "Settings", href: "/settings", icon: Settings },
       // Hidden for now (page returns 404): see src/app/(app)/api-docs/page.tsx.
       // { title: "API Reference", href: "/api-docs", icon: Code2 },

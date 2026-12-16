@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from "react"
 import Link from "next/link"
 import { format, parseISO } from "date-fns"
-import { CalendarClock, ClipboardCheck, CopyPlus, History, KeyRound, Link2, Loader2, MapPin, Navigation, Pencil, Phone, PhoneCall, Repeat, RotateCw, Undo2, UserRound, UserX } from "lucide-react"
+import { CalendarClock, CircleDollarSign, ClipboardCheck, CopyPlus, History, KeyRound, Link2, Loader2, MapPin, Navigation, Pencil, Phone, PhoneCall, Repeat, RotateCw, Undo2, UserRound, UserX } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +24,8 @@ import { activateWillCallAction, getTripDetailAction, getTripHistoryAction, mark
 import type { TripHistory } from "@/lib/data/trip-events"
 import { getTrackingLinkAction } from "@/lib/actions/tracking"
 import { statusGroup } from "@/lib/dispatch/metrics"
-import type { DriverOption, TripDetail } from "@/lib/data/trips"
+import { formatDistance, formatMoney, formatRate } from "@/lib/metrics/units"
+import type { DriverOption, TripDetail, TripRevenueInfo } from "@/lib/data/trips"
 import {
   formatAddress,
   formatAddressLine2,
@@ -55,6 +56,44 @@ function Section({ icon: Icon, title, children }: { icon: React.ComponentType<{ 
       </h3>
       {children}
     </section>
+  )
+}
+
+/** What the client pays, the driver's pay and what is left, in the org's currency and unit. Only rendered for people with revenue access. */
+function RevenueSection({ revenue }: { revenue: TripRevenueInfo }) {
+  const money = (n: number) => formatMoney(n, revenue.currency)
+  const metrics = { currency: revenue.currency, distanceUnit: revenue.distanceUnit }
+  const price =
+    revenue.expectedPayment != null
+      ? money(revenue.expectedPayment)
+      : revenue.perMilePrice
+        ? `${formatRate(revenue.perMilePrice.perMile, metrics)} + ${money(revenue.perMilePrice.fixed)}`
+        : "Not set"
+  return (
+    <Section icon={CircleDollarSign} title="Revenue (office only)">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Field label="Expected payment" value={price} />
+        <Field label="Estimated distance" value={revenue.estimatedMiles != null ? formatDistance(revenue.estimatedMiles, revenue.distanceUnit) : "—"} />
+        {revenue.payVisible ? (
+          <>
+            <Field label="Driver pay" value={revenue.driverPay != null ? money(revenue.driverPay) : "Not in a pay run yet"} />
+            <Field
+              label="Margin"
+              value={
+                revenue.margin != null ? (
+                  <span className={revenue.margin < 0 ? "text-destructive font-medium" : "font-medium"}>{money(revenue.margin)}</span>
+                ) : (
+                  "—"
+                )
+              }
+            />
+          </>
+        ) : null}
+      </div>
+      {revenue.expectedPayment == null && !revenue.perMilePrice ? (
+        <p className="text-muted-foreground mt-2 text-xs">Without a price of its own, the trip is priced by its funding source&apos;s rates in reports.</p>
+      ) : null}
+    </Section>
   )
 }
 
@@ -329,10 +368,6 @@ export function TripDetailsDialog({
                   <Field label="Funding source" value={detail.fundingSourceName || "—"} />
                   <Field label="Authorization" value={detail.authorization || "—"} />
                   <Field
-                    label="Charge"
-                    value={detail.chargesPerMile || detail.fixedCharges ? `${detail.chargesPerMile ?? "0"}/mi + ${detail.fixedCharges ?? "0"} fixed` : "—"}
-                  />
-                  <Field
                     label={round ? "Miles (both legs)" : "Miles"}
                     value={
                       round
@@ -345,6 +380,8 @@ export function TripDetailsDialog({
                 </div>
               </Section>
             </div>
+
+            {detail.revenue ? <RevenueSection revenue={detail.revenue} /> : null}
 
             <Section icon={KeyRound} title="Pick-up codes">
               <div className="grid grid-cols-2 gap-3">

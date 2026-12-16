@@ -36,6 +36,8 @@ export type PeliasFeature = {
     country?: string
     country_a?: string
     country_code?: string
+    /** 0..1, how well the feature matches the search text (search only, not autocomplete). */
+    confidence?: number
   }
 }
 
@@ -86,6 +88,59 @@ export function mapPeliasPredictions(data: PeliasResponse | null | undefined): O
       lon: r.lon,
     }
   })
+}
+
+function featureKey(f: PeliasFeature): string {
+  const c = f.geometry?.coordinates
+  return f.properties?.gid ?? f.properties?.id ?? (Array.isArray(c) ? c.join(",") : JSON.stringify(f.properties ?? {}))
+}
+
+function inCountry(f: PeliasFeature, country: string): boolean {
+  const p = f.properties ?? {}
+  const code = (p.country_code ?? "").toUpperCase()
+  const a3 = (p.country_a ?? "").toUpperCase()
+  const want = country.toUpperCase()
+  // country_code is ISO-2 ("US"); country_a is ISO-3 ("USA").
+  return code === want || a3 === want || (want === "US" && a3 === "USA")
+}
+
+/**
+ * Combines a search limited to the operating country (`home`) with the same search worldwide
+ * (`world`), so addresses abroad (a tester outside the US, a trip across a border) still resolve
+ * while home addresses keep priority:
+ * - `mode: "search"` (one best answer wanted): home results, unless there are none or the best
+ *   worldwide match lies outside the country and matches the text clearly better.
+ * - `mode: "autocomplete"` (a list of suggestions): home suggestions first, then worldwide ones
+ *   from other countries, without duplicates, up to `limit`.
+ */
+export function preferHomeCountry(
+  home: PeliasResponse | null | undefined,
+  world: PeliasResponse | null | undefined,
+  country: string,
+  mode: "search" | "autocomplete",
+  limit = 8
+): PeliasResponse {
+  const homeF = home?.features ?? []
+  const worldF = (world?.features ?? []).filter((f) => !inCountry(f, country))
+  if (mode === "search") {
+    if (homeF.length === 0) return { features: world?.features ?? [] }
+    const bestHome = homeF[0]?.properties?.confidence ?? 0
+    const bestWorld = worldF[0]?.properties?.confidence ?? 0
+    // A clearly better match abroad means the address really is abroad; the US filter only
+    // found a look-alike (a same-named street in another state).
+    if (worldF.length > 0 && bestWorld >= bestHome + 0.2) return { features: [...worldF, ...homeF] }
+    return { features: homeF }
+  }
+  const seen = new Set<string>()
+  const out: PeliasFeature[] = []
+  for (const f of [...homeF, ...worldF]) {
+    const k = featureKey(f)
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push(f)
+    if (out.length >= limit) break
+  }
+  return { features: out }
 }
 
 export type ValhallaRoute = {

@@ -124,6 +124,7 @@ export async function POST(
           tripId,
           userType: "driver",
           orgId: ctx.orgId,
+          category: "trip_assigned",
         })
         notificationSent = notifRes.ok
       }

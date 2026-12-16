@@ -1,6 +1,5 @@
 package com.sanand.bypass.ui.run
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -137,6 +136,7 @@ import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Radius
 import com.sanand.bypass.ui.theme.Spacing
 import com.sanand.bypass.ui.theme.color
+import com.sanand.bypass.ui.trips.openDirections
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -311,7 +311,7 @@ private fun TripRunContent(model: TripRunModel) {
                                 scope.launch {
                                     if (model.headToPickup()) {
                                         refreshTrips()
-                                        openNavigation(context, model.navigationUris(toPickup = true))
+                                        model.navigationDestination(toPickup = true)?.let { openDirections(context, it) }
                                     }
                                 }
                             }
@@ -324,14 +324,14 @@ private fun TripRunContent(model: TripRunModel) {
                                 scope.launch {
                                     if (model.headToDropOff()) {
                                         refreshTrips()
-                                        openNavigation(context, model.navigationUris(toPickup = false))
+                                        model.navigationDestination(toPickup = false)?.let { openDirections(context, it) }
                                     }
                                 }
                             }
                         },
                         onCollectSignature = { showFinishSheet = true },
                         onNoShow = { showNoShowDialog = true },
-                        onDirections = { toPickup -> openNavigation(context, model.navigationUris(toPickup)) },
+                        onDirections = { toPickup -> model.navigationDestination(toPickup)?.let { openDirections(context, it) } },
                     )
                 }
             }
@@ -445,17 +445,6 @@ private fun TripRunContent(model: TripRunModel) {
                     dismissSheet()
                 },
             )
-        }
-    }
-}
-
-private fun openNavigation(context: Context, uris: List<Uri>) {
-    for (uri in uris) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            return
-        } catch (_: ActivityNotFoundException) {
-            continue
         }
     }
 }

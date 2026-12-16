@@ -7,7 +7,7 @@ import { canControlDispatch } from "@/lib/auth/permissions"
 import { describeDbError } from "@/lib/api/db-errors"
 import { hasMapServiceCredentials, olaGeocode } from "@/lib/ola-maps/client"
 import { createClient } from "@/lib/supabase/server"
-import { addressQuery, pointLooksWrong } from "@/lib/trips/locations"
+import { addressQuery, pointLooksWrong, samePlace } from "@/lib/trips/locations"
 
 const MAX_TRIPS = 300
 const MAX_LOOKUPS = 150
@@ -79,6 +79,8 @@ export async function recheckTripLocationsAction(from: string, to: string): Prom
     ] as const) {
       if (!addressQuery(addr) || !pointLooksWrong(current, country)) continue
       const point = await locate(addr)
+      // The address really is abroad and already pinned there (a test trip outside the US): keep it.
+      if (point && samePlace(point, current)) continue
       if (point && !pointLooksWrong(point, country)) patch[col] = point
       else notFound += 1
     }

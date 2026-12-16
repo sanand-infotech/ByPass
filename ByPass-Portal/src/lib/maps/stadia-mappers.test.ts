@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 
 import { decodePolyline, encodePolyline } from "../ola-maps/polyline.ts"
-import { mapPeliasPredictions, mapPeliasResults, mapValhallaMatrix, mapValhallaRoute } from "./stadia-mappers.ts"
+import { mapPeliasPredictions, mapPeliasResults, mapValhallaMatrix, mapValhallaRoute, preferHomeCountry } from "./stadia-mappers.ts"
 
 // Shapes from Stadia's geocoding (Pelias GeoJSON) and routing (Valhalla) responses.
 const capitol = {
@@ -107,4 +107,32 @@ test("a Valhalla matrix becomes rows of cells and marks unreachable pairs", () =
   assert.equal(m.rows[0][0].status, "OK")
   assert.equal(m.rows[0][1].status, "ZERO_RESULTS")
   assert.equal(m.rows[0][1].destinationIndex, 1)
+})
+
+const feat = (gid: string, country: string, confidence?: number, lon = 0) => ({
+  geometry: { coordinates: [lon, 1] },
+  properties: { gid, label: gid, country_code: country, confidence },
+})
+
+test("search: home-country results win, abroad is used when home finds nothing", () => {
+  const usHit = feat("us1", "US", 0.9)
+  const ngHit = feat("ng1", "NG", 0.9)
+  assert.deepEqual(preferHomeCountry({ features: [usHit] }, { features: [ngHit, usHit] }, "US", "search").features, [usHit])
+  assert.deepEqual(preferHomeCountry({ features: [] }, { features: [ngHit] }, "US", "search").features, [ngHit])
+  assert.deepEqual(preferHomeCountry(null, null, "US", "search").features, [])
+})
+
+test("search: a clearly better match abroad beats a US look-alike", () => {
+  const lookAlike = feat("us1", "US", 0.5)
+  const real = feat("ke1", "KE", 1)
+  assert.equal(preferHomeCountry({ features: [lookAlike] }, { features: [real] }, "US", "search").features?.[0], real)
+  const close = feat("ke2", "KE", 0.6)
+  assert.equal(preferHomeCountry({ features: [lookAlike] }, { features: [close] }, "US", "search").features?.[0], lookAlike)
+})
+
+test("autocomplete: home suggestions first, then other countries, no duplicates, capped", () => {
+  const us = [feat("us1", "US"), feat("us2", "US")]
+  const world = [feat("us1", "US"), feat("gh1", "GH"), feat("gh2", "GH"), feat("gh3", "GH")]
+  const out = preferHomeCountry({ features: us }, { features: world }, "US", "autocomplete", 4).features ?? []
+  assert.deepEqual(out.map((f) => f.properties?.gid), ["us1", "us2", "gh1", "gh2"])
 })

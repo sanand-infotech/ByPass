@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sanand.bypass.data.model.Trip
+import com.sanand.bypass.location.Directions
 import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Spacing
@@ -69,17 +70,18 @@ internal fun TripRouteSummary(trip: Trip, modifier: Modifier = Modifier) {
     )
 }
 
-/** Turn-by-turn directions to [address]: Google Maps navigation, else any maps app, else the browser. */
-fun openDirections(context: Context, address: String) {
-    val encoded = Uri.encode(address)
-    val candidates = listOf(
-        Uri.parse("google.navigation:q=$encoded&mode=d"),
-        Uri.parse("geo:0,0?q=$encoded"),
-        Uri.parse("https://www.google.com/maps/dir/?api=1&destination=$encoded&travelmode=driving"),
-    )
-    for (uri in candidates) {
+/** Where "Directions" on a trip card goes: the pickup address, or its coordinate when there is no street. */
+internal val Trip.pickupDirections: String?
+    get() = Directions.destination(pickUpAddress, pickupLatLong)
+
+/**
+ * Turn-by-turn directions to [destination] (address text or "lat,lon", see [Directions.destination]):
+ * Google Maps navigation, else any maps app via `geo:`, else Google Maps in the browser.
+ */
+fun openDirections(context: Context, destination: String) {
+    for (uri in Directions.uris(destination)) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         } catch (_: ActivityNotFoundException) {
             continue

@@ -1450,6 +1450,59 @@ export const API_ENDPOINTS: ApiEndpointDoc[] = [
     ],
   },
   {
+    id: "v1-me-notification-preferences-get",
+    method: "GET",
+    path: "/api/v1/me/notification-preferences",
+    title: "My Push Notification Preferences",
+    category: "Earnings & Notifications",
+    access: "All Org Users (own preferences)",
+    description:
+      "Every push notification kind for the caller's role (driver, passenger or dispatch) with the organization's rules applied: enabled is false when the admin turned the kind off, locked is true when users may not mute it, and muted is the caller's own choice. Pushes send the kind as data.type, so apps can route a tap. A muted kind still reaches the in-app inbox. available is false until the push preferences migration is applied (defaults then apply).",
+    headers: DUAL_MOBILE_HEADERS,
+    sampleResponseStatus: 200,
+    sampleResponse: JSON.stringify(
+      {
+        ok: true,
+        data: {
+          available: true,
+          categories: [
+            { key: "trip_assigned", label: "Trip assigned", description: "A trip is assigned or reassigned to the driver.", enabled: true, locked: true, muted: false },
+            { key: "support", label: "Support replies", description: "The office replied to or closed a support ticket.", enabled: true, locked: false, muted: true },
+            { key: "payments", label: "Payments", description: "Trip pay was marked paid, or a payment query was answered.", enabled: false, locked: false, muted: false },
+          ],
+        },
+      },
+      null,
+      2
+    ),
+    errors: [{ status: 401, code: "invalid_supabase_token", meaning: "Sign in again." }],
+  },
+  {
+    id: "v1-me-notification-preferences-patch",
+    method: "PATCH",
+    path: "/api/v1/me/notification-preferences",
+    title: "Save My Push Notification Preferences",
+    category: "Earnings & Notifications",
+    access: "All Org Users (own preferences)",
+    description:
+      "Replaces the caller's muted notification kinds. Unknown kinds and kinds outside the caller's role are dropped. Locked kinds are still pushed even if listed. Returns the same shape as GET.",
+    headers: JSON_DUAL_MOBILE_HEADERS,
+    bodyFields: [
+      { name: "muted", type: "string[]", required: true, description: "Kinds to mute, e.g. [\"support\", \"payments\"]. Send [] to receive everything." },
+    ],
+    sampleRequestBody: JSON.stringify({ muted: ["support"] }, null, 2),
+    sampleResponseStatus: 200,
+    sampleResponse: JSON.stringify(
+      { ok: true, data: { available: true, categories: [{ key: "support", label: "Support replies", description: "The office replied to or closed a support ticket.", enabled: true, locked: false, muted: true }] } },
+      null,
+      2
+    ),
+    errors: [
+      { status: 400, code: "invalid_payload", meaning: "muted must be an array of strings." },
+      { status: 501, code: "not_enabled", meaning: "The push preferences migration is not applied yet." },
+    ],
+  },
+  {
     id: "v1-me-password",
     method: "POST",
     path: "/api/v1/me/password",

@@ -414,9 +414,9 @@ export async function markItemPaid({
     payment_reference: reference ?? null,
     payment_note: note ?? null,
     updated_at: new Date().toISOString(),
-  }).eq("id", itemId).eq("org_id", orgId).select("id, driver_id"), "mark the line paid")
+  }).eq("id", itemId).eq("org_id", orgId).select("id, driver_id, trip_id, trip_date, currency"), "mark the line paid")
   if (!data || data.length === 0) throw new PaymentDataError("That pay line wasn't found.")
-  return data[0] as { id: number; driver_id: number | null }
+  return data[0] as { id: number; driver_id: number | null; trip_id: number | null; trip_date: string | null; currency: string | null }
 }
 
 export async function unmarkItemPaid(orgId: number, itemId: number) {

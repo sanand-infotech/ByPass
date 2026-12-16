@@ -3,11 +3,12 @@
 import { revalidatePath } from "next/cache"
 
 import { getCurrentUserResult } from "@/lib/auth/current-user"
-import { canControlDispatch, canControlPassengers } from "@/lib/auth/permissions"
+import { canControlDispatch, canControlPassengers, canEdit } from "@/lib/auth/permissions"
 import { hasMapServiceCredentials, olaGeocode } from "@/lib/ola-maps/client"
 import type { Json } from "@/lib/supabase/database.types"
 import { createClient } from "@/lib/supabase/server"
 import { recordTripEvents } from "@/lib/trips/events"
+import { chargeColumns, sumTripLegs, withCustomerMiles } from "@/lib/trips/trip-money"
 import { describeDbError } from "@/lib/api/db-errors"
 
 export type ImportPassengerInput = {
@@ -38,6 +39,10 @@ export type ImportTripInput = {
   appointmentTime?: string
   destinationName?: string
   destinationPhone?: string
+  /** The leg's price from the broker sheet (MTM "Trip Cost"). Office-only: used only for people who can change billing. */
+  tripCost?: string
+  /** The leg's miles (MTM "Trip Mileage" / "Mileage"). Same rule. */
+  tripMiles?: string
 }
 
 function getBaseTripKey(tripNumber: string): string {
@@ -201,6 +206,9 @@ export async function importTripsAction(
   if (rows.length === 0) return { ok: false, error: "No trip rows to import." }
 
   const orgId = auth.user.orgId
+  // What the broker pays and the trip's miles are office-only: taken from the sheet only for people who
+  // may change billing, and ignored (as before this column existed) for everyone else.
+  const withRevenue = canEdit(auth.user, "billing")
   const passengerSync = await ensurePassengers(
     orgId,
     rows.map((r) => ({
@@ -295,6 +303,11 @@ export async function importTripsAction(
     const otp = String(1000 + Math.floor(Math.random() * 9000))
     const returnOtp = isRound ? String(1000 + Math.floor(Math.random() * 9000)) : null
 
+    // One trip is paid the sum of its legs (10042A + 10042B ...), and its miles are the legs' miles added
+    // up, written on both legs as the whole trip's miles (see lib/trips/trip-money).
+    const totals = withRevenue ? sumTripLegs(legs) : { cost: null, miles: null }
+    const charges = totals.cost != null ? chargeColumns(totals.cost) : { fixed_charges: "0", charges_per_mile: "0" }
+
     inserts.push({
       org_id: orgId,
       passenger_id: passengerSync.passengerIdByPhone.get(legA.memberPhone.trim()) ?? null,
@@ -304,8 +317,11 @@ export async function importTripsAction(
       trip_way: "appt",
       space_type: "amb",
       trip_status: "pending",
-      charges_per_mile: "0",
-      fixed_charges: "0",
+      charges_per_mile: charges.charges_per_mile,
+      fixed_charges: charges.fixed_charges,
+      // Always set (zeros without miles, like the column default): in a bulk insert a key missing from
+      // some rows is written as NULL, not as the default.
+      mileage: withCustomerMiles(null, totals.miles, isRound),
       pickup_latlong: pickupLatLng,
       drop_latlong: dropLatLng,
       pick_up_otp: otp,
