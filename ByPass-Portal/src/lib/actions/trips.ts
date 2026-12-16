@@ -391,7 +391,7 @@ export type TripFormOptions = {
     defaults: PassengerTripDefaults | null
   }[]
   fundingSources: { id: number; name: string; requiresAuthorization: boolean }[]
-  rules: Pick<DispatchRules, "pickupCalc" | "pickupLeadMinutes" | "averageSpeedMph" | "returnAfterMinutes" | "serviceLevels">
+  rules: Pick<DispatchRules, "pickupCalc" | "pickupLeadMinutes" | "arriveEarlyMinutes" | "averageSpeedMph" | "returnAfterMinutes" | "serviceLevels">
   /** Shows the office-only Expected payment / Estimated distance fields (Billing & revenue: Full access). */
   canEditRevenue: boolean
   /** The org's currency and distance unit, for those fields (stored in miles, typed in the org's unit). */
@@ -404,6 +404,7 @@ export async function getTripFormOptionsAction(): Promise<TripFormOptions> {
   const noRules = {
     pickupCalc: DEFAULT_RULES.pickupCalc,
     pickupLeadMinutes: DEFAULT_RULES.pickupLeadMinutes,
+    arriveEarlyMinutes: DEFAULT_RULES.arriveEarlyMinutes,
     averageSpeedMph: DEFAULT_RULES.averageSpeedMph,
     returnAfterMinutes: DEFAULT_RULES.returnAfterMinutes,
     serviceLevels: DEFAULT_RULES.serviceLevels,
@@ -444,6 +445,7 @@ export async function getTripFormOptionsAction(): Promise<TripFormOptions> {
     rules: {
       pickupCalc: rules.pickupCalc,
       pickupLeadMinutes: rules.pickupLeadMinutes,
+      arriveEarlyMinutes: rules.arriveEarlyMinutes,
       averageSpeedMph: rules.averageSpeedMph,
       returnAfterMinutes: rules.returnAfterMinutes,
       serviceLevels: rules.serviceLevels,

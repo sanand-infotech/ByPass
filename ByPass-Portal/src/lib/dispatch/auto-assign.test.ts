@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 
-import { driverCapabilities, planAutoAssign, vehicleCapabilities, type PlanDriver, type PlanTrip } from "./auto-assign.ts"
+import { driverCapabilities, planAutoAssign, planPickup, roadKey, vehicleCapabilities, type PlanDriver, type PlanTrip } from "./auto-assign.ts"
 
 // Points on a line running north, `northMiles` straight-line miles from the origin.
 const at = (northMiles: number) => `${(40 + northMiles / 69.09).toFixed(5)},-75.00000`
@@ -230,4 +230,66 @@ test("reasons show the deadhead in the organisation's distance unit", () => {
   const drivers = [driver(1, { start: at(0) })]
   assert.match(planAutoAssign(trips, drivers).assignments[0].reason, /\d+\.\d mi from/)
   assert.match(planAutoAssign(trips, drivers, { distanceUnit: "km" }).assignments[0].reason, /\d+\.\d km from/)
+})
+
+// The passenger is at mile 0, the appointment at 10:00, the ride takes 20 min and they should arrive 10 min early.
+const pickupReq = (over = {}) => ({
+  trip: { id: 0, label: "this trip", spaceType: "amb", tripType: "one", pickupPoint: at(0), dropPoint: at(6) },
+  appointmentMinutes: H(10),
+  rideMinutes: 20,
+  arriveEarlyMinutes: 10,
+  ...over,
+})
+
+test("planPickup: pickup is appointment - ride - early arrival, and the fewest empty miles come first", () => {
+  const plan = planPickup(pickupReq(), [driver(1, { start: at(8), startLabel: "the garage" }), driver(2, { start: at(2) })])
+  assert.equal(plan.idealMinutes, H(9, 30))
+  assert.deepEqual(plan.options.map((o) => o.driverId), [2, 1])
+  assert.equal(plan.options[1].fromLabel, "the garage")
+  assert.equal(plan.options[0].pickupMinutes, H(9, 30))
+})
+
+test("planPickup: after an earlier trip the driver comes from its drop-off, not the garage", () => {
+  // Driver 1's garage is far, but their 8:00 trip drops off a mile away.
+  const near = driver(1, { start: at(30), trips: [trip(7, { pickupMinutes: H(8), pickupPoint: at(4), dropPoint: at(1) })] })
+  const plan = planPickup(pickupReq(), [driver(2, { start: at(3) }), near])
+  assert.equal(plan.options[0].driverId, 1)
+  assert.equal(plan.options[0].fromLabel, "the drop-off of trip T7")
+  assert.equal(plan.options[0].deadheadMiles, 1.3)
+})
+
+test("planPickup: the pickup moves to when the closest driver can be there, but never past on time", () => {
+  // Drops off at the pickup address at 9:25, free at 9:35 with the buffer: 5 min after the ideal 9:30.
+  const busy = (until: number) => driver(1, { trips: [trip(7, { pickupMinutes: until - 25, durationMinutes: 25, pickupPoint: at(9), dropPoint: at(0) })] })
+  const moved = planPickup(pickupReq(), [busy(H(9, 25)), driver(2, { start: at(5) })])
+  assert.equal(moved.options[0].driverId, 1)
+  assert.equal(moved.options[0].pickupMinutes, H(9, 35))
+  // Free at 9:45: the passenger would be late, so the farther driver is the only option.
+  const late = planPickup(pickupReq(), [busy(H(9, 35)), driver(2, { start: at(5) })])
+  assert.deepEqual(late.options.map((o) => o.driverId), [2])
+  assert.match(late.unavailable[0].reason, /trip T7/)
+})
+
+test("planPickup: load time, round trips, vehicles, shifts and far-away drivers", () => {
+  const wch = planPickup(pickupReq({ trip: { ...pickupReq().trip, spaceType: "wch" } }), [driver(1, { capabilities: [] }), driver(2, { capabilities: ["wch"] })], {
+    serviceLevels: { amb: { load: 0, unload: 0 }, wch: { load: 5, unload: 5 }, str: { load: 0, unload: 0 }, brk: { load: 0, unload: 0 } },
+  })
+  assert.equal(wch.idealMinutes, H(9, 20))
+  assert.deepEqual(wch.options.map((o) => o.driverId), [2])
+
+  // Free in the morning but busy at the 11:00 return.
+  const noReturn = driver(1, { trips: [trip(8, { pickupMinutes: H(11), durationMinutes: 40 })] })
+  const round = planPickup(pickupReq({ trip: { ...pickupReq().trip, tripType: "round", returnPickupMinutes: H(11) } }), [noReturn, driver(2)])
+  assert.deepEqual(round.options.map((o) => o.driverId), [2])
+
+  const rest = planPickup(pickupReq(), [driver(1, { shifts: [] }), driver(2, { start: "5.10000,7.36000" }), driver(3, { active: false })])
+  assert.deepEqual(rest.options, [])
+  assert.deepEqual(rest.unavailable.map((u) => u.driverId), [1, 2])
+  assert.equal(planPickup(pickupReq({ appointmentMinutes: 10 }), [driver(1)]).idealMinutes, null)
+})
+
+test("planPickup: real road distances replace the estimate", () => {
+  const road = new Map([[roadKey(at(2), at(0)), { miles: 12, minutes: 25 }]])
+  const plan = planPickup(pickupReq(), [driver(1, { start: at(2) }), driver(2, { start: at(5) })], { road })
+  assert.deepEqual(plan.options.map((o) => [o.driverId, o.deadheadMiles]), [[2, 6.5], [1, 12]])
 })

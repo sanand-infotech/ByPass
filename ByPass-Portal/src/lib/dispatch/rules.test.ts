@@ -102,3 +102,15 @@ test("eventActionFor", () => {
   assert.equal(eventActionFor([{ field: "trip_status", from: "pending", to: "started" }]), "status")
   assert.equal(eventActionFor([{ field: "trip_time_only", from: "09:00", to: "10:00" }, { field: "driver_id", from: null, to: 4 }]), "updated")
 })
+
+test("closest driver mode: settings row, and the estimate shown before the drivers are checked", () => {
+  const r = rulesFromRow({ pickup_calc: "driver", arrive_early_minutes: 0, garage_address: " 1 Depot Rd ", garage_latlong: "39.8,-89.6" })
+  assert.equal(r.pickupCalc, "driver")
+  assert.equal(r.arriveEarlyMinutes, 0)
+  assert.equal(r.garageAddress, "1 Depot Rd")
+  assert.equal(r.garagePoint, "39.8,-89.6")
+  assert.equal(rulesFromRow({ pickup_calc: "fixed" }).arriveEarlyMinutes, DEFAULT_RULES.arriveEarlyMinutes)
+  const rules = { ...DEFAULT_RULES, pickupCalc: "driver" as const, averageSpeedMph: 26, arriveEarlyMinutes: 10 }
+  assert.equal(suggestPickupTime("10:00", rules, 10), "09:20")
+  assert.equal(suggestPickupTime("10:00", rules, null), "09:30")
+})

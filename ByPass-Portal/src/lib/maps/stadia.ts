@@ -8,11 +8,15 @@ import type {
   OlaGeocodeResult,
 } from "@/lib/ola-maps/types"
 import {
+  inTypedPlace,
   mapPeliasPredictions,
   mapPeliasResults,
   mapValhallaMatrix,
   mapValhallaRoute,
   preferHomeCountry,
+  splitAddress,
+  townQueries,
+  townResult,
   type PeliasResponse,
   type ValhallaMatrix,
   type ValhallaRoute,
@@ -38,6 +42,16 @@ function searchCountry(): string | undefined {
   const raw = process.env.MAP_COUNTRY
   if (raw === undefined) return "IN"
   return raw.trim() || undefined
+}
+
+export type SearchOptions = {
+  language?: string
+  /**
+   * A person sees the results and picks one (the address boxes and the map picker): results in the
+   * town they typed go first, in India or abroad. Lookups nobody checks (imports, trips saved
+   * without a pin) leave it off.
+   */
+  interactive?: boolean
 }
 
 async function stadiaFetch<T>(
@@ -67,7 +81,7 @@ async function stadiaFetch<T>(
   return (await res.json()) as T
 }
 
-export async function stadiaGeocode(address: string, opts?: { language?: string }): Promise<OlaGeocodeResult[]> {
+export async function stadiaGeocode(address: string, opts?: SearchOptions): Promise<OlaGeocodeResult[]> {
   const text = address.trim()
   if (!text) return []
   const country = searchCountry()
@@ -77,7 +91,23 @@ export async function stadiaGeocode(address: string, opts?: { language?: string 
     })
   if (!country) return mapPeliasResults(await search())
   const [home, world] = await Promise.all([search(country), search().catch(() => null)])
-  return mapPeliasResults(preferHomeCountry(home, world, country, "search"))
+  if (!opts?.interactive) return mapPeliasResults(preferHomeCountry(home, world, country, "search"))
+
+  // Same-named streets elsewhere are worse than useless: results in the typed town go first, and when
+  // there are none the town itself does, so the map opens there and the exact spot can be clicked.
+  const features = preferHomeCountry(home, world, country, "autocomplete").features ?? []
+  const typed = splitAddress(text)
+  if (!typed) return mapPeliasResults({ features })
+  const inTown = features.filter((f) => inTypedPlace(f, typed))
+  if (inTown.length > 0) return mapPeliasResults({ features: [...inTown, ...features.filter((f) => !inTown.includes(f))] })
+  for (const q of townQueries(typed)) {
+    const town = townResult(
+      await stadiaFetch<PeliasResponse>("/geocoding/v1/search", { params: { text: q, size: 5, lang: opts?.language ?? "en" } }).catch(() => null),
+      typed
+    )
+    if (town) return [town, ...mapPeliasResults({ features })]
+  }
+  return mapPeliasResults({ features })
 }
 
 export async function stadiaReverseGeocode(
@@ -93,7 +123,7 @@ export async function stadiaReverseGeocode(
 
 export async function stadiaAutocomplete(
   input: string,
-  opts?: { location?: LatLon; language?: string }
+  opts?: SearchOptions & { location?: LatLon }
 ): Promise<OlaAutocompletePrediction[]> {
   const text = input.trim()
   if (!text) return []

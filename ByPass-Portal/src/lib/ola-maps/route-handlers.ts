@@ -34,7 +34,7 @@ export async function handleInternalGeocode(request: Request) {
   }
 
   try {
-    const results = await olaGeocode(address, { language })
+    const results = await olaGeocode(address, { language, interactive: true })
     return NextResponse.json({ ok: true, data: results })
   } catch (err) {
     return NextResponse.json(
@@ -82,7 +82,7 @@ export async function handleInternalAutocomplete(request: Request) {
   }
 
   try {
-    const results = await olaAutocomplete(input)
+    const results = await olaAutocomplete(input, { interactive: true })
     return NextResponse.json({ ok: true, data: results })
   } catch (err) {
     return NextResponse.json(

@@ -21,6 +21,8 @@ export type OlaGeocodeResult = {
   state: string
   zipcode: string
   country: string
+  /** The street wasn't found: the point is its town, and `street` is what was typed. */
+  approximate?: boolean
 }
 
 export type OlaAutocompletePrediction = {

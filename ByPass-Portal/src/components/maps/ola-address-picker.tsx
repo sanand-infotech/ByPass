@@ -7,6 +7,7 @@ import { OlaMap, type OlaMapMarker } from "@/components/maps/ola-map"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { OlaGeocodeResult } from "@/lib/ola-maps/types"
+import { parsePoint } from "@/lib/trips/suggestions"
 
 export type PickedLocation = {
   lat: number
@@ -29,8 +30,12 @@ export function OlaAddressPicker({
 }) {
   const [query, setQuery] = useState(initialAddress)
   const [searching, setSearching] = useState(false)
+  /** Looking up the address of a clicked spot: confirming now would save bare coordinates as the street. */
+  const [locating, setLocating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [results, setResults] = useState<OlaGeocodeResult[]>([])
+  /** The town shown because the typed street wasn't found: the next click on the map places that street. */
+  const [town, setTown] = useState<OlaGeocodeResult | null>(null)
   const [selected, setSelected] = useState<PickedLocation | null>(
     initialLocation
       ? {
@@ -47,8 +52,16 @@ export function OlaAddressPicker({
       setError("Enter at least 3 characters to search.")
       return
     }
+    // "5.1167, 7.3667" copied from another map app: pin that exact spot.
+    const point = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(trimmed) ? parsePoint(trimmed) : null
+    if (point) {
+      setTown(null)
+      await handleMapClick(point, null)
+      return
+    }
     setSearching(true)
     setError(null)
+    setTown(null)
     try {
       const res = await fetch(`/api/maps/geocode?address=${encodeURIComponent(trimmed)}`)
       const json = (await res.json()) as {
@@ -67,10 +80,11 @@ export function OlaAddressPicker({
         } else {
           // Pin the best match straight away so the map shows it; other matches stay listed.
           const top = found[0]
+          setTown(top.approximate ? top : null)
           setSelected({
             lat: top.lat,
             lon: top.lon,
-            formattedAddress: top.formattedAddress,
+            formattedAddress: top.approximate ? `${top.street}, ${top.formattedAddress}` : top.formattedAddress,
             street: top.street,
             city: top.city,
             state: top.state,
@@ -86,14 +100,28 @@ export function OlaAddressPicker({
     }
   }
 
-  async function handleMapClick(pt: { lat: number; lon: number }) {
+  async function handleMapClick(pt: { lat: number; lon: number }, town: OlaGeocodeResult | null) {
     setResults([])
     setError(null)
+    if (town) {
+      // Keep the street as typed (the map doesn't know it); only the spot changes.
+      setSelected({
+        lat: pt.lat,
+        lon: pt.lon,
+        formattedAddress: `${town.street}, ${town.formattedAddress}`,
+        street: town.street,
+        city: town.city,
+        state: town.state,
+        zipcode: town.zipcode,
+      })
+      return
+    }
     setSelected({
       lat: pt.lat,
       lon: pt.lon,
       formattedAddress: `${pt.lat.toFixed(5)}, ${pt.lon.toFixed(5)}`,
     })
+    setLocating(true)
     try {
       const res = await fetch(
         `/api/maps/reverse-geocode?lat=${encodeURIComponent(pt.lat)}&lng=${encodeURIComponent(pt.lon)}`
@@ -114,6 +142,8 @@ export function OlaAddressPicker({
       }
     } catch {
       // Keep raw coordinates when reverse-geocode is unavailable.
+    } finally {
+      setLocating(false)
     }
   }
 
@@ -147,7 +177,7 @@ export function OlaAddressPicker({
               e.stopPropagation()
               void handleSearch()
             }}
-            placeholder="Search an address…"
+            placeholder="Search an address, or paste coordinates (lat, lon)"
             className="pl-9"
           />
         </div>
@@ -165,6 +195,12 @@ export function OlaAddressPicker({
 
       {error ? <p className="text-destructive text-xs">{error}</p> : null}
 
+      {town ? (
+        <p className="text-warning text-xs" role="status">
+          That street isn&apos;t on the map. This is {town.formattedAddress}: click the exact spot and your address is kept as typed.
+        </p>
+      ) : null}
+
       {results.length > 0 ? (
         <ul className="bg-card max-h-44 divide-y overflow-y-auto rounded-lg border">
           {results.map((r) => (
@@ -172,22 +208,26 @@ export function OlaAddressPicker({
               <button
                 type="button"
                 onClick={() => {
+                  setTown(r.approximate ? r : null)
                   setSelected({
                     lat: r.lat,
                     lon: r.lon,
-                    formattedAddress: r.formattedAddress,
+                    formattedAddress: r.approximate ? `${r.street}, ${r.formattedAddress}` : r.formattedAddress,
                     street: r.street,
                     city: r.city,
                     state: r.state,
                     zipcode: r.zipcode,
                   })
-                  setQuery(r.formattedAddress)
+                  if (!r.approximate) setQuery(r.formattedAddress)
                   setResults([])
                 }}
                 className="hover:bg-accent flex w-full items-start gap-2 px-3 py-2 text-left text-xs transition-colors"
               >
                 <MapPin className="text-primary mt-0.5 size-3.5 shrink-0" />
-                <span className="line-clamp-2">{r.formattedAddress || r.name}</span>
+                <span className="line-clamp-2">
+                  {r.formattedAddress || r.name}
+                  {r.approximate ? " (town)" : ""}
+                </span>
               </button>
             </li>
           ))}
@@ -199,7 +239,7 @@ export function OlaAddressPicker({
           markers={markers}
           fitPoints={selected ? [{ lat: selected.lat, lon: selected.lon }] : []}
           fitKey={selected ? `${selected.lat},${selected.lon}` : "empty"}
-          onMapClick={handleMapClick}
+          onMapClick={(pt) => void handleMapClick(pt, town)}
         />
       </div>
 
@@ -211,10 +251,10 @@ export function OlaAddressPicker({
         </p>
         <Button
           type="button"
-          disabled={!selected}
+          disabled={!selected || locating}
           onClick={() => selected && onConfirm(selected)}
         >
-          <Check className="size-4" />
+          {locating ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
           Confirm Location
         </Button>
       </div>

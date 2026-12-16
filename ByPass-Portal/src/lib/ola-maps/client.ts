@@ -8,6 +8,8 @@ import {
   stadiaGeocode,
   stadiaReverseGeocode,
 } from "@/lib/maps/stadia"
+import { splitAddress, townQueries } from "@/lib/maps/stadia-mappers"
+import { addressInTypedTown, townFrom } from "@/lib/maps/typed-town"
 
 import { decodePolyline } from "./polyline"
 import type {
@@ -217,24 +219,35 @@ function mapGeocodeItem(item: RawGeocodeItem): OlaGeocodeResult | null {
 
 export async function olaGeocode(
   address: string,
-  opts?: { language?: string }
+  opts?: { language?: string; interactive?: boolean }
 ): Promise<OlaGeocodeResult[]> {
   if (mapProvider() === "stadia") return stadiaGeocode(address, opts)
   const trimmed = address.trim()
   if (!trimmed) return []
 
-  const data = await olaFetch<{
-    geocodingResults?: RawGeocodeItem[]
-    results?: RawGeocodeItem[]
-  }>("/places/v1/geocode", {
-    params: {
-      address: trimmed,
-      language: opts?.language ?? "en",
-    },
-  })
+  const search = async (text: string): Promise<OlaGeocodeResult[]> => {
+    const data = await olaFetch<{
+      geocodingResults?: RawGeocodeItem[]
+      results?: RawGeocodeItem[]
+    }>("/places/v1/geocode", { params: { address: text, language: opts?.language ?? "en" } })
+    const raw = data.geocodingResults ?? data.results ?? []
+    return raw.map(mapGeocodeItem).filter((r): r is OlaGeocodeResult => r !== null)
+  }
+  const results = await search(trimmed)
+  const typed = opts?.interactive ? splitAddress(trimmed) : null
+  if (!typed) return results
 
-  const raw = data.geocodingResults ?? data.results ?? []
-  return raw.map(mapGeocodeItem).filter((r): r is OlaGeocodeResult => r !== null)
+  // A same-named street elsewhere is no help: results in the typed town go first, and when there are
+  // none the town itself does, so the map opens there and the exact spot can be clicked.
+  const inTown = results.filter((r) => addressInTypedTown(r, typed))
+  if (inTown.length > 0) return [...inTown, ...results.filter((r) => !inTown.includes(r))]
+  for (const q of townQueries(typed)) {
+    const town = townFrom(await search(q).catch(() => []), typed)
+    if (town) return [town, ...results]
+  }
+  // Ola only covers India: a place it can't find may be abroad.
+  const abroad = getStadiaApiKey() ? await stadiaGeocode(trimmed, opts).catch(() => []) : []
+  return [...abroad, ...results]
 }
 
 export async function olaReverseGeocode(
@@ -259,7 +272,7 @@ export async function olaReverseGeocode(
 
 export async function olaAutocomplete(
   input: string,
-  opts?: { location?: LatLon; radius?: number; language?: string }
+  opts?: { location?: LatLon; radius?: number; language?: string; interactive?: boolean }
 ): Promise<OlaAutocompletePrediction[]> {
   if (mapProvider() === "stadia") return stadiaAutocomplete(input, opts)
   const trimmed = input.trim()

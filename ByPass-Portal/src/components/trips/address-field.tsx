@@ -173,9 +173,12 @@ export function AddressField({
   }
 
   function onMapConfirm(picked: PickedLocation) {
+    const first = picked.formattedAddress.split(",")[0]
+    // No address for the spot: keep what was typed, never half of a "lat, lon" pair.
+    const fallback = /^-?\d+(\.\d+)?$/.test(first) ? value.street || picked.formattedAddress : first
     onPick({
       address: {
-        street: picked.street || picked.formattedAddress.split(",")[0] || value.street,
+        street: picked.street || fallback || value.street,
         city: picked.city ?? value.city,
         state: picked.state ?? value.state,
         zipcode: picked.zipcode ?? value.zipcode,

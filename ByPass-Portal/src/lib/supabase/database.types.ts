@@ -759,7 +759,7 @@ export type DriverVehicleDetailsRow = {
 export type DispatchSettingsRow = {
   org_id: number
   late_after_minutes: number
-  pickup_calc: "fixed" | "distance"
+  pickup_calc: "fixed" | "distance" | "driver"
   pickup_lead_minutes: number
   average_speed_mph: number
   return_after_minutes: number
@@ -771,6 +771,10 @@ export type DispatchSettingsRow = {
   billing_npi: string | null
   billing_tax_id: string | null
   billing_address: Json | null
+  /** Migration 20261223000100 (pickup times from the closest driver). */
+  arrive_early_minutes?: number
+  garage_address?: string | null
+  garage_latlong?: string | null
   updated_at: string
   updated_by: number | null
 }
