@@ -331,7 +331,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         items: [
           "From Schedule or Trips, choose New trip (or Book trip from a passenger's page).",
           "Pick the passenger, or add a new one.",
-          "Enter the pickup and drop-off addresses and the pickup or appointment time. Dispatch Rules can suggest a pickup time from the appointment time.",
+          "Enter the pickup and drop-off addresses and the pickup or appointment time. Dispatch Rules can suggest a pickup time from the appointment time, or from where your closest driver will be.",
           "Choose the funding source and level of service.",
           "For a round trip, add the return time, or mark the return as a will call if the passenger will phone when ready.",
           "Select Create trip. You can assign a driver now or choose Assign later.",

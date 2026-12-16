@@ -66,6 +66,11 @@ export function formatDistance(miles: number | null | undefined, unit: DistanceU
   return `${milesToUnit(miles, unit).toFixed(digits)} ${DISTANCE_INFO[unit].short}`
 }
 
+/** "40 km/h" (or "25 mph") from a speed stored in mph. */
+export function formatSpeed(mph: number, unit: DistanceUnit): string {
+  return `${Math.round(milesToUnit(mph, unit))} ${unit === "km" ? "km/h" : "mph"}`
+}
+
 /** "$1,234.50" / "₹1,234.50" / "1.234,50 €". */
 export function formatMoney(amount: number | null | undefined, currency: CurrencyCode, digits = 2): string {
   if (amount == null || !Number.isFinite(amount)) return "—"

@@ -22,12 +22,7 @@ import { RELAXED_PASS } from "@/lib/dispatch/auto-assign"
 import type { ScheduleTripItem } from "@/lib/data/schedule"
 import type { SpaceType } from "@/lib/supabase/database.types"
 import { formatSpaceType, formatTimeOrWillCall } from "@/lib/format/trip-display"
-import { KM_PER_MILE, type DistanceUnit } from "@/lib/metrics/units"
-
-/** "25 mph" / "40 km/h": speeds are stored in mph and shown in the org's distance unit. */
-function speedLabel(speedMph: number, unit: DistanceUnit): string {
-  return unit === "km" ? `${Math.round(speedMph * KM_PER_MILE)} km/h` : `${Math.round(speedMph)} mph`
-}
+import { formatSpeed } from "@/lib/metrics/units"
 
 type Preview = Extract<AutoAssignPreview, { ok: true }>
 
@@ -279,9 +274,9 @@ export function AutoAssignButton({
               ) : null}
 
               <p className="text-muted-foreground text-xs">
-                Assumes {speedLabel(preview.settings.speedMph, preview.settings.distanceUnit)} (straight-line distance × road factor) and {preview.settings.bufferMinutes} min after
+                Assumes {formatSpeed(preview.settings.speedMph, preview.settings.distanceUnit)} (straight-line distance × road factor) and {preview.settings.bufferMinutes} min after
                 each drop-off; trips that don&apos;t fit get a second try at{" "}
-                {speedLabel(preview.settings.speedMph * RELAXED_PASS.speedFactor, preview.settings.distanceUnit)} with no buffer, shown as Tight. A
+                {formatSpeed(preview.settings.speedMph * RELAXED_PASS.speedFactor, preview.settings.distanceUnit)} with no buffer, shown as Tight. A
                 round trip&apos;s booked return time is trusted over the estimate.{" "}
                 {preview.driverCount} active driver{preview.driverCount === 1 ? "" : "s"} considered. Drivers are notified as usual.
               </p>

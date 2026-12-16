@@ -37,8 +37,14 @@ export function parseServiceLevels(raw: unknown): ServiceLevels {
 
 export type DispatchRules = {
   lateAfterMinutes: number
-  pickupCalc: "fixed" | "distance"
+  /** 'driver': road time to the appointment, checked against where the closest driver will be. */
+  pickupCalc: "fixed" | "distance" | "driver"
   pickupLeadMinutes: number
+  /** How long before the appointment the passenger should arrive ('driver' mode). */
+  arriveEarlyMinutes: number
+  /** Where the org's drivers start the day; the point is "lat,lon". Null: not set. */
+  garageAddress: string | null
+  garagePoint: string | null
   averageSpeedMph: number
   returnAfterMinutes: number
   willCallOffsetMinutes: number
@@ -67,6 +73,9 @@ export const DEFAULT_RULES: DispatchRules = {
   lateAfterMinutes: 15,
   pickupCalc: "fixed",
   pickupLeadMinutes: 30,
+  arriveEarlyMinutes: 10,
+  garageAddress: null,
+  garagePoint: null,
   averageSpeedMph: 25,
   returnAfterMinutes: 60,
   willCallOffsetMinutes: 15,
@@ -88,8 +97,11 @@ export function rulesFromRow(row: Record<string, unknown> | null | undefined): D
   }
   return {
     lateAfterMinutes: n(row.late_after_minutes, DEFAULT_RULES.lateAfterMinutes),
-    pickupCalc: row.pickup_calc === "distance" ? "distance" : "fixed",
+    pickupCalc: row.pickup_calc === "distance" || row.pickup_calc === "driver" ? row.pickup_calc : "fixed",
     pickupLeadMinutes: n(row.pickup_lead_minutes, DEFAULT_RULES.pickupLeadMinutes),
+    arriveEarlyMinutes: row.arrive_early_minutes == null ? DEFAULT_RULES.arriveEarlyMinutes : n(row.arrive_early_minutes, DEFAULT_RULES.arriveEarlyMinutes),
+    garageAddress: typeof row.garage_address === "string" && row.garage_address.trim() ? row.garage_address.trim() : null,
+    garagePoint: typeof row.garage_latlong === "string" && row.garage_latlong.trim() ? row.garage_latlong.trim() : null,
     averageSpeedMph: n(row.average_speed_mph, DEFAULT_RULES.averageSpeedMph) || DEFAULT_RULES.averageSpeedMph,
     returnAfterMinutes: n(row.return_after_minutes, DEFAULT_RULES.returnAfterMinutes),
     willCallOffsetMinutes: n(row.will_call_offset_minutes, DEFAULT_RULES.willCallOffsetMinutes),
@@ -141,17 +153,21 @@ export const ROAD_FACTOR = 1.3
  * The pickup time to suggest for an appointment. 'fixed' leaves the lead time
  * before the appointment; 'distance' adds the drive at the average speed when
  * the trip distance is known (otherwise it falls back to the lead time alone).
+ * 'driver' shows this estimate (early arrival + drive) until planPickup has
+ * checked the drivers; without a distance it uses the lead time.
  */
 export function suggestPickupTime(
   appointmentTime: string,
-  rules: Pick<DispatchRules, "pickupCalc" | "pickupLeadMinutes" | "averageSpeedMph"> & { serviceLevels?: ServiceLevels },
+  rules: Pick<DispatchRules, "pickupCalc" | "pickupLeadMinutes" | "averageSpeedMph"> & { serviceLevels?: ServiceLevels; arriveEarlyMinutes?: number },
   miles?: number | null,
   spaceType?: string | null
 ): string | null {
   const appt = toMinutes(appointmentTime)
   if (appt == null) return null
-  let lead = rules.pickupLeadMinutes + loadMinutes(rules.serviceLevels, spaceType)
-  if (rules.pickupCalc === "distance" && miles != null && miles > 0) {
+  const known = miles != null && miles > 0
+  const early = rules.pickupCalc === "driver" && known ? (rules.arriveEarlyMinutes ?? DEFAULT_RULES.arriveEarlyMinutes) : rules.pickupLeadMinutes
+  let lead = early + loadMinutes(rules.serviceLevels, spaceType)
+  if (rules.pickupCalc !== "fixed" && known) {
     lead += Math.ceil(((miles * ROAD_FACTOR) / rules.averageSpeedMph) * 60)
   }
   return fromMinutes(appt - lead)

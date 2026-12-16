@@ -51,6 +51,8 @@ export type PlanDriver = {
   capabilities: Capability[] | null
   /** Where the driver starts the day, when known. */
   start: LatLon
+  /** What `start` is, for reasons: "the garage", "their current location". */
+  startLabel?: string
   /**
    * The driver's shift windows that day. Undefined/null: no shift pattern
    * recorded, so any time is allowed. An empty array: off that day.
@@ -80,6 +82,14 @@ export type PlanOptions = {
   relaxedPass?: boolean
   /** Unit for distances in the reasons shown to the dispatcher (the org's metrics). Distances are computed in miles. */
   distanceUnit?: DistanceUnit
+  /** Real road distances where the map service gave them, by roadKey(from, to); the rest are estimated. */
+  road?: RoadTable
+}
+
+export type RoadTable = Map<string, { miles: number; minutes: number }>
+
+export function roadKey(from: string, to: string): string {
+  return `${from}>${to}`
 }
 
 export type ProposedAssignment = {
@@ -173,6 +183,14 @@ function driveMinutes(miles: number, speedMph: number): number {
   return Math.ceil((miles / speedMph) * 60)
 }
 
+/** Miles and minutes between two points: by road when known, otherwise estimated. */
+function travelBetween(a: LatLon, b: LatLon, ctx: Ctx): { miles: number; minutes: number } | null {
+  const known = a && b ? ctx.road?.get(roadKey(a, b)) : undefined
+  if (known) return known
+  const miles = roadMiles(a, b)
+  return miles == null ? null : { miles, minutes: driveMinutes(miles, ctx.speedMph) }
+}
+
 /** The space type a trip needs, as a capability (null = any vehicle). */
 export function requiredCapability(spaceType: string | null): Capability | null {
   return spaceType === "wch" || spaceType === "str" ? spaceType : null
@@ -212,8 +230,9 @@ export function driverCapabilities(vehicles: (Capability[] | null)[]): Capabilit
   return [...new Set(known.flat())]
 }
 
-type Ctx = Required<Omit<PlanOptions, "serviceLevels" | "relaxedPass" | "distanceUnit">> & {
+type Ctx = Required<Omit<PlanOptions, "serviceLevels" | "relaxedPass" | "distanceUnit" | "road">> & {
   serviceLevels?: ServiceLevels
+  road?: RoadTable
   /** Minutes a driver may arrive late (0 in the strict pass). */
   graceMinutes: number
 }
@@ -256,7 +275,7 @@ function freeAfter(b: Block, sameTrip: boolean, ctx: Ctx): number {
   return sameTrip ? b.dropAt : b.dropAt + ctx.bufferMinutes
 }
 
-type Fit = { ok: true; deadheadMiles: number | null; fromLabel: string } | { ok: false; why: Rejection; detail: string }
+type Fit = { ok: true; deadheadMiles: number | null; travelMinutes: number | null; firstOfDay: boolean; fromLabel: string } | { ok: false; why: Rejection; detail: string }
 
 /** Whether one leg fits a driver's (sorted) day. */
 function fitLeg(leg: Block, day: Block[], driver: PlanDriver, ctx: Ctx): Fit {
@@ -279,23 +298,22 @@ function fitLeg(leg: Block, day: Block[], driver: PlanDriver, ctx: Ctx): Fit {
   const prev = [...day].reverse().find((b) => b.start <= leg.start)
   const next = day.find((b) => b.start > leg.start)
   const from = prev ? prev.to : driver.start
-  const deadhead = roadMiles(from, leg.from)
-  const travel = deadhead == null ? 0 : driveMinutes(deadhead, ctx.speedMph)
+  const way = travelBetween(from, leg.from, ctx)
+  const travel = way?.minutes ?? 0
   const readyAt = prev ? freeAfter(prev, prev.tripId === leg.tripId, ctx) : driver.shifts?.find((s) => leg.start >= s.start)?.start
   if (readyAt != null && readyAt + travel > leg.start + ctx.graceMinutes) {
     const where = prev ? `drop-off of trip ${prev.label} (${clock(prev.dropAt)})` : `shift start (${clock(readyAt)})`
     return { ok: false, why: "unreachable", detail: `needs ${travel} min from the ${where}` }
   }
   if (next) {
-    const onward = roadMiles(leg.to, next.from)
-    const nextTravel = onward == null ? 0 : driveMinutes(onward, ctx.speedMph)
+    const nextTravel = travelBetween(leg.to, next.from, ctx)?.minutes ?? 0
     const free = freeAfter(leg, next.tripId === leg.tripId, ctx)
     if (free + nextTravel > next.start + ctx.graceMinutes) {
       return { ok: false, why: "next", detail: `would be late for trip ${next.label} at ${clock(next.start)}` }
     }
   }
-  const fromLabel = prev ? `the drop-off of trip ${prev.label}` : "their start location"
-  return { ok: true, deadheadMiles: deadhead, fromLabel }
+  const fromLabel = prev ? `the drop-off of trip ${prev.label}` : (driver.startLabel ?? "their start location")
+  return { ok: true, deadheadMiles: way?.miles ?? null, travelMinutes: way?.minutes ?? null, firstOfDay: !prev, fromLabel }
 }
 
 function insert(day: Block[], blocks: Block[]): Block[] {
@@ -315,6 +333,25 @@ function fmtMiles(m: number, unit: DistanceUnit): string {
   return formatDistance(m, unit)
 }
 
+/** Whether a driver's vehicle can carry the space type: 'unknown' when it isn't recorded and that is allowed. */
+function capabilityFor(driver: PlanDriver, need: Capability | null, ctx: Ctx): "yes" | "unknown" | "no" {
+  if (!need) return "yes"
+  if (driver.capabilities == null) return ctx.unknownCapability === "refuse" ? "no" : "unknown"
+  return driver.capabilities.includes(need) ? "yes" : "no"
+}
+
+/** Whether all of a trip's legs fit a driver's day; the fit returned is the first leg's. */
+function fitTrip(blocks: Block[], day: Block[], driver: PlanDriver, ctx: Ctx): Fit {
+  let first: Fit | null = null
+  for (const leg of blocks) {
+    const fit = fitLeg(leg, day, driver, ctx)
+    if (!fit.ok) return fit
+    first ??= fit
+    day = insert(day, [leg])
+  }
+  return first ?? { ok: false, why: "busy", detail: "no pickup time" }
+}
+
 type Attempt =
   | { ok: true; pick: Candidate }
   | { ok: false; rejections: Map<Rejection, number>; need: Capability | null }
@@ -327,33 +364,14 @@ function tryPlace(trip: PlanTrip, blocks: Block[], active: PlanDriver[], days: M
   const reject = (why: Rejection) => rejections.set(why, (rejections.get(why) ?? 0) + 1)
 
   for (const driver of active) {
-    let capabilityUnknown = false
-    if (need) {
-      if (driver.capabilities == null) {
-        if (ctx.unknownCapability === "refuse") {
-          reject("capability")
-          continue
-        }
-        capabilityUnknown = true
-      } else if (!driver.capabilities.includes(need)) {
-        reject("capability")
-        continue
-      }
+    const capability = capabilityFor(driver, need, ctx)
+    if (capability === "no") {
+      reject("capability")
+      continue
     }
-    let day = days.get(driver.id) ?? []
-    let first: Fit | null = null
-    let failed: Rejection | null = null
-    for (const leg of blocks) {
-      const fit = fitLeg(leg, day, driver, ctx)
-      if (!fit.ok) {
-        failed = fit.why
-        break
-      }
-      first ??= fit
-      day = insert(day, [leg])
-    }
-    if (failed || !first || !first.ok) {
-      reject(failed ?? "busy")
+    const first = fitTrip(blocks, days.get(driver.id) ?? [], driver, ctx)
+    if (!first.ok) {
+      reject(first.why)
       continue
     }
     candidates.push({
@@ -361,13 +379,26 @@ function tryPlace(trip: PlanTrip, blocks: Block[], active: PlanDriver[], days: M
       deadheadMiles: first.deadheadMiles,
       fromLabel: first.fromLabel,
       tripCount: counts.get(driver.id) ?? 0,
-      capabilityUnknown,
+      capabilityUnknown: capability === "unknown",
       blocks,
     })
   }
 
   const pick = choose(candidates, ctx.tieMiles)
   return pick ? { ok: true, pick } : { ok: false, rejections, need }
+}
+
+function contextFor(options: PlanOptions): Ctx {
+  return {
+    speedMph: options.speedMph && options.speedMph > 0 ? options.speedMph : AUTO_ASSIGN_DEFAULTS.speedMph,
+    bufferMinutes: options.bufferMinutes ?? AUTO_ASSIGN_DEFAULTS.bufferMinutes,
+    unknownLegMinutes: options.unknownLegMinutes ?? AUTO_ASSIGN_DEFAULTS.unknownLegMinutes,
+    tieMiles: options.tieMiles ?? AUTO_ASSIGN_DEFAULTS.tieMiles,
+    unknownCapability: options.unknownCapability ?? AUTO_ASSIGN_DEFAULTS.unknownCapability,
+    serviceLevels: options.serviceLevels,
+    road: options.road,
+    graceMinutes: 0,
+  }
 }
 
 /** A relaxed pass can help only when timing was the problem, not the vehicle or the shift. */
@@ -388,15 +419,7 @@ function timingOnly(rejections: Map<Rejection, number>): boolean {
  * is proposed as "Tight", for the dispatcher to check.
  */
 export function planAutoAssign(trips: PlanTrip[], drivers: PlanDriver[], options: PlanOptions = {}): AutoAssignPlan {
-  const ctx: Ctx = {
-    speedMph: options.speedMph && options.speedMph > 0 ? options.speedMph : AUTO_ASSIGN_DEFAULTS.speedMph,
-    bufferMinutes: options.bufferMinutes ?? AUTO_ASSIGN_DEFAULTS.bufferMinutes,
-    unknownLegMinutes: options.unknownLegMinutes ?? AUTO_ASSIGN_DEFAULTS.unknownLegMinutes,
-    tieMiles: options.tieMiles ?? AUTO_ASSIGN_DEFAULTS.tieMiles,
-    unknownCapability: options.unknownCapability ?? AUTO_ASSIGN_DEFAULTS.unknownCapability,
-    serviceLevels: options.serviceLevels,
-    graceMinutes: 0,
-  }
+  const ctx = contextFor(options)
   const relaxed: Ctx = {
     ...ctx,
     speedMph: ctx.speedMph * RELAXED_PASS.speedFactor,
@@ -527,4 +550,96 @@ function whyNot(rejections: Map<Rejection, number>, need: Capability | null): st
     .map(([why, n]) => `${n} ${REJECTION_LABEL[why]}`)
     .join(", ")
   return `No driver fits (${total} checked): ${detail}.`
+}
+
+export type PickupRequest = {
+  /** The trip being booked; its pickup time is what gets worked out. */
+  trip: Omit<PlanTrip, "pickupMinutes" | "appointmentMinutes" | "durationMinutes">
+  appointmentMinutes: number
+  /** Minutes driving from the pickup to the appointment. */
+  rideMinutes: number
+  /** How long before the appointment the passenger should arrive. */
+  arriveEarlyMinutes: number
+}
+
+export type PickupOption = {
+  driverId: number
+  name: string
+  /** Minutes after midnight. */
+  pickupMinutes: number
+  /** Empty miles and minutes to the pickup; null when where the driver will be is unknown. */
+  deadheadMiles: number | null
+  deadheadMinutes: number | null
+  /** Where they come from: "the garage", "the drop-off of trip 1042". */
+  fromLabel: string
+  tripCount: number
+  capabilityUnknown: boolean
+}
+
+export type PickupPlan = {
+  /** The pickup that gets the passenger there `arriveEarlyMinutes` early; null when it would fall before midnight. */
+  idealMinutes: number | null
+  /** Every driver who gets the passenger there on time, fewest empty miles first. */
+  options: PickupOption[]
+  unavailable: { driverId: number; reason: string }[]
+}
+
+/**
+ * The pickup time for a trip with an appointment, from where each driver will be: the garage (or
+ * other start) before their first trip, otherwise the drop-off before this one. Each driver is
+ * tried at the ideal pickup, then at later ones down to arriving exactly on time, so a driver who
+ * finishes nearby a few minutes later still gets the trip, with the pickup moved to when they can
+ * be there. The closest driver comes first.
+ */
+export function planPickup(req: PickupRequest, drivers: PlanDriver[], options: PlanOptions = {}): PickupPlan {
+  const ctx = contextFor(options)
+  const need = requiredCapability(req.trip.spaceType)
+  const legTime = Math.max(Math.ceil(req.rideMinutes) + loadMinutes(ctx.serviceLevels, req.trip.spaceType), 5)
+  const latest = req.appointmentMinutes - legTime
+  if (latest < 0) return { idealMinutes: null, options: [], unavailable: [] }
+  const ideal = Math.max(latest - Math.max(req.arriveEarlyMinutes, 0), 0)
+
+  const found: PickupOption[] = []
+  const unavailable: PickupPlan["unavailable"] = []
+  for (const driver of drivers) {
+    if (!driver.active) continue
+    const capability = capabilityFor(driver, need, ctx)
+    if (capability === "no") {
+      unavailable.push({ driverId: driver.id, reason: `their vehicle isn't recorded as ${need === "str" ? "stretcher" : "wheelchair"}-capable` })
+      continue
+    }
+    const day = insert([], driver.trips.flatMap((t) => tripBlocks(t, ctx)))
+    let reason = ""
+    let option: PickupOption | null = null
+    for (let at = ideal; at <= latest && !option; at++) {
+      const blocks = tripBlocks({ ...req.trip, pickupMinutes: at, appointmentMinutes: req.appointmentMinutes, durationMinutes: legTime }, ctx)
+      const fit = fitTrip(blocks, day, driver, ctx)
+      if (!fit.ok) {
+        reason = fit.detail
+      } else if (fit.firstOfDay && fit.travelMinutes != null && fit.travelMinutes > at) {
+        reason = `${formatDistance(fit.deadheadMiles ?? 0, options.distanceUnit ?? "mile", 0)} away`
+      } else {
+        option = {
+          driverId: driver.id,
+          name: driver.name,
+          pickupMinutes: at,
+          deadheadMiles: fit.deadheadMiles == null ? null : Math.round(fit.deadheadMiles * 10) / 10,
+          deadheadMinutes: fit.travelMinutes,
+          fromLabel: fit.fromLabel,
+          tripCount: driver.trips.length,
+          capabilityUnknown: capability === "unknown",
+        }
+      }
+    }
+    if (option) found.push(option)
+    else unavailable.push({ driverId: driver.id, reason })
+  }
+  found.sort(
+    (a, b) =>
+      Number(a.capabilityUnknown) - Number(b.capabilityUnknown) ||
+      (a.deadheadMiles ?? Infinity) - (b.deadheadMiles ?? Infinity) ||
+      a.tripCount - b.tripCount ||
+      a.driverId - b.driverId
+  )
+  return { idealMinutes: ideal, options: found, unavailable }
 }

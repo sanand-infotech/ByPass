@@ -30,6 +30,7 @@ import {
 import { toast } from "sonner"
 
 import { AddressField, type Address, type AddressPick } from "@/components/trips/address-field"
+import { ClosestDrivers } from "@/components/trips/closest-drivers"
 import { Button } from "@/components/ui/button"
 import {
   Command,
@@ -58,6 +59,7 @@ import {
   getTripFormOptionsAction,
   updateTripAction,
 } from "@/lib/actions/trips"
+import { suggestPickupPlanAction, type PickupPlanInput, type PickupPlanResult } from "@/lib/actions/pickup-plan"
 import type { DriverOption, TripDetail } from "@/lib/data/trips"
 import { cn } from "@/lib/utils"
 import { guardAction } from "@/lib/client/guard-action"
@@ -67,13 +69,16 @@ import { useShortcut } from "@/hooks/use-shortcut"
 import { DEFAULT_RULES, ROAD_FACTOR, suggestPickupTime, suggestReturnTime } from "@/lib/dispatch/rules"
 import { straightLineMiles, type BookingSuggestions, type LatLon, type SuggestedPlace } from "@/lib/trips/suggestions"
 import { parseMiles, parseMoney, round2 } from "@/lib/trips/trip-money"
-import { CURRENCY_INFO, DEFAULT_METRICS, DISTANCE_INFO, formatMoney, formatRate, milesToUnit, unitToMiles, type DistanceUnit } from "@/lib/metrics/units"
+import { CURRENCY_INFO, DEFAULT_METRICS, DISTANCE_INFO, formatDistance, formatMoney, formatRate, formatSpeed, milesToUnit, type DistanceUnit, unitToMiles } from "@/lib/metrics/units"
 
 // The map pulls in maplibre; load it only when there is something to show.
 const RoutePreview = dynamic(() => import("@/components/trips/route-preview"), {
   ssr: false,
   loading: () => <div className="bg-muted/40 h-full w-full animate-pulse" />,
 })
+
+/** Wait for typing and clicking to settle before asking where the drivers will be. */
+const PLAN_DEBOUNCE_MS = 500
 
 type Options = Awaited<ReturnType<typeof getTripFormOptionsAction>>
 type PassengerOption = NonNullable<Options>["passengers"][number]
@@ -291,12 +296,39 @@ function tripMiles(f: FormState, fallback: number | null): number | null {
   return fallback
 }
 
+/** The closest-driver result for one set of trip details; `key` says which, so a late answer is never misapplied. */
+type Plan = { key: string; result: PickupPlanResult }
+
+/** What the closest-driver lookup needs from the form, or null until it is complete or when the org uses lead times. */
+function planInput(f: FormState, rules: Rules, editTripId: number | null): PickupPlanInput | null {
+  if (rules.pickupCalc !== "driver" || !f.date || !f.apptTime || !f.pickupPoint || !f.dropoffPoint) return null
+  const at = (p: LatLon) => ({ lat: p.lat, lon: p.lon })
+  return {
+    date: f.date,
+    appointmentTime: f.apptTime.slice(0, 5),
+    pickup: at(f.pickupPoint),
+    dropoff: at(f.dropoffPoint),
+    spaceType: f.spaceType,
+    round: f.round,
+    returnTime: f.round && f.returnTime ? f.returnTime.slice(0, 5) : null,
+    excludeTripId: editTripId,
+  }
+}
+
+/** The plan's pick-up time: the chosen driver's, else the closest driver's, else the ideal one. */
+function plannedPickup(result: PickupPlanResult, driverId: number | null): string | null {
+  if (!result.ok) return null
+  const driver = driverId == null ? result.options[0] : result.options.find((o) => o.driverId === driverId)
+  return driver?.pickupTime ?? result.pickupTime
+}
+
 /** Pick-up and return times the org's rules suggest for this form, or nothing to change. */
-function suggestTimes(f: FormState, rules: Rules, fallbackMiles: number | null) {
+function suggestTimes(f: FormState, rules: Rules, fallbackMiles: number | null, plan: Plan | null, editTripId: number | null) {
   if (!f.apptTime) return { pickupTime: null, returnTime: null }
   const full = { ...DEFAULT_RULES, ...rules }
+  const planned = plan && plan.key === JSON.stringify(planInput(f, rules, editTripId)) ? plannedPickup(plan.result, f.driverId) : null
   return {
-    pickupTime: suggestPickupTime(f.apptTime, full, tripMiles(f, fallbackMiles), f.spaceType),
+    pickupTime: planned ?? suggestPickupTime(f.apptTime, full, tripMiles(f, fallbackMiles), f.spaceType),
     returnTime: suggestReturnTime(f.apptTime, full),
   }
 }
@@ -351,6 +383,7 @@ export function TripCreateDialog({
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
   /** What was filled in automatically, with the values to go back to. */
   const [prefill, setPrefill] = useState<{ text: string; before: FormState } | null>(null)
+  const [plan, setPlan] = useState<Plan | null>(null)
   const formRef = useRef(form)
   const requestRef = useRef(0)
 
@@ -361,17 +394,46 @@ export function TripCreateDialog({
   const rules: Rules = options?.rules ?? {
     pickupCalc: DEFAULT_RULES.pickupCalc,
     pickupLeadMinutes: DEFAULT_RULES.pickupLeadMinutes,
+    arriveEarlyMinutes: DEFAULT_RULES.arriveEarlyMinutes,
     averageSpeedMph: DEFAULT_RULES.averageSpeedMph,
     returnAfterMinutes: DEFAULT_RULES.returnAfterMinutes,
     serviceLevels: DEFAULT_RULES.serviceLevels,
   }
   const fallbackMiles = editTrip?.outboundMiles ?? null
+  // Booking a finished trip again makes a new one, so only an edited trip is left out of its driver's day.
+  const editTripId = editable ? editTrip.id : null
+  const planRequest = planInput(form, rules, editTripId)
+  const planKey = planRequest ? JSON.stringify(planRequest) : null
+
+  // "Closest driver" pick-up times: asks the server once the details settle.
+  useEffect(() => {
+    if (!open || !planKey) return
+    let stale = false
+    const timer = setTimeout(async () => {
+      let result: PickupPlanResult
+      try {
+        result = await suggestPickupPlanAction(JSON.parse(planKey) as PickupPlanInput)
+      } catch {
+        result = { ok: false, error: "Couldn't check the drivers." }
+      }
+      if (stale) return
+      setPlan({ key: planKey, result })
+      setForm((prev) => {
+        const time = prev.pickupTouched ? null : plannedPickup(result, prev.driverId)
+        return time ? { ...prev, pickupTime: time } : prev
+      })
+    }, PLAN_DEBOUNCE_MS)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
+  }, [open, planKey])
 
   /** Applies a change, then re-suggests the pick-up and return times the dispatcher hasn't typed. */
   function update(patch: Partial<FormState>) {
     setForm((prev) => {
       const next = { ...prev, ...patch }
-      const s = suggestTimes(next, rules, fallbackMiles)
+      const s = suggestTimes(next, rules, fallbackMiles, plan, editTripId)
       if (!next.pickupTouched && s.pickupTime) next.pickupTime = s.pickupTime
       if (next.round && !next.returnTouched && s.returnTime) next.returnTime = s.returnTime
       return next
@@ -384,6 +446,7 @@ export function TripCreateDialog({
     setSuggestions(null)
     setLoadingSuggestions(false)
     setPrefill(null)
+    setPlan(null)
     setError(null)
   }
 
@@ -661,18 +724,27 @@ export function TripCreateDialog({
 
   const miles = tripMiles(form, fallbackMiles)
   const driveMinutes = miles != null ? Math.ceil(((miles * ROAD_FACTOR) / (rules.averageSpeedMph || 25)) * 60) : null
-  const suggestedNow = suggestTimes(form, rules, fallbackMiles)
+  const suggestedNow = suggestTimes(form, rules, fallbackMiles, plan, editTripId)
+  const currentPlan = plan && plan.key === planKey ? plan.result : null
+  const ride = currentPlan?.ok ? currentPlan.ride : null
+  const byDriver = rules.pickupCalc === "driver"
+  const planDriver = currentPlan?.ok
+    ? ((form.driverId == null ? currentPlan.options[0] : currentPlan.options.find((o) => o.driverId === form.driverId)) ?? null)
+    : null
+  const planMovedPickup = !!planDriver && currentPlan?.ok && planDriver.pickupTime !== currentPlan.pickupTime
   const pickupIsSuggested = !form.pickupTouched && !!form.apptTime && suggestedNow.pickupTime === form.pickupTime
   const level = rules.serviceLevels?.[form.spaceType]
   const loadMin = level ? level.load + level.unload : 0
   const suggestionText = pickupIsSuggested
     ? [
-        `${rules.pickupLeadMinutes} min early`,
-        rules.pickupCalc === "distance" && driveMinutes ? `~${driveMinutes} min drive` : null,
+        planMovedPickup
+          ? `when ${planDriver.name} can be there`
+          : `${byDriver && miles != null ? rules.arriveEarlyMinutes : rules.pickupLeadMinutes} min early`,
+        rules.pickupCalc !== "fixed" && (ride || driveMinutes) ? (ride ? `${ride.minutes} min drive` : `~${driveMinutes} min drive`) : null,
         loadMin > 0 ? `${loadMin} min load/unload` : null,
       ]
         .filter(Boolean)
-        .join(" + ")
+        .join(planMovedPickup ? ", " : " + ")
     : null
 
   const placeList = places.filter((p) => !p.isHome || p.uses > 0 || selectedPassenger?.address)
@@ -843,6 +915,17 @@ export function TripCreateDialog({
                       ) : null}
                     </div>
                   </div>
+
+                  {byDriver ? (
+                    <ClosestDrivers
+                      plan={currentPlan}
+                      loading={!!planKey && !currentPlan}
+                      driverId={form.driverId}
+                      onPick={(id) => update({ driverId: id })}
+                      formatTime={to12h}
+                      distanceUnit={metrics.distanceUnit}
+                    />
+                  ) : null}
 
                   <div className="bg-surface-sunken/70 flex flex-wrap items-center gap-3 rounded-lg border p-2.5">
                     <div role="radiogroup" aria-label="Trip type" className="bg-card inline-flex rounded-lg border p-0.5">
@@ -1113,10 +1196,14 @@ export function TripCreateDialog({
                   <div className="grid gap-1 p-3.5 text-sm">
                     <p className="flex items-center gap-1.5 font-medium">
                       <Route className="text-primary size-4" aria-hidden />
-                      {miles != null ? `${miles.toFixed(1)} mi straight line` : "Distance after both addresses are on the map"}
+                      {ride ? `${formatDistance(ride.miles, metrics.distanceUnit)} ${ride.byRoad ? "by road" : "(estimate)"}` : miles != null ? `${formatDistance(miles, metrics.distanceUnit)} straight line` : "Distance after both addresses are on the map"}
                     </p>
-                    {driveMinutes != null ? (
-                      <p className="text-muted-foreground text-xs">About {driveMinutes} min driving at {rules.averageSpeedMph} mph average.</p>
+                    {ride ? (
+                      <p className="text-muted-foreground text-xs">
+                        About {ride.minutes} min driving{ride.byRoad ? "" : ` at ${formatSpeed(rules.averageSpeedMph, metrics.distanceUnit)} average`}.
+                      </p>
+                    ) : driveMinutes != null ? (
+                      <p className="text-muted-foreground text-xs">About {driveMinutes} min driving at {formatSpeed(rules.averageSpeedMph, metrics.distanceUnit)} average.</p>
                     ) : null}
                     <p className="text-muted-foreground mt-1.5 flex items-center gap-1.5 text-xs">
                       <CalendarDays className="size-3.5" aria-hidden />

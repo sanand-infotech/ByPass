@@ -2,7 +2,7 @@ import { test } from "node:test"
 import assert from "node:assert/strict"
 
 import { decodePolyline, encodePolyline } from "../ola-maps/polyline.ts"
-import { mapPeliasPredictions, mapPeliasResults, mapValhallaMatrix, mapValhallaRoute, preferHomeCountry } from "./stadia-mappers.ts"
+import { mapPeliasPredictions, mapPeliasResults, mapValhallaMatrix, mapValhallaRoute, preferHomeCountry, splitAddress, inTypedPlace, townQueries, townResult } from "./stadia-mappers.ts"
 
 // Shapes from Stadia's geocoding (Pelias GeoJSON) and routing (Valhalla) responses.
 const capitol = {
@@ -135,4 +135,30 @@ test("autocomplete: home suggestions first, then other countries, no duplicates,
   const world = [feat("us1", "US"), feat("gh1", "GH"), feat("gh2", "GH"), feat("gh3", "GH")]
   const out = preferHomeCountry({ features: us }, { features: world }, "US", "autocomplete", 4).features ?? []
   assert.deepEqual(out.map((f) => f.properties?.gid), ["us1", "us2", "gh1", "gh2"])
+})
+
+test("a street the map doesn't have falls back to its town, keeping the typed street", () => {
+  const typed = splitAddress("12 Market Road, Riverside, Aba, Abia 450272")!
+  assert.deepEqual(typed, { street: "12 Market Road", places: ["Riverside", "Aba", "Abia"], zipcode: "450272" })
+  assert.deepEqual(townQueries(typed), ["Riverside, Aba, Abia", "Aba, Abia"])
+  const nz = { geometry: { coordinates: [169, -44] }, properties: { gid: "nz", name: "12 Market Road", locality: "Wanaka", layer: "address" } }
+  assert.equal(inTypedPlace(nz, typed), false)
+  assert.equal(inTypedPlace({ properties: { locality: "Abá" } }, typed), true)
+  // The town itself isn't the street: it must not replace what was typed.
+  assert.equal(inTypedPlace({ properties: { locality: "Aba", layer: "locality" } }, typed), false)
+
+  const aba = { geometry: { coordinates: [7.37, 5.11] }, properties: { gid: "aba", name: "Aba", label: "Aba, Abia, Nigeria", layer: "locality", region: "Abia" } }
+  const hit = townResult({ features: [{ ...aba, properties: { ...aba.properties, name: "Aba South", layer: "county" } }, aba] }, typed)
+  assert.equal(hit?.approximate, true)
+  assert.equal(hit?.street, "12 Market Road, Riverside")
+  assert.equal(hit?.city, "Aba")
+  assert.equal(hit?.zipcode, "450272")
+  assert.equal(townResult({ features: [nz] }, typed), null)
+})
+
+test("splitAddress: US addresses, trailing ZIP alone, and text with no town", () => {
+  assert.deepEqual(splitAddress("1 Main St, Springfield, IL 62701-1234"), { street: "1 Main St", places: ["Springfield", "IL"], zipcode: "62701-1234" })
+  assert.deepEqual(splitAddress("1 Main St, Springfield, 62701")?.places, ["Springfield"])
+  assert.equal(splitAddress("Central Hospital"), null)
+  assert.equal(splitAddress("1 Main St, 62701"), null)
 })

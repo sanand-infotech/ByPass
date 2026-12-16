@@ -8,13 +8,21 @@ import { requireCurrentUser } from "@/lib/auth/current-user"
 import { canEdit } from "@/lib/auth/permissions"
 import { createClient } from "@/lib/supabase/server"
 import { missingColumn } from "@/lib/supabase/optional-columns"
+import { parsePoint } from "@/lib/trips/suggestions"
 
 const minutes = (max: number) => z.number().int("Use whole minutes").min(0).max(max)
 
 const dispatchSettingsSchema = z.object({
   lateAfterMinutes: minutes(240),
-  pickupCalc: z.enum(["fixed", "distance"]),
+  pickupCalc: z.enum(["fixed", "distance", "driver"]),
   pickupLeadMinutes: minutes(600),
+  arriveEarlyMinutes: minutes(240),
+  garageAddress: z.string().trim().max(300).nullable().transform((v) => v || null),
+  garagePoint: z
+    .string()
+    .trim()
+    .refine((v) => parsePoint(v) != null, "Pick the garage on the map")
+    .nullable(),
   averageSpeedMph: z.number().positive("Speed must be above 0").max(120),
   returnAfterMinutes: minutes(1440),
   willCallOffsetMinutes: minutes(240),
@@ -70,6 +78,9 @@ export async function saveDispatchSettingsAction(raw: DispatchSettingsValues): P
     late_after_minutes: v.lateAfterMinutes,
     pickup_calc: v.pickupCalc,
     pickup_lead_minutes: v.pickupLeadMinutes,
+    arrive_early_minutes: v.arriveEarlyMinutes,
+    garage_address: v.garagePoint ? v.garageAddress : null,
+    garage_latlong: v.garagePoint,
     average_speed_mph: v.averageSpeedMph,
     return_after_minutes: v.returnAfterMinutes,
     will_call_offset_minutes: v.willCallOffsetMinutes,
@@ -84,6 +95,16 @@ export async function saveDispatchSettingsAction(raw: DispatchSettingsValues): P
     updated_by: user.id,
   }
   let { error } = await supabase.from("dispatch_settings").upsert(row as never, { onConflict: "org_id" })
+  // The closest-driver settings need migration 20261223000100: without it, save the rest unless they are in use.
+  if (error && ["arrive_early_minutes", "garage_address", "garage_latlong"].includes(missingColumn(error) ?? "")) {
+    if (v.pickupCalc === "driver" || v.garagePoint) {
+      return { ok: false, error: "Closest driver and the garage aren't enabled in this database yet (migration not applied)." }
+    }
+    delete row.arrive_early_minutes
+    delete row.garage_address
+    delete row.garage_latlong
+    ;({ error } = await supabase.from("dispatch_settings").upsert(row as never, { onConflict: "org_id" }))
+  }
   // Levels of service and claim identifiers come in a later migration: save the rest without them.
   if (error && ["service_levels", "billing_npi", "billing_tax_id", "billing_address"].includes(missingColumn(error) ?? "")) {
     delete row.service_levels

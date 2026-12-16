@@ -38,6 +38,8 @@ export type PeliasFeature = {
     country_code?: string
     /** 0..1, how well the feature matches the search text (search only, not autocomplete). */
     confidence?: number
+    /** What the feature is: "address", "street", "venue", "locality"… */
+    layer?: string
   }
 }
 
@@ -141,6 +143,53 @@ export function preferHomeCountry(
     if (out.length >= limit) break
   }
   return { features: out }
+}
+
+export type TypedAddress = {
+  street: string
+  /** What follows the street: area, town, state, country. */
+  places: string[]
+  zipcode: string
+}
+
+/** Splits "12 Main St, Canton, MA 02021", or null when there is nothing after the street. */
+export function splitAddress(text: string): TypedAddress | null {
+  const parts = text.split(",").map((s) => s.trim()).filter(Boolean)
+  let zipcode = ""
+  const last = parts.at(-1)?.match(/^(.*?)\s*\b(\d{4,6}(?:-\d{4})?)$/)
+  if (parts.length > 1 && last) {
+    zipcode = last[2]
+    parts.splice(-1, 1, ...(last[1].trim() ? [last[1].trim()] : []))
+  }
+  return parts.length > 1 ? { street: parts[0], places: parts.slice(1), zipcode } : null
+}
+
+export const plain = (s: string | undefined) => (s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim()
+
+/** Whether a result is a street, building or venue in one of the places typed after the street (not the place itself). */
+export function inTypedPlace(f: PeliasFeature, typed: TypedAddress): boolean {
+  const p = f.properties ?? {}
+  if (/^(neighbourhood|borough|locality|localadmin|county|macrocounty|region|macroregion|country|postalcode)$/.test(p.layer ?? "")) return false
+  const places = typed.places.map(plain)
+  return [p.locality, p.localadmin, p.borough, p.neighbourhood].some((v) => !!v && places.includes(plain(v)))
+}
+
+/** Searches that find just the town of a typed address, most specific first. */
+export function townQueries(typed: TypedAddress): string[] {
+  const n = typed.places.length
+  return n > 2 ? [typed.places.slice(-3).join(", "), typed.places.slice(-2).join(", ")] : [typed.places.join(", ")]
+}
+
+/** The town from a townQueries search, carrying the street as typed; null when none of them is the town. */
+export function townResult(data: PeliasResponse | null | undefined, typed: TypedAddress): OlaGeocodeResult | null {
+  const places = typed.places.map(plain)
+  const town = (data?.features ?? []).find(
+    (f) => /^(locality|localadmin|borough)$/.test(f.properties?.layer ?? "") && places.includes(plain(f.properties?.name))
+  )
+  const hit = town ? mapPeliasFeature(town) : null
+  if (!hit) return null
+  const before = typed.places.slice(0, places.indexOf(plain(town?.properties?.name)))
+  return { ...hit, street: [typed.street, ...before].join(", "), city: hit.city || hit.name, zipcode: typed.zipcode, approximate: true }
 }
 
 export type ValhallaRoute = {

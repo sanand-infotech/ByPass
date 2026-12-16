@@ -6,6 +6,7 @@ import { useState, useTransition } from "react"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { GarageField } from "@/components/settings/garage-field"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -13,7 +14,11 @@ import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { saveDispatchSettingsAction, type DispatchSettingsValues } from "@/lib/actions/dispatch-settings"
 import { SERVICE_LEVEL_LABEL, suggestPickupTime, suggestReturnTime, type DispatchRules, type ServiceLevelKey } from "@/lib/dispatch/rules"
+import { formatDistance, milesToUnit, unitToMiles, type DistanceUnit } from "@/lib/metrics/units"
 import { cn } from "@/lib/utils"
+
+/** The example trip's length: 5 miles, a round 8 km. */
+const EXAMPLE_MILES = 5
 
 function NumberField({
   id,
@@ -57,11 +62,25 @@ function NumberField({
 }
 
 /** Scheduling rules and default rates for the org. Read-only unless `canEdit` (org admin). */
-export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: DispatchRules; canEdit: boolean; enabled: boolean }) {
+export function DispatchRulesForm({
+  initial,
+  canEdit,
+  enabled,
+  distanceUnit,
+}: {
+  initial: DispatchRules
+  canEdit: boolean
+  enabled: boolean
+  /** The speed is stored in mph and shown in this unit. */
+  distanceUnit: DistanceUnit
+}) {
   const [v, setV] = useState<DispatchSettingsValues>({
     lateAfterMinutes: initial.lateAfterMinutes,
     pickupCalc: initial.pickupCalc,
     pickupLeadMinutes: initial.pickupLeadMinutes,
+    arriveEarlyMinutes: initial.arriveEarlyMinutes,
+    garageAddress: initial.garageAddress,
+    garagePoint: initial.garagePoint,
     averageSpeedMph: initial.averageSpeedMph,
     returnAfterMinutes: initial.returnAfterMinutes,
     willCallOffsetMinutes: initial.willCallOffsetMinutes,
@@ -79,8 +98,8 @@ export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: Disp
   const addr = v.billingAddress ?? { street: "", city: "", state: "", zipcode: "", phone: "" }
   const setAddr = (k: keyof typeof addr, val: string) => setV((p) => ({ ...p, billingAddress: { ...addr, [k]: val } }))
   const asRules = v as unknown as DispatchRules
-  const example = suggestPickupTime("10:00", asRules, 8)
-  const exampleWch = suggestPickupTime("10:00", asRules, 8, "wch")
+  const example = suggestPickupTime("10:00", asRules, EXAMPLE_MILES)
+  const exampleWch = suggestPickupTime("10:00", asRules, EXAMPLE_MILES, "wch")
   const exampleReturn = suggestReturnTime("10:00", asRules)
   const setLevel = (k: ServiceLevelKey, part: "load" | "unload", n: number) =>
     setV((p) => ({ ...p, serviceLevels: { ...p.serviceLevels, [k]: { ...p.serviceLevels[k], [part]: n } } as DispatchSettingsValues["serviceLevels"] }))
@@ -112,6 +131,11 @@ export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: Disp
           <div className="grid gap-2" role="radiogroup" aria-label="Pickup time calculation">
             {(
               [
+                [
+                  "driver",
+                  "Closest driver",
+                  "Pickup = appointment − drive to it, checked against where each driver will be: the garage before their first trip, then their previous drop-off. Suggests the driver with the shortest drive to the pickup.",
+                ],
                 ["fixed", "Fixed lead time", "Pickup = appointment − lead time."],
                 ["distance", "Lead time + drive time", "Adds the drive at the average speed when the trip's distance is known (editing a trip or booking it again); otherwise the lead time alone."],
               ] as const
@@ -134,20 +158,39 @@ export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: Disp
             ))}
           </div>
           <div className="grid gap-5 sm:grid-cols-3">
-            <NumberField id="lead" label="Lead time" suffix="min before" value={v.pickupLeadMinutes} onChange={set("pickupLeadMinutes")} disabled={disabled} />
+            {v.pickupCalc === "driver" ? (
+              <NumberField
+                id="early"
+                label="Arrive early"
+                suffix="min before"
+                hint="How long before the appointment the passenger should be there."
+                value={v.arriveEarlyMinutes}
+                onChange={set("arriveEarlyMinutes")}
+                disabled={disabled}
+              />
+            ) : (
+              <NumberField id="lead" label="Lead time" suffix="min before" value={v.pickupLeadMinutes} onChange={set("pickupLeadMinutes")} disabled={disabled} />
+            )}
             <NumberField
               id="speed"
               label="Average speed"
-              suffix="mph"
+              suffix={distanceUnit === "km" ? "km/h" : "mph"}
               step={0.5}
-              value={v.averageSpeedMph}
-              onChange={set("averageSpeedMph")}
-              disabled={disabled || v.pickupCalc !== "distance"}
+              value={Math.round(milesToUnit(v.averageSpeedMph, distanceUnit) * 10) / 10}
+              onChange={(n) => set("averageSpeedMph")(Math.round(unitToMiles(n, distanceUnit) * 100) / 100)}
+              hint={v.pickupCalc === "driver" ? "Used when the map has no road time." : undefined}
+              disabled={disabled || v.pickupCalc === "fixed"}
             />
             <NumberField id="return" label="Return pickup" suffix="min after" hint="After the appointment, for round trips." value={v.returnAfterMinutes} onChange={set("returnAfterMinutes")} disabled={disabled} />
           </div>
+          <GarageField
+            address={v.garageAddress}
+            point={v.garagePoint}
+            onChange={(g) => setV((p) => ({ ...p, garageAddress: g.address, garagePoint: g.point }))}
+            disabled={disabled}
+          />
           <p className="text-muted-foreground text-xs">
-            Example: a 10:00 appointment{v.pickupCalc === "distance" ? " 8 miles away" : ""} is picked up at <strong className="text-foreground">{example ?? "—"}</strong>
+            Example: a 10:00 appointment{v.pickupCalc !== "fixed" ? ` ${formatDistance(EXAMPLE_MILES, distanceUnit, 0)} away` : ""} is picked up at <strong className="text-foreground">{example ?? "—"}</strong>
             {" "}(<strong className="text-foreground">{exampleWch ?? "—"}</strong> in a wheelchair) and the return pickup is{" "}
             <strong className="text-foreground">{exampleReturn ?? "—"}</strong>.
           </p>
@@ -157,7 +200,7 @@ export function DispatchRulesForm({ initial, canEdit, enabled }: { initial: Disp
       <Card>
         <CardHeader>
           <CardTitle>Levels of service</CardTitle>
-          <CardDescription>Minutes to load the passenger at pickup and unload at drop-off. Both are added to the pickup lead time.</CardDescription>
+          <CardDescription>Minutes to load the passenger at pickup and unload at drop-off. Both are added to the time allowed before the appointment.</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-[1fr_auto_auto]">
