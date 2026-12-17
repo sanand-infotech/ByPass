@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { claimsAal, cleanTotpCode, hasVerifiedTotp, mfaGate, tokenAal } from "./mfa.ts"
+import { claimsAal, cleanTotpCode, hasVerifiedTotp, mfaGate, tokenAal, verifiedTotpIds } from "./mfa.ts"
 
 test("a verified authenticator needs a code until the session is aal2", () => {
   assert.equal(mfaGate({ hasVerifiedFactor: true, aal: "aal1", required: false }), "challenge")
@@ -35,4 +35,16 @@ test("codes are six digits, spaces ignored", () => {
   assert.equal(cleanTotpCode("123 456"), "123456")
   assert.equal(cleanTotpCode("12345"), null)
   assert.equal(cleanTotpCode("12a456"), null)
+})
+
+test("verifiedTotpIds lists only verified authenticator apps", () => {
+  assert.deepEqual(
+    verifiedTotpIds([
+      { id: "a", factor_type: "totp", status: "verified" },
+      { id: "b", factor_type: "totp", status: "unverified" },
+      { id: "c", factor_type: "phone", status: "verified" },
+    ]),
+    ["a"]
+  )
+  assert.deepEqual(verifiedTotpIds(undefined), [])
 })

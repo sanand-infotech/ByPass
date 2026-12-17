@@ -1076,14 +1076,15 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       },
       {
         type: "tip",
-        text: "Organization owners must use two-step sign-in: the first time an owner signs in after this change, the portal asks them to set it up before anything else. Other team members can turn it on or off in Settings.",
+        text: "Organization owners must use two-step sign-in: the first time an owner signs in after this change, the portal asks them to set it up before anything else. Other team members can turn it on or off in Settings. Turning it off, resetting it and changing your password all ask for a current code.",
       },
       { type: "h", text: "Lost or replaced phone" },
       {
         type: "list",
         items: [
-          "Team members: ask your organization owner. In Team & Access, they open your access and choose Reset two-step sign-in. You can then sign in with your password and set it up again.",
-          "Owners: contact ByPass support; they can reset it for you.",
+          "New phone, old one still working: open Settings → Security, choose Reset authenticator, enter the current code from the old phone, then scan the new QR code.",
+          "Lost phone, team members: ask your organization owner. In Team & Access, they open your access and choose Reset two-step sign-in. You can then sign in with your password and set it up again.",
+          "Lost phone, owners: contact ByPass support; they can reset it for you.",
         ],
       },
     ],

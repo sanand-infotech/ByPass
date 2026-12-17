@@ -29,6 +29,14 @@ export function hasVerifiedTotp(factors: unknown): boolean {
   })
 }
 
+/** Ids of a Supabase user's verified authenticator apps (TOTP). */
+export function verifiedTotpIds(factors: unknown): string[] {
+  if (!Array.isArray(factors)) return []
+  return factors
+    .filter((f) => f && typeof f === "object" && f.factor_type === "totp" && f.status === "verified" && typeof f.id === "string")
+    .map((f) => f.id as string)
+}
+
 /** The `aal` claim of a Supabase access token. Only call this on a token Supabase Auth has already validated. */
 export function tokenAal(token: string | null | undefined): Aal | null {
   if (!token) return null

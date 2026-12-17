@@ -3,35 +3,53 @@
 import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { KeyRound, Loader2, ShieldCheck } from "lucide-react"
+import { KeyRound, Loader2, RefreshCw, ShieldCheck } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { createClient } from "@/lib/supabase/client"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { removeMyTwoStep } from "@/lib/actions/two-step"
+import { guarded } from "@/lib/client/guard-action"
 
-/** Settings → Security: two-step sign-in status, set up, and (when not required) turn off. */
+type Mode = "reset" | "off"
+
+/**
+ * Settings → Security: two-step sign-in status, set up, reset the authenticator (new phone) and, when not
+ * required, turn it off. Reset and turn off both need a current code from the app (checked on the server).
+ */
 export function TwoStepSection({ on, required }: { on: boolean; required: boolean }) {
   const router = useRouter()
-  const [confirming, setConfirming] = useState(false)
+  const [mode, setMode] = useState<Mode | null>(null)
+  const [code, setCode] = useState("")
+  const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  async function turnOff() {
+  function close() {
+    setMode(null)
+    setCode("")
+    setError(null)
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!mode) return
     setBusy(true)
-    const supabase = createClient()
-    const { data } = await supabase.auth.mfa.listFactors()
-    for (const f of data?.all ?? []) {
-      if (f.factor_type !== "totp") continue
-      const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id })
-      if (error) {
-        setBusy(false)
-        toast.error("Couldn't turn off two-step sign-in. Sign out and in again, then try once more.")
-        return
-      }
-    }
-    await supabase.auth.refreshSession()
+    setError(null)
+    const res = await guarded(removeMyTwoStep)({ code, mode })
     setBusy(false)
-    setConfirming(false)
-    toast.success("Two-step sign-in is off")
+    if (!res.ok) {
+      setError(res.error)
+      setCode("")
+      return
+    }
+    close()
+    if (res.next) {
+      toast.success("Old authenticator removed. Scan the new QR code to finish.")
+      router.replace(res.next)
+    } else {
+      toast.success("Two-step sign-in is off")
+    }
     router.refresh()
   }
 
@@ -53,7 +71,7 @@ export function TwoStepSection({ on, required }: { on: boolean; required: boolea
   }
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-3">
       <p className="flex items-start gap-2 text-sm">
         <ShieldCheck className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
@@ -65,20 +83,61 @@ export function TwoStepSection({ on, required }: { on: boolean; required: boolea
           </span>
         </span>
       </p>
-      {required ? null : confirming ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-sm">Turn it off?</span>
-          <Button type="button" variant="destructive" size="sm" onClick={turnOff} disabled={busy}>
-            {busy ? <Loader2 className="size-4 animate-spin" /> : "Turn off"}
-          </Button>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
-            Cancel
-          </Button>
-        </div>
+
+      {mode ? (
+        <form onSubmit={onSubmit} className="bg-muted/40 grid gap-3 rounded-lg border p-3" noValidate>
+          <p className="text-sm">
+            {mode === "reset"
+              ? "Moving to a new phone? Enter the current code from your old authenticator app. It is removed, then you scan a new QR code."
+              : "Enter the current code from your authenticator app to turn two-step sign-in off."}
+          </p>
+          <div className="grid gap-1.5 sm:max-w-48">
+            <Label htmlFor="two-step-code">Code from the app</Label>
+            <Input
+              id="two-step-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={7}
+              placeholder="123456"
+              className="text-center font-mono tracking-[0.3em]"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              disabled={busy}
+              autoFocus
+              required
+            />
+          </div>
+          {error ? (
+            <p role="alert" className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm">
+              {error}
+            </p>
+          ) : null}
+          <p className="text-muted-foreground text-xs">
+            {required
+              ? "Lost your phone? Contact ByPass support to reset it."
+              : "Lost your phone? Ask your organization owner to reset it in Team & Access."}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" variant={mode === "off" ? "destructive" : "default"} disabled={busy}>
+              {busy ? <Loader2 className="size-4 animate-spin" /> : mode === "reset" ? "Reset authenticator" : "Turn off"}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={close} disabled={busy}>
+              Cancel
+            </Button>
+          </div>
+        </form>
       ) : (
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setConfirming(true)}>
-          Turn off two-step sign-in
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={() => setMode("reset")}>
+            <RefreshCw className="size-4" />
+            Reset authenticator
+          </Button>
+          {required ? null : (
+            <Button type="button" variant="outline" size="sm" onClick={() => setMode("off")}>
+              Turn off two-step sign-in
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )

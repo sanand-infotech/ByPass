@@ -113,6 +113,7 @@ Office users can add an authenticator app (Supabase TOTP); **organization owners
 - `src/proxy.ts` checks the factors from Supabase Auth (`getUser`, not the cookie) and sends `aal1` sessions to `/mfa` (API: 401 `mfa_required`).
 - The console layout sends owners without an authenticator to `/mfa/setup`.
 - `/api/v1` refuses office-user tokens the same way (`mfa_required`, or `mfa_setup_required` for owners).
+- Step-up: changing your password, resetting your authenticator (Settings → Security → Reset authenticator) and turning it off all need a fresh code, checked on the server (`verifyMyTotpCode` in `lib/auth/mfa-server.ts`).
 - Owners can reset a team member's authenticator in Team & Access (lost phone). Owners themselves: a platform admin resets it from the root console (organisation → owner).
 - Root console: the platform API (`lib/api/platform-auth.ts`) requires two-step sign-in for **every platform admin** (`mfa_required` / `mfa_setup_required`); the console sends them to its own `/mfa` and `/mfa/setup`. Platform admins can reset any organisation user's authenticator (organisation page → Reset two-step). A platform admin's own lost authenticator is removed in the Supabase dashboard (Authentication → user → MFA factors).
 
