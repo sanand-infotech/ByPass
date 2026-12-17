@@ -10,7 +10,9 @@ import { PersonAvatar } from "@/components/shared/person-avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { TwoStepSection } from "@/components/settings/two-step-section"
 import { requireCurrentUser } from "@/lib/auth/current-user"
+import { getMfaState } from "@/lib/auth/mfa-server"
 import { FEATURES, LEVEL_LABEL, accessRoleLabel, type AccessLevel } from "@/lib/auth/access"
 import { getOrgMetrics } from "@/lib/data/org-metrics"
 import { getOrgOwnerName, getOrgProfile } from "@/lib/data/org-profile"
@@ -53,7 +55,10 @@ export default async function SettingsPage() {
   const user = await requireCurrentUser()
   const supabase = await createClient()
 
-  const { data: profile } = await supabase.from("users").select("mobile, address").eq("uuid", user.uuid).maybeSingle()
+  const [{ data: profile }, mfa] = await Promise.all([
+    supabase.from("users").select("mobile, address").eq("uuid", user.uuid).maybeSingle(),
+    getMfaState(),
+  ])
   const address = parseAddress(profile?.address)
   const [metrics, org, ownerName] = user.orgId
     ? await Promise.all([getOrgMetrics(user.orgId), getOrgProfile(user.orgId), getOrgOwnerName(user.orgId)])
@@ -196,14 +201,17 @@ export default async function SettingsPage() {
             ) : null}
           </Card>
 
-          <Card>
+          <Card id="security">
             <CardHeader>
               <SectionTitle icon={ShieldCheck}>Security</SectionTitle>
               <CardDescription>Signed in as {user.email}</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-2">
-              <ChangePasswordDialog />
-              <SettingsSignOutButton />
+            <CardContent className="grid gap-4">
+              <TwoStepSection on={mfa?.hasVerifiedFactor ?? false} required={isOwner} />
+              <div className="flex flex-wrap items-center gap-2 border-t pt-4">
+                <ChangePasswordDialog />
+                <SettingsSignOutButton />
+              </div>
             </CardContent>
           </Card>
         </div>

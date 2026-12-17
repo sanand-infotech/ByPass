@@ -25,6 +25,8 @@ export default async function AppLayout({
 
   if (result.status === "unauthenticated") redirect("/login")
   if (result.status === "denied" && result.reason === "must-change-password") redirect("/set-password")
+  if (result.status === "denied" && result.reason === "mfa-setup") redirect("/mfa/setup")
+  if (result.status === "denied" && result.reason === "mfa-challenge") redirect("/mfa")
   if (result.status === "denied") return <AccessDenied reason={result.reason} />
 
   const { user } = result

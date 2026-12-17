@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FEATURES, LEVEL_LABEL, accessRoleLabel, type AccessLevel } from "@/lib/auth/access"
 import { requireOwner } from "@/lib/auth/require-feature"
 import { getDesktopUsers } from "@/lib/data/desktop-users"
+import { twoStepStatus } from "@/lib/data/team-two-step"
 import { NoOrgNotice, PageHeader, PageShell } from "@/components/shared/page-header"
 
 export const metadata: Metadata = { title: "Team & Access" }
@@ -51,6 +52,7 @@ export default async function TeamPage() {
 
   // The owner is shown in the banner above with full access; only team members are listed and editable.
   const users = (await getDesktopUsers(user.orgId)).filter((u) => u.uuid !== user.uuid)
+  const twoStep = await twoStepStatus(users.map((u) => u.uuid))
 
   return (
     <PageShell>
@@ -98,6 +100,7 @@ export default async function TeamPage() {
                 <TableHead className="w-12" />
                 <TableHead>Name</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="whitespace-nowrap">Two-step</TableHead>
                 <TableHead>Role</TableHead>
                 {FEATURES.map((f) => (
                   <TableHead key={f.id} title={f.label} className="whitespace-nowrap">
@@ -112,6 +115,7 @@ export default async function TeamPage() {
                   <TableCell>
                     <TeamMemberEditDialog
                       user={u}
+                      twoStepOn={twoStep.get(u.uuid)}
                       trigger={
                         <button
                           type="button"
@@ -129,6 +133,15 @@ export default async function TeamPage() {
                   </TableCell>
                   <TableCell>
                     <Badge variant={u.isActive ? "secondary" : "destructive"}>{u.isActive ? "Active" : "Disabled"}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    {twoStep.has(u.uuid) ? (
+                      <Badge variant={twoStep.get(u.uuid) ? "secondary" : "outline"} className={twoStep.get(u.uuid) ? "" : "text-muted-foreground"}>
+                        {twoStep.get(u.uuid) ? "On" : "Off"}
+                      </Badge>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="whitespace-nowrap">{accessRoleLabel(u.access)}</TableCell>
                   {FEATURES.map((f) => (

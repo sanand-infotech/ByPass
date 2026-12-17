@@ -1054,6 +1054,42 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     related: ["driver-cannot-sign-in", "invite-your-office-team"],
   },
   {
+    slug: "two-step-sign-in",
+    title: "Two-step sign-in (authenticator app)",
+    summary: "A code from your phone on every sign-in. Required for organization owners.",
+    category: "account",
+    audience: ["dispatcher", "admin"],
+    keywords: ["two-step", "2fa", "mfa", "authenticator", "google authenticator", "code", "security", "lost phone", "otp"],
+    body: [
+      {
+        type: "p",
+        text: "With two-step sign-in, signing in to the portal takes your password and a 6-digit code from an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, 1Password and similar). Someone who learns your password still can't get in without your phone.",
+      },
+      { type: "h", text: "Turn it on" },
+      {
+        type: "steps",
+        items: [
+          "Open Settings and, under Security, choose Set up two-step sign-in.",
+          "In your authenticator app, add an account and scan the QR code (or type in the key shown under it).",
+          "Enter the 6-digit code the app shows. From now on, each sign-in asks for the current code.",
+        ],
+      },
+      {
+        type: "tip",
+        text: "Organization owners must use two-step sign-in: the first time an owner signs in after this change, the portal asks them to set it up before anything else. Other team members can turn it on or off in Settings.",
+      },
+      { type: "h", text: "Lost or replaced phone" },
+      {
+        type: "list",
+        items: [
+          "Team members: ask your organization owner. In Team & Access, they open your access and choose Reset two-step sign-in. You can then sign in with your password and set it up again.",
+          "Owners: contact ByPass support; they can reset it for you.",
+        ],
+      },
+    ],
+    related: ["change-your-password", "invite-your-office-team"],
+  },
+  {
     slug: "delete-a-driver-account",
     title: "Delete a driver account",
     summary: "How drivers ask for their account and personal data to be deleted.",
