@@ -62,8 +62,6 @@ import com.sanand.bypass.ui.components.Card
 import com.sanand.bypass.ui.components.PrimaryButton
 import com.sanand.bypass.ui.components.pressable
 import com.sanand.bypass.ui.earnings.tripTitle
-import com.sanand.bypass.ui.state.LocalSettlements
-import com.sanand.bypass.ui.state.LocalTripEarnings
 import com.sanand.bypass.ui.state.LocalTrips
 import com.sanand.bypass.ui.state.LocalUser
 import com.sanand.bypass.ui.state.SupportViewModel
@@ -91,8 +89,6 @@ fun NewTicketSheet(
 ) {
     val user = LocalUser.current
     val today = LocalTrips.current
-    val earnings = LocalTripEarnings.current
-    val settlements = LocalSettlements.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { true })
     val scope = rememberCoroutineScope()
 
@@ -143,19 +139,9 @@ fun NewTicketSheet(
         trips
     }
 
-    /** Payment form: fill the amount and transaction ID the app already knows for the chosen trip. */
-    fun prefillPayment() {
-        if (category != SupportCategory.Payment) return
-        val trip = trips.firstOrNull { it.id == tripId } ?: return
-        val status = settlements?.settlement(trip, earnings) ?: return
-        if (expectedAmount.isEmpty()) status.amount?.let { expectedAmount = String.format(java.util.Locale.US, "%.2f", it) }
-        if (paymentIssue.asksForReference && reference.isEmpty()) status.reference?.let { reference = it }
-    }
-
     fun selectTrip(id: Long?) {
         tripId = id
         trips.firstOrNull { it.id == id }?.let { passengerKey = passengerKeyOf(it) }
-        prefillPayment()
     }
 
     fun selectPassenger(key: String?) {
@@ -284,7 +270,7 @@ fun NewTicketSheet(
                                             selectedText = paymentIssue.title,
                                             options = PaymentIssue.entries,
                                             optionText = { it.title },
-                                            onSelect = { paymentIssue = it; prefillPayment() },
+                                            onSelect = { paymentIssue = it },
                                             tag = "payment-issue",
                                             optionTag = { "payment-issue-${it.raw}" },
                                         )

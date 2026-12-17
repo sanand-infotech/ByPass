@@ -923,9 +923,14 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     keywords: ["payroll", "payment run", "pay period", "approve", "payout", "adjustment", "settlement"],
     body: [
       {
+        type: "p",
+        text: "The quickest way is Driver Earnings: it lists every finished trip with the pay already calculated, so you check the trips, add any bonuses and approve the dates in one place (see Check and approve driver earnings).",
+      },
+      { type: "h", text: "Or with Payment Run" },
+      {
         type: "steps",
         items: [
-          "Open Payment Run and choose the period. Select Generate Payment Run to calculate pay from completed, payable trips.",
+          "Open Payment Run and choose the period. Select Generate Payment Run to calculate pay from the completed trips (and cancelled trips, when the pay profile pays cancellations). Trips still pending or under way are never paid.",
           "Open Payment Reports to review each driver's breakdown.",
           "Use Add Payroll Adjustment for bonuses, deductions or corrections, with a note explaining why.",
           "Approve the period when it's right, then record the payout once the money has been sent.",
@@ -933,14 +938,63 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       },
       {
         type: "p",
-        text: "Drivers see their earnings and settled breakdowns in the app. Driver Earnings in the portal shows each driver's ledger and payout status.",
+        text: "Drivers see only approved pay, and only as totals per pay period (earned, paid and still to be paid), not the amount for each trip. A trip already in one pay period is never paid again in another.",
       },
       {
         type: "p",
         text: "Generating, approving and paying runs, adjustments and disputes are done by the organization owner. Team members with View only access to Driver pay can read every report. Revenue & Profit uses these pay runs to work out profit.",
       },
     ],
-    related: ["payment-profiles", "pay-disputes", "pay-run-is-empty"],
+    related: ["driver-earnings-ledger", "payment-profiles", "pay-disputes", "pay-run-is-empty"],
+  },
+  {
+    slug: "driver-earnings-ledger",
+    title: "Check and approve driver earnings",
+    summary: "See every finished trip with its calculated pay, check the route driven, add bonuses, approve and download to Excel.",
+    category: "pay",
+    audience: ["admin"],
+    keywords: ["driver earnings", "ledger", "trip ledger", "trip payment", "trip cost", "margin", "bonus", "approve", "excel", "download", "export", "gps distance", "km", "route", "sort"],
+    body: [
+      {
+        type: "p",
+        text: "Driver Earnings (Finance group) lists every finished trip in the dates you choose: driver, passenger, pickup and drop-off address, the GPS distance the driver app recorded (in your organisation's unit, km by default), what you're paid for the trip, the pay the app calculated from that distance, the bonus, the total and the status. Trips appear as soon as the driver completes them; you don't need to generate a pay run first.",
+      },
+      {
+        type: "p",
+        text: "Trip payment is what your company is paid for the trip: the trip's own expected payment (for example the price imported with the trip), otherwise its funding source's rates, otherwise your default rates. It shows — when no price is known. Compare it with the calculated pay before adding a bonus; the bonus window shows what's left after the driver's pay. Only people with access to Billing & revenue see this column, on screen and in the Excel download.",
+      },
+      {
+        type: "steps",
+        items: [
+          "Open Driver Earnings and choose the dates (and a driver, if you want just one).",
+          "Click any column heading to sort by it; click again to reverse the order.",
+          "Click a trip to open its map: the route the driver actually drove, the pickup and drop-off pins, the GPS distance and the calculated pay. Open in Track Record shows the same trip with every timed point.",
+          "To add a bonus, click the amount in the Bonus column, enter it with an optional reason and save. The window shows what you're paid for the trip and what's left after the driver's pay. Every bonus starts at 0; set it back to 0 to remove it.",
+          "When the dates are right, select Approve these dates. This builds the pay run for exactly those dates with your bonuses and marks it approved.",
+          "Select Download Excel to save the trips exactly as sorted on screen, with a total row.",
+        ],
+      },
+      { type: "h", text: "What each status means" },
+      {
+        type: "list",
+        items: [
+          "Not approved: calculated, not yet approved. Drivers don't see it.",
+          "In a pay run: generated on Payment Run but not approved yet.",
+          "Approved: drivers see it in their total.",
+          "Paid: the payout has been recorded on Payment Run. Its bonus can no longer be changed.",
+          "Not payable: the trip earns nothing yet, usually because no pay profile matches it. Hover the status to see why.",
+        ],
+      },
+      {
+        type: "tip",
+        text: "If every trip shows Not payable, no pay rates are set up yet. Create a driver pay profile in Payment Profiles first (for example a base fare plus a rate per km).",
+      },
+      {
+        type: "p",
+        text: "Drivers see only their approved totals in the app, never the per-trip amounts. Approving the same dates again after more trips finish adds them. Changing pay or bonuses is for the organization owner; team members with View only access to Driver pay can read the ledger and download it.",
+      },
+    ],
+    related: ["run-driver-pay", "payment-profiles", "trip-missing-from-earnings", "track-record"],
   },
   {
     slug: "pay-disputes",
@@ -952,18 +1006,18 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     body: [
       {
         type: "p",
-        text: "A driver who thinks a payout is wrong can use Report a problem with this payout in the app's earnings area. The dispute appears in Driver Earnings in the portal next to that payout.",
+        text: "A driver who thinks a payout is wrong can use Report a problem with this payout in the app's earnings area. The dispute appears under Payout Disputes in Driver Earnings in the portal.",
       },
       {
         type: "steps",
         items: [
           "Open Driver Earnings and find the dispute.",
-          "Check the trips in the period against Track Record and the trip history.",
-          "If pay needs correcting, add a payroll adjustment, then reply to and close the dispute.",
+          "Find the trip in the trip ledger and click it to see the route the driver drove and the GPS distance.",
+          "If pay needs correcting, add a bonus on the trip (or a payroll adjustment on Payment Reports), then reply to and close the dispute.",
         ],
       },
     ],
-    related: ["run-driver-pay", "driver-report-a-problem", "track-record"],
+    related: ["driver-earnings-ledger", "run-driver-pay", "driver-report-a-problem", "track-record"],
   },
 
   // Account & security
@@ -973,14 +1027,15 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
     summary: "For office users of the portal and for drivers in the app.",
     category: "account",
     audience: ["dispatcher", "admin", "driver"],
-    keywords: ["password", "reset", "forgot", "change password", "locked out", "security"],
+    keywords: ["password", "reset", "forgot", "change password", "locked out", "security", "temporary password"],
     body: [
       { type: "h", text: "Portal (office users)" },
       {
         type: "list",
         items: [
           "Signed in: open Settings and change your password in the sign-in section.",
-          "Forgotten: choose Reset password on the sign-in page and follow the emailed link.",
+          "Forgotten: choose Forgot password? on the sign-in page and enter your email. We email you a temporary password.",
+          "Sign in with the temporary password. The portal then asks you to choose a new password before anything else, and the temporary one stops working.",
         ],
       },
       { type: "h", text: "Driver app" },
@@ -990,6 +1045,10 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
           "Use Forgot password? on the sign-in screen and follow the emailed link.",
           "Passwords must be 6 to 18 characters.",
         ],
+      },
+      {
+        type: "tip",
+        text: "Portal: the new password needs at least 8 characters, with a letter and a number. As soon as a temporary password is sent, the old password stops working, so use the newest email. Another one can be requested after a minute.",
       },
     ],
     related: ["driver-cannot-sign-in", "invite-your-office-team"],
@@ -1122,14 +1181,35 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
       {
         type: "list",
         items: [
-          "Only completed, payable trips are included. Check that the trips were completed in the app or marked complete in the portal.",
+          "Only completed trips are included (and cancelled ones when the pay profile pays cancellations). Check that the trips were completed in the app or marked complete in the portal.",
           "Check the period dates cover the trips' dates.",
           "Make sure the driver, or their vehicle, has a payment profile.",
-          "A period that has already been approved can't be generated again. Add a payroll adjustment instead.",
+          "A trip already paid in another pay period isn't included again.",
+          "A period marked paid or closed can't be generated again. Add a payroll adjustment to a later period instead.",
         ],
       },
     ],
     related: ["run-driver-pay", "payment-profiles"],
+  },
+  {
+    slug: "trip-missing-from-earnings",
+    title: "A trip is missing from Driver Earnings, or pays nothing",
+    summary: "Why a completed trip isn't listed, shows Not payable, or isn't in the driver's total.",
+    category: "troubleshooting",
+    audience: ["admin"],
+    keywords: ["driver earnings", "missing trip", "not payable", "zero pay", "ledger empty", "not in app", "earnings not showing"],
+    body: [
+      {
+        type: "list",
+        items: [
+          "Not listed at all: the trip must be completed and have a driver, and its date must be inside the dates chosen at the top. Pending and in-progress trips aren't listed.",
+          "Shows Not payable: no driver pay profile matches the trip. Set up pay rates in Payment Profiles; the trip then shows its pay straight away.",
+          "Pays less than expected: the pay uses the GPS distance the driver app recorded. Click the trip to see the route; if the phone recorded too little, add a bonus for the difference.",
+          "Driver can't see it in the app: drivers only see approved totals. Select Approve these dates.",
+        ],
+      },
+    ],
+    related: ["driver-earnings-ledger", "payment-profiles", "pay-run-is-empty"],
   },
   {
     slug: "notifications-not-arriving",

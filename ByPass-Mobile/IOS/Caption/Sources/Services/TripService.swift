@@ -75,36 +75,6 @@ struct TripService: Sendable {
             .value
     }
 
-    /// Full finished/cancelled trip history for earnings. Pages through the backend limit so all-time
-    /// totals are not silently restricted to the latest history page.
-    func fetchEarningsHistory(orgId: Int64, driverId: Int64) async throws -> [Trip] {
-        let pageSize = 500
-        var trips: [Trip] = []
-        var offset = 0
-
-        while true {
-            let page: [Trip] = try await client
-                .from("trips")
-                .select("*,passengers(*,users(*))")
-                .eq("org_id", value: String(orgId))
-                .eq("driver_id", value: String(driverId))
-                .in("trip_status", values: [
-                    TripStatus.droppedOff.rawValue,
-                    TripStatus.completed.rawValue,
-                    TripStatus.cancelled.rawValue,
-                ])
-                .order("trip_date", ascending: false)
-                .order("id", ascending: false)
-                .range(from: offset, to: offset + pageSize - 1)
-                .execute()
-                .value
-
-            trips.append(contentsOf: page)
-            guard page.count == pageSize else { return trips }
-            offset += pageSize
-        }
-    }
-
     static func dateString(_ date: Date) -> String {
         let f = DateFormatter()
         f.calendar = Calendar(identifier: .gregorian)

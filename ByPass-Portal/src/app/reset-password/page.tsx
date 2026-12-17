@@ -6,13 +6,13 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form"
 
 export const metadata: Metadata = { title: "Reset password" }
 
-// Email → verification code (Supabase recovery OTP) → new password, like the Flutter
-// desktop admin's reset flow. A code is only sent to active portal (desktop) accounts.
+// Email → temporary password by email → sign in with it → /set-password asks for a new one.
+// Only active portal (desktop) accounts get an email.
 export default function ResetPasswordPage() {
   return (
     <AuthShell
       title="Reset your password"
-      description="We'll email you a verification code, then you can choose a new password."
+      description="We'll email you a temporary password. Sign in with it, then choose a new one."
       footer={
         <p className="text-center">
           <Link

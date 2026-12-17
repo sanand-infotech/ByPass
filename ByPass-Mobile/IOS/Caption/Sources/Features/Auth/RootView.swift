@@ -21,7 +21,7 @@ struct RootView: View {
                     // on this device; postponed items are then listed under Account, not asked on every launch.
                     SetupStepView(requirement: step, user: user)
                 } else if let loader = try? auth.tripLoader(for: user) {
-                    MainTabView(user: user, loader: loader, geocode: auth.geocoder(), statusService: try? auth.driverStatusService(for: user), openTripsBackend: try? auth.openTripsBackend(for: user), shiftBackend: try? auth.shiftBackend(for: user), earningsBackend: try? auth.tripEarningsBackend(for: user), settlementBackend: try? auth.settlementBackend(for: user), supportBackend: try? auth.supportBackend(for: user))
+                    MainTabView(user: user, loader: loader, geocode: auth.geocoder(), statusService: try? auth.driverStatusService(for: user), openTripsBackend: try? auth.openTripsBackend(for: user), shiftBackend: try? auth.shiftBackend(for: user), supportBackend: try? auth.supportBackend(for: user))
                         // Sample and live sessions never share state: the sample driver's id can match a real one.
                         .id(DemoMode.sessionKey(userId: user.id))
                 } else {

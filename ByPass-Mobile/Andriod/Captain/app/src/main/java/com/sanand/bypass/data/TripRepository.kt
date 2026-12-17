@@ -50,31 +50,6 @@ class TripRepository(private val user: DbUser) {
         )
     }
 
-    /**
-     * Every finished or cancelled trip, for Earnings. Pages through the backend limit so all-time totals are
-     * not limited to the latest history page.
-     */
-    suspend fun earningsHistory(): List<Trip> {
-        if (DebugFlags.mockData) return MockData.historyTrips()
-        user.orgId ?: throw MissingDriverProfile()
-        val driverId = user.driverId ?: throw MissingDriverProfile()
-        val pageSize = 500
-        val all = mutableListOf<Trip>()
-        var offset = 0
-        while (true) {
-            val page = PortalApiFunctions.getTrips(
-                scope = "history",
-                statuses = listOf(TripStatus.DroppedOff.raw, TripStatus.Completed.raw, TripStatus.Cancelled.raw),
-                driverId = driverId,
-                limit = pageSize,
-                offset = offset,
-            )
-            all += page
-            if (page.size != pageSize) return all
-            offset += pageSize
-        }
-    }
-
     private suspend fun fetchToday(driverId: Long): List<Trip> {
         val from = LocalDate.now()
         val to = from.plusDays(1)

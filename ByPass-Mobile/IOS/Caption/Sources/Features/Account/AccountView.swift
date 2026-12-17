@@ -107,7 +107,7 @@ struct AccountView: View {
                         row(icon: "person.text.rectangle", title: "Driver profile")
                     }
                     NavigationLink {
-                        EarningsView(loader: auth.earningsHistoryLoaderOrFailure(for: user))
+                        EarningsView(loader: auth.earningsSummaryLoader())
                     } label: {
                         row(icon: "dollarsign.circle", title: "Earnings")
                     }
@@ -236,7 +236,7 @@ struct AccountView: View {
                 ProfileView(user: user)
             }
             .navigationDestination(isPresented: $openEarnings) {
-                EarningsView(loader: auth.earningsHistoryLoaderOrFailure(for: user))
+                EarningsView(loader: auth.earningsSummaryLoader())
             }
             .navigationDestination(isPresented: $openMyDocuments) {
                 MyDocumentsView(user: user)

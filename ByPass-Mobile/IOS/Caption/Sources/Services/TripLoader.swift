@@ -47,28 +47,6 @@ extension AuthService {
         return { try await service.fetchHistory(orgId: orgId, driverId: driverId) }
     }
 
-    /// Loads every finished or cancelled trip for the driver's earnings history.
-    func earningsHistoryLoader(for user: DBUser) throws -> @Sendable () async throws -> [Trip] {
-        if DemoMode.isActive {
-            return { try await MockData.historyTrips() }
-        }
-        let service = TripService(client: try requireClient())
-        guard let orgId = user.orgId, let driverId = user.driverId else {
-            return { throw TripLoadError.missingDriverProfile }
-        }
-        return { try await service.fetchEarningsHistory(orgId: orgId, driverId: driverId) }
-    }
-
-    /// Like `earningsHistoryLoader`, but provides a user-facing error when profile data is missing.
-    func earningsHistoryLoaderOrFailure(for user: DBUser) -> @Sendable () async throws -> [Trip] {
-        do {
-            return try earningsHistoryLoader(for: user)
-        } catch {
-            let failure: Error = error
-            return { throw failure }
-        }
-    }
-
     /// Like historyLoader, but reports a readable error instead of throwing when the profile is missing.
     func historyLoaderOrFailure(for user: DBUser) -> @Sendable () async throws -> [Trip] {
         do {

@@ -26,16 +26,15 @@ When you change one, make the same change in the other.
   - Go online = pull-out, Go offline = pull-in (break). Several shifts a day are supported.
 - **Trips:**
   - today's trips with filters, trip details, decline with a reason, and the full trip run (navigation, pickup, drop-off, passenger signature);
-  - the Earned tile opens Earnings, and each trip's earnings figure opens that trip's earnings page.
+  - trips show actual and planned distance only. No per-trip pay is shown anywhere in the app.
 - **Open trips:** claim trips other drivers declined.
 - **Trip history and shift history:**
   - every trip opens its details;
   - shift history has date filters and shows breaks.
-- **Earnings and settlement:**
-  - weekly automatic settlement schedule;
-  - per-trip earnings and settlement status, with the transaction ID once paid;
-  - "Payment not received?" queries;
-  - early settlement for selected trips or for the week so far.
+- **Earnings (approved totals only):**
+  - total earned, paid and unpaid across the pay periods the office has approved;
+  - each approved pay period with its dates, status (Approved / Paid / Closed), trip count and earned / paid / unpaid totals;
+  - read from the `driver_earnings_summary()` RPC. The apps no longer read `payment_run_items` or `payment_profiles`, and there is no per-trip pay, early settlement or per-trip payout query in the app. Payment problems go through a Payment support ticket.
 - **Support tickets:**
   - categories (Payment, Report a passenger, Trip, Vehicle, Documents, App, Other);
   - a payment form and a passenger report with trip and passenger dropdowns;
@@ -57,21 +56,17 @@ When you change one, make the same change in the other.
 
 | File | Needed for | Status |
 |---|---|---|
-| `database_migration_payment*.sql` (payment, security, driver_read, driver_earnings, mileage, autogenerate) | Earnings | Already in use |
+| `database_migration_payment*.sql` (payment, security, driver_read, driver_earnings, mileage, autogenerate) | Pay engine (office) | Already in use |
+| Migration adding `driver_earnings_summary()` (approved pay periods only) | Earnings | **Not applied yet**: Earnings shows "Earnings unavailable" until it is |
 | `database_migration_pull_location.sql`, `database_migration_pull_address.sql` | Location and address on pulls | Check if applied |
-| `database_migration_payment_driver_settlement.sql` | Settlement schedule, early settlement requests | **Not applied yet** |
 | `database_migration_driver_support.sql` | Support tickets, profile update requests, `drivers.alternate_phone` | **Not applied yet** |
 
 Until a migration is applied, the apps degrade gracefully:
-- Early settlement shows "isn't enabled".
 - Support shows "isn't set up yet".
-- The settlement schedule falls back to weekly on Monday.
 
 **Still to build in the office console (`desktopadmin`):**
 - reply to and close support tickets;
-- approve or reject profile update requests (approving applies the change);
-- review early settlement requests;
-- answer payout queries.
+- approve or reject profile update requests (approving applies the change).
 
 ## Design mode (sample data)
 

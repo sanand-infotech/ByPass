@@ -40,7 +40,7 @@ For a release build: `./gradlew :app:assembleRelease`. Configure your signing ke
 ```
 
 JVM unit tests (`app/src/test/...`):
-- `payments/`: pay calculator, settlement schedule and statuses, week-to-date, early requests, queries
+- `payments/`: approved earnings summary (`driver_earnings_summary`), pay calculator
 - `shift/`: shift sessions, breaks, overnight shifts
 - `support/`: profile update validation, ticket / message / request JSON parsing, the ticket workflow
 
@@ -83,9 +83,9 @@ app/src/main/java/com/sanand/bypass/
   ByPassApp.kt, MainActivity.kt   app start, notification channel, intent handling
   core/        AppConfig, DebugFlags (design-mode extras)
   data/        Supabase client, AuthRepository, TripRepository, ShiftRepository, OpenTripsRepository,
-               DocumentsRepository, TripEarningsRepository, DriverStatusService, BackendDate
+               DocumentsRepository, DriverStatusService, BackendDate
     model/     DbUser / driver / vehicle, Trip
-    payments/  pay calculator, Settlement (schedule, early requests, queries), SettlementBackend
+    payments/  EarningsSummary (approved totals, Live + Mock backend), pay calculator (unused by the UI)
     support/   Support (tickets, profile requests, validation), SupportBackend (Live + Mock)
     mock/      sample data
   location/    trip location service, route recorder
@@ -94,7 +94,7 @@ app/src/main/java/com/sanand/bypass/
     RootScreen.kt   sign-in gate
     main/      MainGraph (tabs, routes, provides the shared view models)
     nav/       Navigator (routes, openEarnings / openSupport / openTicket / …)
-    state/     view models + CompositionLocals (trips, shift, earnings, settlements, support)
+    state/     view models + CompositionLocals (trips, shift, support)
     theme/     Brand colours, AppFont, Spacing, Radius (light and dark)
     components/ shared UI
     home/      map, online bar, TripsPanel (bottom sheet, shift strip, stat tiles)
@@ -102,7 +102,7 @@ app/src/main/java/com/sanand/bypass/
     trips/     trips list, trip detail, cards, decline
     run/       the active trip flow
     opentrips/ open trips
-    earnings/  Earnings, trip earnings detail, early settlement, how settlements work
+    earnings/  Earnings (approved totals per pay period)
     support/   Support list, ticket detail, new ticket sheet
     account/   Account, Driver profile, profile update request, history, documents, password
     auth/      login, password reset, onboarding steps
@@ -110,11 +110,11 @@ app/src/main/java/com/sanand/bypass/
 
 Conventions:
 - Every feature backend is an interface with a Live (supabase-kt) and a Mock version. `forUser(...)` picks one based on `DebugFlags.mockData`.
-- Shared view models are created in `MainGraph` and provided through CompositionLocals (`LocalSettlements`, `LocalSupport`, …).
+- Shared view models are created in `MainGraph` and provided through CompositionLocals (`LocalSupport`, `LocalShift`, …).
 - Use `Brand` colours only, so screens work in light and dark mode.
 - If a backend table doesn't exist yet (migration not applied), the screen shows a "not set up" message instead of an error.
 
 ## Backend notes
 
-Same tables and rules as iOS. Support tickets, profile update requests and early settlement need the
+Same tables and rules as iOS. Support tickets, profile update requests and the Earnings summary need the
 migrations listed in the [root README](../../README.md#backend).

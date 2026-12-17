@@ -463,32 +463,31 @@ export async function generatePaymentRunAction({
   }
 
   try {
-    const [{ createClient }, calcMod, revenueMod, dispatchMod] = await Promise.all([
+    const [{ createClient }, calcMod, computeMod, ledgerMod] = await Promise.all([
       import("@/lib/supabase/server"),
       import("@/lib/payments/calculator"),
-      import("@/lib/payments/revenue"),
-      import("@/lib/data/dispatch-settings"),
+      import("@/lib/payments/compute"),
+      import("@/lib/payments/ledger"),
     ])
     const supabase = await createClient()
 
-    const [settings, profiles, tripsRes, driversRes] = await Promise.all([
+    const [settings, profiles, tripsRes] = await Promise.all([
       fetchSettings(user.orgId),
       fetchProfiles(user.orgId),
+      // Only finished trips earn pay (cancellations only when the profile pays them): a trip that is
+      // still pending or under way must not be paid its base fare.
       supabase
         .from("trips")
         .select("*")
         .eq("org_id", user.orgId)
         .gte("trip_date", periodStart)
         .lte("trip_date", periodEnd)
-        .not("driver_id", "is", null),
-      supabase
-        .from("vehicles")
-        .select("id, driver_id")
-        .eq("org_id", user.orgId),
+        .not("driver_id", "is", null)
+        .in("trip_status", [...ledgerMod.PAYABLE_TRIP_STATUSES]),
     ])
 
-    if (tripsRes.error || driversRes.error) {
-      console.error("[payments] run generation could not read trips/vehicles", tripsRes.error ?? driversRes.error)
+    if (tripsRes.error) {
+      console.error("[payments] run generation could not read trips", tripsRes.error)
       return { ok: false, error: "Couldn't load this period's trips. Nothing was changed; try again." }
     }
 
@@ -508,31 +507,10 @@ export async function generatePaymentRunAction({
       return { ok: false, error: `Period is already ${period.status} and cannot be regenerated.` }
     }
 
-    const driverVehicleMap = new Map<number, number | null>()
-    for (const v of driversRes.data ?? []) {
-      if (v.driver_id != null) {
-        driverVehicleMap.set(v.driver_id, v.id)
-      }
-    }
-
-    // Revenue per trip (what the payer pays): the trip's own rates, else its funding source's, else the org's.
-    const tripRows = (tripsRes.data ?? []) as Array<Record<string, unknown>>
-    const sourceIds = [...new Set(tripRows.map((r) => Number(r.funding_source)).filter((id) => Number.isFinite(id) && id > 0))]
-    const [fundingSources, dispatchRules] = await Promise.all([
-      dispatchMod.getFundingSourceRules(supabase, user.orgId, sourceIds),
-      dispatchMod.getDispatchRules(supabase, user.orgId),
-    ])
-    const orgDefaultRates = { baseRate: dispatchRules.defaultBaseRate, perMileRate: dispatchRules.defaultPerMileRate }
-    const revenueOf = (row: Record<string, unknown>, input: import("@/lib/payments/calculator").PaymentTripInput) => {
-      const source = fundingSources.get(Number(row.funding_source)) ?? null
-      const resolved = revenueMod.resolveRevenueRates(
-        { fixedCharges: row.fixed_charges, chargesPerMile: row.charges_per_mile },
-        source,
-        orgDefaultRates
-      )
-      const legs = input.inbound ? [input.outbound, input.inbound] : [input.outbound]
-      return revenueMod.tripRevenue(legs, resolved, input.cancelled)
-    }
+    // A trip already on another period's pay line is not paid again here (overlapping periods).
+    const allTripRows = (tripsRes.data ?? []) as Array<Record<string, unknown>>
+    const elsewhere = await tripsInOtherPeriods(supabase, user.orgId, period.id, allTripRows.map((r) => Number(r.id)))
+    const tripRows = allTripRows.filter((r) => !elsewhere.has(Number(r.id)))
 
     const profilesById = new Map(profiles.map((p) => [p.id, p]))
     const existingItems = await fetchRunItems(user.orgId, period.id)
@@ -542,24 +520,7 @@ export async function generatePaymentRunAction({
         .map((i) => [i.trip_id, i])
     )
 
-    const computed: Array<{
-      trip: import("@/lib/payments/calculator").PaymentTripInput
-      calc: import("@/lib/payments/calculator").PaymentCalculation
-    }> = []
-
-    for (const rawTrip of tripRows) {
-      const driverId = Number(rawTrip.driver_id)
-      const vehicleId = driverVehicleMap.get(driverId) ?? null
-      const input = calcMod.mapTripRowToPaymentInput(rawTrip, { vehicleId })
-      if (!input) continue
-      const profile = calcMod.resolvePaymentProfile(
-        profiles,
-        input,
-        settings?.default_profile_id
-      )
-      const calc = calcMod.calculateTripPayment(input, profile, revenueOf(rawTrip, input))
-      computed.push({ trip: input, calc })
-    }
+    const computed = await computeMod.computeTripPayments(supabase, user.orgId, tripRows, settings, profiles)
 
     const guaranteeUplifts = calcMod.buildGuaranteeTopups(computed, profilesById)
     const adjustments = await fetchAdjustments(user.orgId, period.id)
@@ -859,4 +820,26 @@ export async function resolvePayoutDisputeAction({
       error: paymentErrorMessage(err, "Failed to update dispute"),
     }
   }
+}
+
+/** Trip ids (of `tripIds`) that already have a pay line in a period other than `periodId`. */
+async function tripsInOtherPeriods(
+  supabase: Awaited<ReturnType<typeof import("@/lib/supabase/server").createClient>>,
+  orgId: number,
+  periodId: number,
+  tripIds: number[]
+): Promise<Set<number>> {
+  const out = new Set<number>()
+  for (let i = 0; i < tripIds.length; i += 300) {
+    const chunk = tripIds.slice(i, i + 300)
+    const { data, error } = await supabase
+      .from("payment_run_items")
+      .select("trip_id")
+      .eq("org_id", orgId)
+      .neq("payment_period_id", periodId)
+      .in("trip_id", chunk)
+    if (error) throw new Error("Couldn't check other pay runs.")
+    for (const r of data ?? []) if (r.trip_id != null) out.add(r.trip_id)
+  }
+  return out
 }

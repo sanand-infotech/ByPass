@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 // Building blocks of the Trips tab: summary header, filter bar, upcoming and completed trip cards,
-// copyable addresses and the distance / earnings strip.
+// copyable addresses and the distance strip.
 
 // MARK: - Trip figures
 
@@ -34,44 +34,6 @@ struct TripDistance: Equatable {
     }
 }
 
-/// What the earnings column shows for one trip. Built from the earnings engine by the screen.
-struct TripEarningsDisplay: Equatable {
-    /// Nil when it cannot be worked out (no pay rate set up for this trip).
-    let amount: Double?
-    let currency: String
-    /// "Paid", "Confirmed", "Estimate", "No pay rate", …
-    let caption: String
-    /// The office has settled or confirmed the figure.
-    let isConfirmed: Bool
-
-    var amountText: String {
-        guard let amount else { return "—" }
-        return amount.formatted(.currency(code: currency.isEmpty ? "INR" : currency))
-    }
-}
-
-extension TripEarningsViewModel {
-    /// What the earnings column shows: the office's settled figure first, then the on-device estimate
-    /// from the org's pay rates, otherwise why there is no figure.
-    func display(for trip: Trip) -> TripEarningsDisplay? {
-        let result = earnings(for: trip)
-        if let line = result.confirmed {
-            return TripEarningsDisplay(amount: line.netAmount, currency: result.currency,
-                                       caption: result.paymentStatus, isConfirmed: true)
-        }
-        guard result.hasProfiles else {
-            // Still loading the first time; afterwards the org simply has no pay rate for drivers.
-            if lastSynced == nil && lastError == nil { return nil }
-            return TripEarningsDisplay(amount: nil, currency: "INR", caption: "No pay rate", isConfirmed: false)
-        }
-        if result.isSkipped || !result.isBillable {
-            return TripEarningsDisplay(amount: nil, currency: result.currency, caption: "Not payable", isConfirmed: false)
-        }
-        return TripEarningsDisplay(amount: result.headlineAmount, currency: result.currency,
-                                   caption: "Estimate", isConfirmed: false)
-    }
-}
-
 extension Trip {
     /// When the passenger was dropped off, for the completed card ("Dropped off 9:12 AM").
     var droppedOffAt: Date? {
@@ -98,33 +60,16 @@ struct TripsSummaryHeader: View {
     let completed: Int
     /// Sum of driven miles over completed trips.
     let milesDriven: Double?
-    /// Today's earnings text, when the earnings engine has figures.
-    let earnedText: String?
-    /// Opens the Earnings page from the Earned tile.
-    var onEarned: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: Spacing.s) {
             tile(value: "\(upcoming)", label: "Upcoming", icon: "clock", tint: Brand.warning)
             tile(value: "\(completed)", label: "Completed", icon: "checkmark.circle", tint: Brand.success)
-            if let earnedText {
-                if let onEarned {
-                    Button(action: onEarned) {
-                        tile(value: earnedText, label: "Earned", icon: "dollarsign.circle", tint: Brand.info, link: true)
-                    }
-                    .buttonStyle(.pressable)
-                    .accessibilityIdentifier("trips-earned-header")
-                    .accessibilityHint("Opens Earnings")
-                } else {
-                    tile(value: earnedText, label: "Earned", icon: "dollarsign.circle", tint: Brand.info)
-                }
-            } else {
-                tile(value: TripDistance.text(milesDriven), label: "Driven", icon: "road.lanes", tint: Brand.info)
-            }
+            tile(value: TripDistance.text(milesDriven), label: "Driven", icon: "road.lanes", tint: Brand.info)
         }
     }
 
-    private func tile(value: String, label: String, icon: String, tint: Color, link: Bool = false) -> some View {
+    private func tile(value: String, label: String, icon: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
@@ -134,12 +79,6 @@ struct TripsSummaryHeader: View {
                     .font(AppFont.medium(12))
                     .foregroundStyle(Brand.muted)
                     .lineLimit(1)
-                if link {
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(Brand.muted)
-                }
             }
             Text(value)
                 .font(AppFont.bold(20))
@@ -333,10 +272,7 @@ struct UpcomingTripCard: View {
 struct CompletedTripCard: View {
     @Environment(TripsViewModel.self) private var tripsModel: TripsViewModel?
     let trip: Trip
-    let earnings: TripEarningsDisplay?
     let onCopy: (String) -> Void
-    /// Opens this trip's earnings and settlement page from the Earnings figure.
-    var onEarnings: (() -> Void)? = nil
 
     private var cancelled: Bool { trip.tripStatus == .cancelled }
 
@@ -356,8 +292,7 @@ struct CompletedTripCard: View {
                     CopyableStop(kind: .returnDrop, title: "Back to pickup", address: back.singleLine.isEmpty ? nil : back.singleLine, onCopy: onCopy)
                 }
             }
-            TripFiguresStrip(distance: TripDistance(trip), earnings: earnings, cancelled: cancelled,
-                             onEarnings: onEarnings, earningsId: "trip-earnings-\(trip.id)")
+            TripFiguresStrip(distance: TripDistance(trip), cancelled: cancelled)
         }
         .padding(Spacing.l)
         .background(Brand.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -477,13 +412,10 @@ struct CopyableStop: View {
     }
 }
 
-/// Actual (GPS) distance, planned distance and earnings, side by side.
+/// Actual (GPS) distance and planned distance, side by side. Drivers see pay only as approved totals on Earnings.
 struct TripFiguresStrip: View {
     let distance: TripDistance
-    let earnings: TripEarningsDisplay?
     var cancelled = false
-    var onEarnings: (() -> Void)? = nil
-    var earningsId = "trip-earnings"
 
     var body: some View {
         HStack(spacing: 0) {
@@ -495,29 +427,9 @@ struct TripFiguresStrip: View {
             )
             separator
             figure(title: "Planned", value: TripDistance.text(distance.plannedMiles), caption: "Dispatch")
-            separator
-            if let onEarnings {
-                Button(action: onEarnings) { earningsFigure(link: true) }
-                    .buttonStyle(.pressable)
-                    .accessibilityIdentifier(earningsId)
-                    .accessibilityHint("Opens earnings and settlement for this trip")
-            } else {
-                earningsFigure(link: false)
-            }
         }
         .padding(.vertical, Spacing.m)
         .background(Brand.canvas, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    private func earningsFigure(link: Bool) -> some View {
-        figure(
-            title: link ? "Earnings ›" : "Earnings",
-            value: earnings?.amountText ?? "—",
-            caption: earnings?.caption ?? "Loading…",
-            captionColor: earnings?.isConfirmed == true ? Brand.success : Brand.muted,
-            emphasised: true
-        )
-        .contentShape(Rectangle())
     }
 
     private var actualCaption: String {

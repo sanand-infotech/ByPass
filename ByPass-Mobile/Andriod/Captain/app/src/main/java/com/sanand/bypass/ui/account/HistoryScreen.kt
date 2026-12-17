@@ -166,7 +166,7 @@ fun HistoryScreen() {
                             }
                             items(group.trips, key = { "trip-${it.id}" }) { trip ->
                                 val delay = ((position[trip.id] ?: 0) * 30).coerceAtMost(300)
-                                // Tap for the full trip: route, times, distance, earnings and settlement.
+                                // Tap for the full trip: route, times and distance.
                                 HistoryTripRow(trip, Modifier.padding(vertical = 4.dp).appear(delay)) { navigator.openTrip(trip.id) }
                             }
                         }

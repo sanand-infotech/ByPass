@@ -48,7 +48,6 @@ import com.sanand.bypass.data.DriverDocumentKind
 import com.sanand.bypass.data.DriverStatusService
 import com.sanand.bypass.data.OpenTripsBackend
 import com.sanand.bypass.data.ShiftBackend
-import com.sanand.bypass.data.TripEarningsRepository
 import com.sanand.bypass.data.TripRepository
 import com.sanand.bypass.data.model.DbUser
 import com.sanand.bypass.ui.account.AccountScreen
@@ -72,24 +71,16 @@ import com.sanand.bypass.ui.state.DrivingController
 import com.sanand.bypass.ui.state.LocalDriving
 import com.sanand.bypass.ui.state.LocalOpenTrips
 import com.sanand.bypass.ui.state.LocalShift
-import com.sanand.bypass.ui.state.LocalTripEarnings
-import com.sanand.bypass.ui.state.LocalSettlements
-import com.sanand.bypass.ui.state.SettlementViewModel
 import com.sanand.bypass.ui.state.LocalSupport
 import com.sanand.bypass.ui.state.SupportViewModel
 import com.sanand.bypass.data.support.SupportBackend
 import com.sanand.bypass.ui.support.SupportScreen
 import com.sanand.bypass.ui.support.TicketDetailScreen
-import com.sanand.bypass.data.payments.SettlementBackend
-import com.sanand.bypass.data.payments.SettlementSchedule
 import com.sanand.bypass.ui.earnings.EarningsScreen
-import com.sanand.bypass.ui.earnings.SettlementInfoScreen
-import com.sanand.bypass.ui.earnings.TripEarningsDetailScreen
 import com.sanand.bypass.ui.state.LocalTrips
 import com.sanand.bypass.ui.state.LocalUser
 import com.sanand.bypass.ui.state.OpenTripsViewModel
 import com.sanand.bypass.ui.state.ShiftViewModel
-import com.sanand.bypass.ui.state.TripEarningsViewModel
 import com.sanand.bypass.ui.state.TripsViewModel
 import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
@@ -130,8 +121,6 @@ fun MainGraph(user: DbUser) {
     )
     val openTrips = remember(session) { OpenTripsBackend.forUser(user)?.let(::OpenTripsViewModel) }
     val shift = remember(session) { ShiftBackend.forUser(user)?.let(::ShiftViewModel) }
-    val tripEarnings = remember(session) { TripEarningsRepository.forUser(user)?.let { TripEarningsViewModel(it) } }
-    val settlements = remember(session) { SettlementBackend.forUser(user)?.let(::SettlementViewModel) }
     val support = remember(session) { SupportBackend.forUser(user)?.let(::SupportViewModel) }
     DisposableEffect(driving) { onDispose { driving.stop() } }
 
@@ -153,8 +142,6 @@ fun MainGraph(user: DbUser) {
     }
     LaunchedEffect(openTrips) { openTrips?.load() }
     LaunchedEffect(shift) { shift?.load() }
-    LaunchedEffect(tripEarnings) { tripEarnings?.sync() }
-    LaunchedEffect(settlements) { settlements?.load() }
     // Tickets load at startup for the Account tab's "new replies" badge.
     LaunchedEffect(support) { support?.load() }
     // Push: ask for notification permission once signed in (Flutter asked at launch and after sign-in), then save
@@ -207,8 +194,6 @@ fun MainGraph(user: DbUser) {
         LocalDriving provides driving,
         LocalOpenTrips provides openTrips,
         LocalShift provides shift,
-        LocalTripEarnings provides tripEarnings,
-        LocalSettlements provides settlements,
         LocalSupport provides support,
         LocalNavigator provides navigator,
     ) {
@@ -245,10 +230,6 @@ fun MainGraph(user: DbUser) {
             }
             composable(Routes.SIGNATURE) { SignatureSetupScreen(isSetup = false) }
             composable(Routes.EARNINGS) { EarningsScreen() }
-            composable(Routes.TRIP_EARNINGS, listOf(navArgument("id") { type = NavType.LongType })) {
-                TripEarningsDetailScreen(it.arguments?.getLong("id") ?: 0)
-            }
-            composable(Routes.SETTLEMENT_INFO) { SettlementInfoScreen(settlements?.schedule ?: SettlementSchedule()) }
             composable(Routes.SUPPORT) { SupportScreen() }
             composable(Routes.TICKET, listOf(navArgument("id") { type = NavType.LongType })) {
                 TicketDetailScreen(it.arguments?.getLong("id") ?: 0)

@@ -128,7 +128,6 @@ import com.sanand.bypass.ui.state.LocalSupport
 import com.sanand.bypass.ui.support.TripEmergencySheet
 import com.sanand.bypass.ui.support.NewTicketSheet
 import com.sanand.bypass.ui.state.LocalTrips
-import com.sanand.bypass.ui.state.LocalTripEarnings
 import com.sanand.bypass.ui.state.LocalUser
 import com.sanand.bypass.ui.state.TripsViewModel
 import com.sanand.bypass.ui.theme.AppFont
@@ -224,15 +223,6 @@ private fun TripRunContent(model: TripRunModel) {
     // Mirror every change into the shared list straight away: a trip finished ahead of schedule moves from
     // Upcoming to Completed immediately, and a round trip's return leg shows its swapped addresses.
     LaunchedEffect(model.trip) { trips.update(model.trip) }
-
-    // When the trip reaches a final outcome, kick off a focused run-item fetch so the confirmed
-    // payout appears on the earnings list without waiting for the next full sync.
-    val earnings = LocalTripEarnings.current
-    LaunchedEffect(model.outcome) {
-        if (model.outcome == TripRunModel.Outcome.Completed) {
-            earnings?.refreshForTrip(model.trip.id)
-        }
-    }
 
     fun close() {
         if (model.outcome == null) model.pause()

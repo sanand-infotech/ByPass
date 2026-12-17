@@ -61,7 +61,6 @@ fun TripsScreen() {
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val earnings = rememberTripEarnings()
     var filter by rememberSaveable {
         mutableStateOf(TripsFilter.entries.firstOrNull { it.name.equals(DebugFlags.tripsFilter, ignoreCase = true) } ?: TripsFilter.All)
     }
@@ -91,12 +90,7 @@ fun TripsScreen() {
             )
             PullToRefreshBox(
                 isRefreshing = trips.isRefreshing,
-                onRefresh = {
-                    scope.launch {
-                        trips.load()
-                        earnings.refresh()
-                    }
-                },
+                onRefresh = { scope.launch { trips.load() } },
                 modifier = Modifier.fillMaxSize(),
             ) {
                 when (val state = trips.state) {
@@ -131,8 +125,6 @@ fun TripsScreen() {
                                     upcoming = upcoming.size,
                                     completed = completed.size,
                                     milesDriven = completed.mapNotNull { TripDistance.of(it).actualMiles }.sum().takeIf { it > 0 },
-                                    earnedText = earnedText(completed, earnings::display),
-                                    onOpenEarnings = { navigator.openEarnings() },
                                 )
                             }
                             item(key = "filter") {
@@ -161,9 +153,8 @@ fun TripsScreen() {
                             }
                             if (showCompleted) {
                                 completedSection(
-                                    done, headers, earnings::display,
+                                    done, headers,
                                     onOpen = { navigator.openTrip(it.id) },
-                                    onOpenEarnings = { navigator.openTripEarnings(it.id) },
                                     onCopy = ::copy,
                                 )
                             }
@@ -197,16 +188,14 @@ private fun LazyListScope.upcomingSection(list: List<Trip>, showHeader: Boolean,
 private fun LazyListScope.completedSection(
     list: List<Trip>,
     showHeader: Boolean,
-    earnings: (Trip) -> TripEarningsDisplay?,
     onOpen: (Trip) -> Unit,
-    onOpenEarnings: (Trip) -> Unit,
     onCopy: (String, String) -> Unit,
 ) {
     if (list.isEmpty()) {
         if (!showHeader) item(key = "empty-completed") {
             EmptyState(
                 title = "Nothing completed yet",
-                message = "Trips you complete today show here with their distance and earnings.",
+                message = "Trips you complete today show here with their distance.",
                 illustration = RouteIllustrationKind.Quiet,
                 modifier = Modifier.animateItem(),
             )
@@ -216,20 +205,12 @@ private fun LazyListScope.completedSection(
     if (showHeader) item(key = "header-completed") { TripsSectionHeader("Completed", list.size, Modifier.animateItem()) }
     items(list, key = { "c-${it.id}" }) { trip ->
         CompletedTripCard(
-            trip, earnings(trip),
+            trip,
             onOpen = { onOpen(trip) },
             onCopy = onCopy,
             modifier = Modifier.animateItem(),
-            onOpenEarnings = { onOpenEarnings(trip) },
         )
     }
-}
-
-/** Sum of today's earnings, shown once at least one completed trip has a figure. */
-private fun earnedText(completed: List<Trip>, earnings: (Trip) -> TripEarningsDisplay?): String? {
-    val figures = completed.mapNotNull(earnings).filter { it.amount != null }
-    val first = figures.firstOrNull() ?: return null
-    return TripEarningsDisplay.money(figures.sumOf { it.amount ?: 0.0 }, first.currency)
 }
 
 @Composable

@@ -53,13 +53,13 @@ xcodebuild test -project ByPass.xcodeproj -scheme ByPass \
 ```
 
 - **Unit tests** (`Tests/UnitTests`, Swift Testing) cover:
-  - the pay calculator and settlement rules;
+  - the pay calculator and the approved earnings summary (`EarningsSummaryTests`);
   - shift sessions (several pulls a day, overnight shifts);
   - support tickets and profile update validation.
 - **UI tests** (`Tests/UITests/AppFlowUITests.swift`) run every driver flow in mock mode, some in both light and dark. They cover:
   - home, trips, decline, open trips and the full trip run with a signature;
-  - pull-out / pull-in, account screens, and earnings with settlement;
-  - support tickets, profile update requests, the pull-in time, and the stat and earnings links.
+  - pull-out / pull-in, account screens, and approved earnings totals (no per-trip pay);
+  - support tickets, profile update requests, the pull-in time, and the stat links.
 - Use a dedicated simulator. Set its location first, or pull sheets wait on "Finding your location…":
   `xcrun simctl location <UDID> set 37.7825,-122.4100`
 
@@ -93,25 +93,24 @@ Sources/
   Models/         DBUser / DBDriver / DBVehicle, Trip, driver documents
   Services/       Supabase client, auth, trips, shifts, open trips, documents, push,
                   SupportService (tickets, profile requests), MockData
-    Payments/     pay calculator, profiles, earnings backend, Settlement (schedule, early requests, queries)
+    Payments/     EarningsSummary (approved totals from driver_earnings_summary), pay calculator (unused by the UI)
   Features/
     Auth/         splash, login, RootView (wires every backend into MainTabView)
     Home/         MainTabView, HomeView (map), OnlineBar, TripsPanel (bottom sheet, shift strip)
     Shift/        PullSheet, ShiftViewModel (sessions, breaks), ShiftHistoryView
-    Trips/        TripsView, TripDetailView, cards, decline sheet, earnings view model
+    Trips/        TripsView, TripDetailView, cards, decline sheet
     TripRun/      the active trip flow
     OpenTrips/    open trips list
     History/      trip history
-    Earnings/     settlement view model, trip earnings detail, early settlement, how settlements work
     Support/      SupportView, TicketDetailView, NewTicketView, SupportViewModel
-    Account/      AccountView, ProfileView, ProfileUpdateRequestView, EarningsView, payment info, password
+    Account/      AccountView, ProfileView, ProfileUpdateRequestView, EarningsView (approved totals), payment info, password
     Documents/    document capture (with retake), My Documents, vehicle documents, change requests
     Onboarding/   signature setup
 ```
 
 Conventions:
-- Each feature reads its backend through a protocol (`ShiftBackend`, `SettlementBackend`, `SupportBackend`, …) with a `Live…` version (Supabase) and a `Mock…` version (design mode). `AuthService.<feature>Backend(for:)` picks one.
-- Shared view models (trips, shift, earnings, settlements, support) are created in `MainTabView` and passed down with `.environment(...)`.
+- Each feature reads its backend through a protocol (`ShiftBackend`, `EarningsSummaryBackend`, `SupportBackend`, …) with a `Live…` version (Supabase) and a `Mock…` version (design mode). `AuthService.<feature>Backend(for:)` picks one.
+- Shared view models (trips, shift, support) are created in `MainTabView` and passed down with `.environment(...)`.
 - Colours always come from `Brand` (they adapt to light and dark mode). Don't hard-code white or black text on `Brand.ink` backgrounds, because `ink` turns light in dark mode.
 - If a backend table doesn't exist yet (migration not applied), the screen shows a "not set up" message instead of an error.
 
@@ -120,5 +119,5 @@ Conventions:
 - Pulls are upserted in `pull_in_out_history` on `unique_identifier`:
   - The first pull of each type in a day uses the Flutter key `<driverId>_<y>_<m>_<d>_out|in`.
   - Later pulls that day add `_HHmmss`.
-- Support tickets, profile update requests and early settlement need the migrations listed in the
+- Support tickets, profile update requests and the Earnings summary need the migrations listed in the
   [root README](../../README.md#backend).

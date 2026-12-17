@@ -35,14 +35,6 @@ object ApiEndpoints {
     // GPS Breadcrumbs
     fun trackRecord(tripId: Long): String = "$prefix/track-record/$tripId"
 
-    // Earnings, Rate Profiles & Settlements
-    val paymentProfiles: String get() = "$prefix/payment-profiles"
-    val driverEarnings: String get() = "$prefix/driver-earnings"
-    val driverEarningsDisputes: String get() = "$prefix/driver-earnings/disputes"
-    val driverSettlements: String get() = "$prefix/driver-earnings/settlements"
-    /** Per-trip settled ledger line + disputes without downloading the full history. */
-    fun tripRunItem(tripId: Long): String = "$prefix/trips/$tripId/run-item"
-
     // Support Tickets
     val supportTickets: String get() = "$prefix/support/tickets"
     fun supportTicket(ticketId: Long): String = "$prefix/support/tickets/$ticketId"

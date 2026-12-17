@@ -360,7 +360,7 @@ final class AppFlowUITests: XCTestCase {
         launch(["-startTab", "account"])
         scrollTapFromRoot(text("Earnings"), "Earnings row missing")
         expect(app.navigationBars["Earnings"], "Earnings screen missing")
-        expect(text("TOTAL EARNINGS"), "Earnings summary missing")
+        expect(text("TOTAL EARNED"), "Earnings summary missing")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         scrollTapFromRoot(text("Driver profile"), "Driver profile row missing")
@@ -385,7 +385,7 @@ final class AppFlowUITests: XCTestCase {
         expect(text("Nothing left to do"), "Upcoming empty state missing")
     }
 
-    // MARK: Earnings & settlement
+    // MARK: Earnings (approved totals only)
 
     /// Saves a screenshot for review (design mode only).
     @MainActor
@@ -396,68 +396,23 @@ final class AppFlowUITests: XCTestCase {
     }
 
     @MainActor
-    func test11_EarningsSettlementQueryAndEarlyRequest() {
+    func test11_EarningsShowApprovedTotalsOnly() {
         launch(["-startTab", "account", "-openEarnings"])
-        expect(app.staticTexts["settlement-schedule"], "Weekly schedule missing", timeout: 15)
-        XCTAssertTrue(app.staticTexts["settlement-schedule"].label.contains("every Monday"), "Schedule should name the run day")
-        expect(app.buttons["settle-early"], "Settle early button missing")
+        expect(app.descendants(matching: .any)["earnings-total"].firstMatch, "Totals card missing", timeout: 15)
+        expect(text("TOTAL EARNED"), "Total earned missing")
+        expect(app.descendants(matching: .any)["earnings-period-12"].firstMatch, "Approved pay period missing")
+        XCTAssertFalse(app.buttons["settle-early"].exists, "No early settlement: drivers see approved totals only")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'earnings-trip-'")).firstMatch.exists,
+                       "No per-trip rows on Earnings")
         shot("01_earnings_overview")
 
-        // How settlements work.
-        app.buttons["settlement-info"].tap()
-        expect(text("Regular weekly settlement"), "Settlement explainer missing")
-        expect(text("Early settlement request"), "Early explainer missing")
-        shot("02_how_settlements_work")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        // A paid trip: transaction ID and "Payment not received?".
-        let paid = app.buttons["earnings-trip-31"].firstMatch
-        scrollTapFromRoot(paid, "Paid trip row missing")
-        expect(app.staticTexts["payment-reference"], "Transaction ID missing")
-        XCTAssertEqual(app.staticTexts["payment-reference"].label, "ACH-20261206-48812")
-        shot("03_paid_trip_detail")
-        scrollTap(app.buttons["payment-not-received"], "Payment not received button missing")
-        expect(app.buttons["query-reason-payment_not_received"], "Reason missing")
-        let details = expect(app.textFields["query-details"], "Details field missing")
-        app.swipeUp()
-        details.tap()
-        if !app.keyboards.firstMatch.waitForExistence(timeout: 3) { app.swipeUp(); details.tap() }
-        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "Keyboard did not open")
-        details.typeText("Checked my Chase account ending 4412 today")
-        shot("04_payment_query_sheet")
-        scrollTapFromRoot(app.buttons["query-send"], "Send button missing")
-        expect(text("Your query was sent"), "Query not sent", timeout: 10)
-        app.buttons["Done"].tap()
-        expect(app.descendants(matching: .any)["payout-query-card"].firstMatch, "Query status missing on the trip")
-        shot("05_query_status")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        // Early settlement: pick trips, then week to date.
-        app.swipeDown()
-        expect(app.buttons["settle-early"], "Settle early missing").tap()
-        let unsettled = expect(app.buttons["early-trip-32"], "Unsettled trip 32 not offered")
-        XCTAssertFalse(app.buttons["early-trip-33"].exists, "Trip already in a request must not be offered")
-        XCTAssertFalse(app.buttons["early-trip-31"].exists, "Paid trip must not be offered")
-        unsettled.tap()
-        shot("06_early_select_trips")
-        app.buttons["This week so far"].tap()
-        expect(app.descendants(matching: .any)["early-week-summary"].firstMatch, "Week-to-date summary missing")
-        shot("07_early_week_to_date")
-        app.buttons["Selected trips"].tap()
-        app.buttons["early-submit"].tap()
-        expect(text("Early settlement requested"), "Request not sent", timeout: 10)
-        shot("08_early_requested")
-        app.buttons["Done"].tap()
-        expect(containing("Request #"), "Request list missing")
-
-        // Trip history: a trip opens its full details, which link to earnings.
+        // Trip history: a trip's details show distance but no pay.
         app.navigationBars.buttons.element(boundBy: 0).tap()
         expect(app.staticTexts["Trip history"], "Trip history row missing").tap()
         scrollTapFromRoot(app.buttons["history-trip-31"].firstMatch, "History trip missing")
         expect(text("Marcus Lee"), "Trip details missing")
-        scrollTap(app.buttons["trip-earnings-link"], "Earnings link missing")
-        expect(app.staticTexts["payment-reference"], "Earnings from history missing")
-        shot("09_history_trip_to_earnings")
+        XCTAssertFalse(app.buttons["trip-earnings-link"].exists, "Trip details must not link to per-trip pay")
+        shot("02_history_trip_without_pay")
     }
     // MARK: Support, profile requests, pull time, navigation (light and dark)
 
@@ -519,7 +474,7 @@ final class AppFlowUITests: XCTestCase {
         shot("\(mode)_04_ticket_closed", folder: folder)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // Payment ticket: issue, trip, prefilled transaction ID.
+        // Payment ticket: issue, trip and the driver's own transaction ID (nothing is prefilled from per-trip pay).
         expect(app.buttons["support-new-ticket"], "New ticket missing").tap()
         expect(app.buttons["support-category-payment"], "Payment category missing")
         shot("\(mode)_05_categories", folder: folder)
@@ -527,7 +482,7 @@ final class AppFlowUITests: XCTestCase {
         pick(app.buttons["payment-issue"].firstMatch, "Settled but not in my bank", "Payment issue")
         pick(app.buttons["trip-picker"].firstMatch, "UR-1031", "Trip")
         let referenceField = expect(app.textFields["payment-reference-field"], "Reference field missing")
-        XCTAssertEqual(referenceField.value as? String, "ACH-20261206-48812", "Transaction ID should be prefilled from the paid trip")
+        XCTAssertNotEqual(referenceField.value as? String, "ACH-20261206-48812", "Per-trip pay details must not be prefilled")
         let message = app.textFields["ticket-message"]
         scrollTapFromRoot(message, "Message field missing")
         message.typeText("Still not in my account")
@@ -597,7 +552,7 @@ final class AppFlowUITests: XCTestCase {
         shot("\(mode)_14_profile_requests", folder: folder)
     }
 
-    /// Pull sheet: no Close / Done buttons, time shown = time now; stat tiles and earnings open their pages.
+    /// Pull sheet: no Close / Done buttons, time shown = time now; stat tiles open their pages; no per-trip pay.
     @MainActor
     func test16_PullTimeAndNavigation() {
         launch(["-appearance", "dark"])
@@ -642,14 +597,12 @@ final class AppFlowUITests: XCTestCase {
         shot("dark_18_last_pickup_trip", folder: "ios_v2")
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // Trips: the Earned tile opens Earnings; a trip's Earnings figure opens its earnings page.
+        // Trips: no per-trip pay on the list (no Earned tile, no Earnings figure on a card).
         tab("Trips")
-        expect(app.buttons["trips-earned-header"], "Earned tile missing", timeout: 15).tap()
-        expect(app.navigationBars["Earnings"], "Earned tile should open Earnings")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        let figure = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trip-earnings-'")).firstMatch
-        scrollTap(figure, "Trip earnings figure missing")
-        expect(app.navigationBars["Trip earnings"], "Earnings figure should open the trip's earnings")
-        shot("dark_19_trip_earnings_from_trips", folder: "ios_v2")
+        expect(text("Driven"), "Driven tile missing", timeout: 15)
+        XCTAssertFalse(app.buttons["trips-earned-header"].exists, "No Earned tile: pay shows as approved totals only")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trip-earnings-'")).firstMatch.exists,
+                       "No per-trip earnings figure on trip cards")
+        shot("dark_19_trips_without_pay", folder: "ios_v2")
     }
 }

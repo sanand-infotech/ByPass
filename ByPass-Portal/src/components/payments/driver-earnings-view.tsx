@@ -36,9 +36,12 @@ import {
 } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { DateRangeFilter } from "@/components/shared/date-range-filter"
+import { TripLedger } from "@/components/payments/trip-ledger"
 import { resolvePayoutDisputeAction } from "@/lib/actions/payments"
-import type { PaymentRunItem } from "@/lib/data/payments"
+import type { TripLedger as TripLedgerData } from "@/lib/data/earnings-ledger"
 import { DEFAULT_PRESETS, type RangePreset } from "@/lib/dates/range"
+import { DISTANCE_INFO, milesToUnit, type DistanceUnit } from "@/lib/metrics/units"
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 
 type DriverOption = { id: number; licenseNo: string | null; driverName: string | null }
 type DisputeItem = {
@@ -62,9 +65,13 @@ type Props = {
   preset: RangePreset
   driverId?: number
   drivers: DriverOption[]
-  items: PaymentRunItem[]
+  ledger: TripLedgerData
   disputes: DisputeItem[]
   canEdit: boolean
+  /** Show what the company is paid per trip (billing view access). */
+  showTripPayment: boolean
+  /** The organisation's distance unit; distances are stored in miles. */
+  distanceUnit: DistanceUnit
 }
 
 function fmtMoney(n: number, currency = "INR") {
@@ -81,15 +88,45 @@ function fmtMoney(n: number, currency = "INR") {
 
 const EARNINGS_PRESETS = [...DEFAULT_PRESETS, "all" as const]
 
+type DriverSum = { driverId: number; name: string; trips: number; miles: number; pay: number; bonus: number; total: number; approved: number; currency: string }
+type DriverSort = { key: keyof DriverSum; dir: "asc" | "desc" }
+
+function DriverHead({
+  k,
+  label,
+  right,
+  sort,
+  onSort,
+}: {
+  k: keyof DriverSum
+  label: string
+  right?: boolean
+  sort: DriverSort
+  onSort: (key: keyof DriverSum) => void
+}) {
+  const active = sort.key === k
+  const Icon = active ? (sort.dir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown
+  return (
+    <TableHead className={right ? "text-right" : undefined} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onSort(k)} className={`inline-flex items-center gap-1 hover:text-foreground ${active ? "text-foreground" : ""}`}>
+        {label}
+        <Icon className="size-3.5 opacity-70" />
+      </button>
+    </TableHead>
+  )
+}
+
 export function DriverEarningsView({
   from,
   to,
   preset,
   driverId,
   drivers,
-  items,
+  ledger,
   disputes,
   canEdit,
+  showTripPayment,
+  distanceUnit,
 }: Props) {
   const router = useAppRouter()
   const pathname = usePathname()
@@ -109,45 +146,37 @@ export function DriverEarningsView({
     router.push(qs ? `${pathname}?${qs}` : pathname)
   }
 
-  const byDriver = new Map<
-    number,
-    {
-      driverId: number
-      name: string
-      trips: number
-      distance: number
-      gross: number
-      net: number
-      paid: number
-      currency: string
-    }
-  >()
-
-  for (const item of items) {
-    const cur = byDriver.get(item.driver_id) ?? {
-      driverId: item.driver_id,
-      name: item.driver_name || `Driver #${item.driver_id}`,
+  const byDriver = new Map<number, DriverSum>()
+  for (const r of ledger.rows) {
+    const cur = byDriver.get(r.driverId) ?? {
+      driverId: r.driverId,
+      name: r.driverName,
       trips: 0,
-      distance: 0,
-      gross: 0,
-      net: 0,
-      paid: 0,
-      currency: item.currency || "INR",
+      miles: 0,
+      pay: 0,
+      bonus: 0,
+      total: 0,
+      approved: 0,
+      currency: r.currency,
     }
     cur.trips += 1
-    cur.distance += Number(item.distance_billed ?? 0)
-    cur.gross += Number(item.gross_amount ?? 0)
-    cur.net += Number(item.net_amount ?? 0)
-    if (item.is_paid) cur.paid += Number(item.paid_amount ?? item.net_amount ?? 0)
-    byDriver.set(item.driver_id, cur)
+    cur.miles += r.gpsMiles
+    cur.pay += r.pay
+    cur.bonus += r.bonus
+    cur.total += r.total
+    if (r.status === "approved" || r.status === "paid") cur.approved += r.total
+    byDriver.set(r.driverId, cur)
   }
-
-  const totalNet = items.reduce((s, i) => s + Number(i.net_amount ?? 0), 0)
-  const totalPaid = items.reduce(
-    (s, i) => s + (i.is_paid ? Number(i.paid_amount ?? i.net_amount ?? 0) : 0),
-    0
-  )
-
+  const [driverSort, setDriverSort] = useState<DriverSort>({ key: "name", dir: "asc" })
+  const driverRows = Array.from(byDriver.values()).sort((a, b) => {
+    const va = a[driverSort.key]
+    const vb = b[driverSort.key]
+    const c = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb))
+    return driverSort.dir === "asc" ? c : -c
+  })
+  function sortDrivers(key: keyof DriverSum) {
+    setDriverSort((cur) => (cur.key === key ? { key, dir: cur.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }))
+  }
   function openDisputeDialog(d: DisputeItem) {
     setActiveDispute(d)
     setDisputeStatus("resolved")
@@ -202,66 +231,52 @@ export function DriverEarningsView({
         </CardContent>
       </Card>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-muted-foreground text-xs">Drivers Paid / Active</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">{byDriver.size}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-muted-foreground text-xs">Total Earnings</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold">{fmtMoney(totalNet)}</CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-1">
-            <CardTitle className="text-muted-foreground text-xs">Outstanding Unpaid</CardTitle>
-          </CardHeader>
-          <CardContent className="text-2xl font-bold text-warning">
-            {fmtMoney(Math.max(0, totalNet - totalPaid))}
-          </CardContent>
-        </Card>
-      </div>
+      <TripLedger
+        rows={ledger.rows}
+        from={from}
+        to={to}
+        canEdit={canEdit}
+        showTripPayment={showTripPayment}
+        hasProfiles={ledger.hasProfiles}
+        truncated={ledger.truncated}
+        distanceUnit={distanceUnit}
+      />
 
       <Card>
         <CardHeader>
-          <CardTitle>Driver Ledger</CardTitle>
-          <CardDescription>Computed payouts across the selected date window.</CardDescription>
+          <CardTitle>Totals by driver</CardTitle>
+          <CardDescription>The trip ledger added up per driver. &quot;Approved&quot; is what the driver sees in the app.</CardDescription>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="overflow-x-auto p-0">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>Driver</TableHead>
-                <TableHead>Trips</TableHead>
-                <TableHead>Billed Distance</TableHead>
-                <TableHead>Gross</TableHead>
-                <TableHead>Net</TableHead>
-                <TableHead>Paid</TableHead>
-                <TableHead>Unpaid Balance</TableHead>
+              <TableRow className="hover:bg-transparent">
+                <DriverHead k="name" label="Driver" sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="trips" label="Trips" right sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="miles" label={`GPS ${DISTANCE_INFO[distanceUnit].short}`} right sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="pay" label="Calculated pay" right sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="bonus" label="Bonus" right sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="total" label="Total" right sort={driverSort} onSort={sortDrivers} />
+                <DriverHead k="approved" label="Approved" right sort={driverSort} onSort={sortDrivers} />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {byDriver.size === 0 ? (
+              {driverRows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-muted-foreground h-24 text-center">
-                    No earnings records found for this filter.
+                  <TableCell colSpan={7} className="text-muted-foreground h-20 text-center">
+                    No finished trips in these dates.
                   </TableCell>
                 </TableRow>
               ) : (
-                Array.from(byDriver.values()).map((d) => (
+                driverRows.map((d) => (
                   <TableRow key={d.driverId}>
                     <TableCell className="font-medium">{d.name}</TableCell>
-                    <TableCell>{d.trips}</TableCell>
-                    <TableCell>{d.distance.toFixed(1)}</TableCell>
-                    <TableCell>{fmtMoney(d.gross, d.currency)}</TableCell>
-                    <TableCell className="font-semibold">{fmtMoney(d.net, d.currency)}</TableCell>
-                    <TableCell className="text-success">
-                      {fmtMoney(d.paid, d.currency)}
-                    </TableCell>
-                    <TableCell>{fmtMoney(Math.max(0, d.net - d.paid), d.currency)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{d.trips}</TableCell>
+                    <TableCell className="text-right tabular-nums">{milesToUnit(d.miles, distanceUnit).toFixed(2)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmtMoney(d.pay, d.currency)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{fmtMoney(d.bonus, d.currency)}</TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">{fmtMoney(d.total, d.currency)}</TableCell>
+                    <TableCell className="text-success text-right tabular-nums">{fmtMoney(d.approved, d.currency)}</TableCell>
                   </TableRow>
                 ))
               )}
