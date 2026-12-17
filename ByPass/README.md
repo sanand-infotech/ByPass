@@ -44,6 +44,13 @@ insert into public.platform_admins (user_id, note)
 select id, 'Sanand platform team' from auth.users where email = '<their email>';
 ```
 
+Two-step sign-in is required for every platform admin: after the password, the console asks for a code
+from an authenticator app (`/mfa`), and on the first sign-in it shows a QR code to set one up
+(`/mfa/setup`). The portal's platform API enforces this on every call. If a platform admin loses their
+phone, remove their factor in the Supabase dashboard (Authentication → Users → the user → MFA factors);
+they set it up again at the next sign-in. Organisation users' authenticators are reset from the
+organisation page (Reset two-step).
+
 ## Environment
 
 See `.env.example`:

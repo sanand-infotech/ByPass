@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { ConsoleLogo } from "@/components/brand"
 import { Nav } from "@/components/nav"
 import { Button, Notice } from "@/components/ui"
+import { mfaRoute } from "@/lib/mfa"
 import { portal } from "@/lib/portal"
 
 // Live, per-user data on every page: never prerender.
@@ -12,6 +13,8 @@ export const dynamic = "force-dynamic"
 export default async function ConsoleLayout({ children }: { children: ReactNode }) {
   // The portal decides who is a platform admin; the console never trusts its own guess.
   const me = await portal<{ email: string | null }>("/me")
+  // Two-step sign-in is required for every platform admin (the portal enforces it on every call).
+  if (!me.ok && (me.code === "mfa_required" || me.code === "mfa_setup_required")) redirect(mfaRoute(me))
   if (!me.ok && me.status === 401) redirect("/login")
   if (!me.ok) {
     return (

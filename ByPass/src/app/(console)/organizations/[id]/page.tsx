@@ -10,6 +10,7 @@ import {
   changeOrganizationStatus,
   eraseOrganization,
   resetUserPassword,
+  resetUserTwoStep,
   saveBillingPlan,
   updateOrganization,
 } from "../../org-actions"
@@ -241,6 +242,7 @@ export default async function OrganizationPage({
                         {u.isOwner ? <Badge tone="active">Owner</Badge> : null}
                         <Badge>{USER_TYPE[u.userType ?? ""] ?? "User"}</Badge>
                         {!u.isActive ? <Badge tone="bad">Deactivated</Badge> : null}
+                        {u.twoStep ? <Badge tone="done">Two-step on</Badge> : null}
                       </p>
                       <p className="text-sm break-all text-muted">{[u.email, u.mobile].filter(Boolean).join(" · ") || "No contact details"}</p>
                     </div>
@@ -261,6 +263,15 @@ export default async function OrganizationPage({
                             <input type="hidden" name="mode" value="email" />
                             <SubmitButton variant="outline" pendingLabel="Sending…" className="px-2.5 py-1.5 text-xs">
                               Email reset code
+                            </SubmitButton>
+                          </ActionForm>
+                        ) : null}
+                        {u.twoStep ? (
+                          <ActionForm action={resetUserTwoStep}>
+                            <input type="hidden" name="orgId" value={org.id} />
+                            <input type="hidden" name="uuid" value={u.uuid} />
+                            <SubmitButton variant="outline" pendingLabel="Resetting…" className="px-2.5 py-1.5 text-xs">
+                              Reset two-step
                             </SubmitButton>
                           </ActionForm>
                         ) : null}

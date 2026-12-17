@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
 
 import { verifyRestApiKey } from "@/lib/api/auth"
+import { hasVerifiedTotp, mfaGate, tokenAal } from "@/lib/auth/mfa"
 import { apiError } from "@/lib/api/response"
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { Database } from "@/lib/supabase/database.types"
@@ -28,7 +29,7 @@ function bearerToken(req: NextRequest): string | null {
 }
 
 /**
- * API key + Supabase session + a row in `platform_admins`. Anything else is refused,
+ * API key + Supabase session + a row in `platform_admins` + two-step sign-in (aal2). Anything else is refused,
  * with 404-free, plain errors so the console can show them.
  */
 export async function authenticatePlatformRequest(
@@ -66,6 +67,16 @@ export async function authenticatePlatformRequest(
   }
   if (!row) {
     return { response: apiError("This account is not a ByPass platform admin.", 403, "not_platform_admin") }
+  }
+
+  // Two-step sign-in is required for every platform admin. The factors come from Supabase Auth (getUser),
+  // the aal from the token it has just validated.
+  const gate = mfaGate({ hasVerifiedFactor: hasVerifiedTotp(data.user.factors), aal: tokenAal(token), required: true })
+  if (gate === "challenge") {
+    return { response: apiError("Enter the code from your authenticator app first.", 401, "mfa_required") }
+  }
+  if (gate === "setup") {
+    return { response: apiError("Set up two-step sign-in to use the root console.", 403, "mfa_setup_required") }
   }
 
   return { ctx: { admin, authUserId: data.user.id, email: data.user.email ?? null } }
