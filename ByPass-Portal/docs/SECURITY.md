@@ -25,7 +25,7 @@ Already in good shape (checked, no change needed):
 
 ## 2. Public forms: one submission per person, and no flooding
 
-This applies to Book a demo (home page), Careers, and password reset (both the portal page and the driver app's `POST /api/v1/drivers/password-reset`).
+This applies to Book a demo (home page), Careers, and password reset (both the portal page and the driver app's `POST /api/v1/drivers/password-reset`). The portal's Forgot password emails a temporary password that replaces the old one, and the next sign-in must choose a new password (`must_change_password` in app_metadata, which only the service role can write). One temporary password per account per minute on top of these caps.
 
 | Layer | What it does | Where |
 |---|---|---|

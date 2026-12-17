@@ -76,7 +76,7 @@ object MockData {
             trip(5, "Lena Brooks", TripStatus.Completed, "07:00:00", "300 Castro St", "94114", "Eye Clinic", "1 Daniel Burnham Ct", "94109", wheelchair = false, type = "one",
                 mileage = mileage(out = 4.2 to 4.6),
                 actualTime = times(out = "07:04:00" to "07:23:00")),
-            // Round trip, both legs driven. Has a confirmed ledger line in MockTripEarningsRepository.
+            // Round trip, both legs driven.
             trip(6, "Daniel Okafor", TripStatus.Completed, "06:15:00", "2100 Lombard St", "94123", "Imaging Center", "1825 4th St", "94158", wheelchair = false, apptCompleted = true,
                 returnTime = "07:40:00",
                 mileage = mileage(out = 6.8 to 7.3, back = 6.8 to 6.5),

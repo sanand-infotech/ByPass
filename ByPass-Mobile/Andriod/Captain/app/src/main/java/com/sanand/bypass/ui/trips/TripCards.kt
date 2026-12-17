@@ -27,7 +27,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Accessible
-import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -63,17 +62,15 @@ import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Radius
 import com.sanand.bypass.ui.theme.Spacing
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
 
 // Building blocks of the Trips tab, matching the iOS TripCards: summary header, filter bar,
-// upcoming and completed cards, copyable addresses and the distance / earnings strip.
+// upcoming and completed cards, copyable addresses and the distance strip.
 
 private val CardShape = RoundedCornerShape(20.dp)
 
@@ -103,27 +100,6 @@ data class TripDistance(
     }
 }
 
-/** What the earnings column shows for one trip. Built from the earnings engine by the screen. */
-data class TripEarningsDisplay(
-    /** Null when it cannot be worked out (no pay rate set up for this trip). */
-    val amount: Double?,
-    val currency: String,
-    /** "Paid", "Pending", "Estimate", "No pay rate", … */
-    val caption: String,
-    /** The office has settled or confirmed the figure. */
-    val isConfirmed: Boolean,
-) {
-    val amountText: String get() = amount?.let { money(it, currency) } ?: "—"
-
-    companion object {
-        fun money(amount: Double, currency: String): String {
-            val format = NumberFormat.getCurrencyInstance(if (currency.ifBlank { "INR" } == "INR") Locale.forLanguageTag("en-IN") else Locale.US)
-            runCatching { format.currency = Currency.getInstance(currency.ifBlank { "INR" }) }
-            return format.format(amount)
-        }
-    }
-}
-
 private val clockFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
 /** When the passenger was dropped off, for the completed card ("Dropped off 9:12 AM"). */
@@ -144,20 +120,11 @@ fun TripsSummaryHeader(
     upcoming: Int,
     completed: Int,
     milesDriven: Double?,
-    earnedText: String?,
-    onOpenEarnings: (() -> Unit)? = null,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
         SummaryTile("Upcoming", "$upcoming", Icons.Filled.Schedule, Brand.warning, Modifier.weight(1f))
         SummaryTile("Completed", "$completed", Icons.Filled.CheckCircle, Brand.success, Modifier.weight(1f))
-        if (earnedText != null) {
-            SummaryTile(
-                "Earned", earnedText, Icons.Filled.AttachMoney, Brand.info,
-                Modifier.weight(1f).testTag("trips-earned-header"), onClick = onOpenEarnings,
-            )
-        } else {
-            SummaryTile("Driven", TripDistance.text(milesDriven), Icons.Filled.Route, Brand.info, Modifier.weight(1f))
-        }
+        SummaryTile("Driven", TripDistance.text(milesDriven), Icons.Filled.Route, Brand.info, Modifier.weight(1f))
     }
 }
 
@@ -349,11 +316,9 @@ private fun Tag(text: String, icon: ImageVector) {
 @Composable
 fun CompletedTripCard(
     trip: Trip,
-    earnings: TripEarningsDisplay?,
     onOpen: () -> Unit,
     onCopy: (address: String, label: String) -> Unit,
     modifier: Modifier = Modifier,
-    onOpenEarnings: (() -> Unit)? = null,
 ) {
     val cancelled = trip.tripStatus == TripStatus.Cancelled
     Column(
@@ -382,12 +347,7 @@ fun CompletedTripCard(
         }
         HorizontalDivider(color = Brand.border)
         CopyableRoute(trip, onCopy)
-        TripFiguresStrip(
-            TripDistance.of(trip), earnings, cancelled,
-            // Like the trip screen's earnings link: only completed trips have pay to open.
-            onOpenEarnings = onOpenEarnings.takeIf { trip.tripStatus == TripStatus.Completed },
-            earningsTag = "trip-earnings-${trip.id}",
-        )
+        TripFiguresStrip(TripDistance.of(trip), cancelled)
     }
 }
 
@@ -451,14 +411,11 @@ private fun CopyableStop(
     }
 }
 
-/** Actual (GPS) distance, planned distance and earnings, side by side. */
+/** Actual (GPS) distance and planned distance, side by side. Drivers see pay only as approved totals on Earnings. */
 @Composable
 fun TripFiguresStrip(
     distance: TripDistance,
-    earnings: TripEarningsDisplay?,
     cancelled: Boolean,
-    onOpenEarnings: (() -> Unit)? = null,
-    earningsTag: String? = null,
 ) {
     Row(
         Modifier
@@ -483,24 +440,6 @@ fun TripFiguresStrip(
         Figure("Actual", TripDistance.text(distance.actualMiles), actualCaption, actualColor, Modifier.weight(1f))
         FigureDivider()
         Figure("Planned", TripDistance.text(distance.plannedMiles), "Dispatch", Brand.muted, Modifier.weight(1f))
-        FigureDivider()
-        Figure(
-            "Earnings",
-            earnings?.amountText ?: "—",
-            earnings?.caption ?: "Loading…",
-            if (earnings?.isConfirmed == true) Brand.success else Brand.muted,
-            Modifier
-                .weight(1f)
-                .then(if (earningsTag != null) Modifier.testTag(earningsTag) else Modifier)
-                // Its own tap target: opens the trip's earnings, not the card's trip.
-                .then(
-                    if (onOpenEarnings != null) {
-                        Modifier.padding(horizontal = 2.dp).clip(RoundedCornerShape(10.dp))
-                            .clickable(role = Role.Button, onClickLabel = "Open earnings", onClick = onOpenEarnings)
-                    } else Modifier,
-                ),
-            emphasised = true,
-        )
     }
 }
 

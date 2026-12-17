@@ -12,16 +12,6 @@ val LocalOpenTrips = staticCompositionLocalOf<OpenTripsViewModel?> { null }
 /** Null when the driver profile is incomplete. */
 val LocalShift = staticCompositionLocalOf<ShiftViewModel?> { null }
 /**
- * Per-trip earnings. Null when the signed-in user has no driver row. Read a trip's figure with
- * `LocalTripEarnings.current?.earnings(trip)`; it recomposes when a sync updates the caches.
- */
-val LocalTripEarnings = staticCompositionLocalOf<TripEarningsViewModel?> { null }
-/**
- * Settlement schedule, early settlement requests and payment queries. Null when the signed-in user has no
- * driver or org row. Read a trip's status with `LocalSettlements.current?.settlement(trip, LocalTripEarnings.current)`.
- */
-val LocalSettlements = staticCompositionLocalOf<SettlementViewModel?> { null }
-/**
  * Support tickets and profile update requests. Null when the signed-in user has no driver or org row.
  * Loaded at startup so the Account tab can show the "new replies" badge.
  */

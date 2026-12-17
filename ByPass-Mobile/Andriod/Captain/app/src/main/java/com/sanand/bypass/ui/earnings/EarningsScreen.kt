@@ -3,7 +3,6 @@ package com.sanand.bypass.ui.earnings
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,23 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.EventRepeat
-import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -40,18 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.sanand.bypass.BuildConfig
-import com.sanand.bypass.data.TripRepository
-import com.sanand.bypass.data.model.Trip
-import com.sanand.bypass.data.payments.EarlySettlementRequest
-import com.sanand.bypass.data.payments.EarlySettlementStatus
-import com.sanand.bypass.data.payments.SettlementSchedule
+import com.sanand.bypass.data.payments.EarningsPeriodStatus
+import com.sanand.bypass.data.payments.EarningsPeriodSummary
+import com.sanand.bypass.data.payments.EarningsSummary
+import com.sanand.bypass.data.payments.EarningsSummaryBackend
 import com.sanand.bypass.data.payments.moneyText
 import com.sanand.bypass.ui.components.CaptainTopBar
 import com.sanand.bypass.ui.components.EmptyState
@@ -59,10 +47,6 @@ import com.sanand.bypass.ui.components.Hairline
 import com.sanand.bypass.ui.components.RouteIllustrationKind
 import com.sanand.bypass.ui.components.StatusBadge
 import com.sanand.bypass.ui.nav.LocalNavigator
-import com.sanand.bypass.ui.state.LocalSettlements
-import com.sanand.bypass.ui.state.LocalTripEarnings
-import com.sanand.bypass.ui.state.LocalTrips
-import com.sanand.bypass.ui.state.LocalUser
 import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Spacing
@@ -71,53 +55,38 @@ import kotlinx.coroutines.launch
 
 private sealed interface EarningsLoad {
     data object Loading : EarningsLoad
-    data class Loaded(val trips: List<Trip>) : EarningsLoad
+    data class Loaded(val summary: EarningsSummary) : EarningsLoad
     data class Failed(val message: String) : EarningsLoad
 }
 
 private val CardShape = RoundedCornerShape(18.dp)
 
-/** Totals, settlement schedule, early requests and every finished trip's pay. Port of iOS `EarningsView`. */
+/**
+ * The driver's approved earnings as totals: total earned, paid and unpaid, then each approved pay period.
+ * Only periods the office approved are shown, and never a per-trip amount (`driver_earnings_summary()`).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EarningsScreen() {
-    val user = LocalUser.current
+fun EarningsScreen(backend: EarningsSummaryBackend = remember { EarningsSummaryBackend.current() }) {
     val navigator = LocalNavigator.current
-    val earnings = LocalTripEarnings.current
-    val settlements = LocalSettlements.current
-    val tripsModel = LocalTrips.current
-    val repository = remember(user) { TripRepository(user) }
     val scope = rememberCoroutineScope()
 
     var state by remember { mutableStateOf<EarningsLoad>(EarningsLoad.Loading) }
     var refreshing by remember { mutableStateOf(false) }
-    var period by rememberSaveable { mutableStateOf(EarningsPeriod.AllTime) }
-    var selectedTripId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var showEarly by remember { mutableStateOf(false) }
 
     suspend fun load() {
         state = try {
-            val loaded = repository.earningsHistory()
-            tripsModel.remember(loaded)
-            settlements?.allTrips = loaded
-            if (selectedTripId == null || loaded.none { it.id == selectedTripId }) selectedTripId = loaded.firstOrNull()?.id
-            EarningsLoad.Loaded(loaded)
+            EarningsLoad.Loaded(backend.fetch())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             if (BuildConfig.DEBUG) Log.w("ByPass", "[earnings] failed", e)
-            EarningsLoad.Failed("We could not load your earnings. Check your connection and try again.")
+            // Keep what is already on screen when a refresh fails.
+            (state as? EarningsLoad.Loaded) ?: EarningsLoad.Failed("We could not load your earnings. Check your connection and try again.")
         }
     }
 
-    LaunchedEffect(repository) {
-        load()
-        earnings?.syncIfStale()
-        settlements?.load()
-    }
-
-    val trips = (state as? EarningsLoad.Loaded)?.trips ?: emptyList()
-    val filtered = trips.filter { period.includes(it, selectedTripId) }
+    LaunchedEffect(backend) { load() }
 
     Column(Modifier.fillMaxSize().background(Brand.canvas)) {
         CaptainTopBar("Earnings", onBack = { navigator.back() })
@@ -127,8 +96,6 @@ fun EarningsScreen() {
                 scope.launch {
                     refreshing = true
                     load()
-                    earnings?.sync()
-                    settlements?.load()
                     refreshing = false
                 }
             },
@@ -155,13 +122,13 @@ fun EarningsScreen() {
                         modifier = Modifier.padding(top = 80.dp),
                     )
                 }
-                is EarningsLoad.Loaded -> if (s.trips.isEmpty()) {
+                is EarningsLoad.Loaded -> if (s.summary.isEmpty) {
                     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {
                         EmptyState(
-                            title = "No earnings yet",
-                            message = "Completed trips and their settlement status will appear here.",
+                            title = "No approved earnings yet",
+                            message = EMPTY_MESSAGE,
                             illustration = RouteIllustrationKind.Quiet,
-                            modifier = Modifier.padding(top = 80.dp),
+                            modifier = Modifier.padding(top = 80.dp).testTag("earnings-empty"),
                         )
                     }
                 } else {
@@ -171,57 +138,25 @@ fun EarningsScreen() {
                         contentPadding = PaddingValues(start = Spacing.l, end = Spacing.l, top = Spacing.xs, bottom = Spacing.l + bottom),
                         verticalArrangement = Arrangement.spacedBy(Spacing.m),
                     ) {
-                        item("total") { TotalCard(filtered, period) }
-                        item("schedule") {
-                            ScheduleCard(
-                                trips = trips,
-                                onInfo = { navigator.openSettlementInfo() },
-                                onEarly = { showEarly = true },
+                        item("total") { TotalsCard(s.summary) }
+                        item("periods-header") { ListHeader("Pay periods") }
+                        items(s.summary.periods, key = { "period-${it.periodId}" }) { PeriodCard(it) }
+                        item("footnote") {
+                            Text(
+                                "Only pay periods the office has approved are shown. Amounts are totals for each period.",
+                                style = AppFont.regular(12),
+                                color = Brand.muted,
+                                modifier = Modifier.padding(horizontal = Spacing.xs),
                             )
-                        }
-                        item("period") { PeriodPicker(period) { period = it } }
-                        if (period == EarningsPeriod.IndividualTrip) {
-                            item("trip-picker") { TripPicker(trips, selectedTripId) { selectedTripId = it } }
-                        }
-                        val requests = settlements?.requests.orEmpty()
-                        if (requests.isNotEmpty()) {
-                            item("requests-header") { ListHeader("Early settlement requests") }
-                            item("requests") {
-                                Column(
-                                    Modifier.fillMaxWidth().background(Brand.surface, RoundedCornerShape(16.dp))
-                                        .padding(horizontal = Spacing.l, vertical = Spacing.xs),
-                                ) {
-                                    requests.take(5).forEachIndexed { i, request ->
-                                        if (i > 0) Hairline()
-                                        RequestRow(request)
-                                    }
-                                }
-                            }
-                        }
-                        item("trips-header") { ListHeader("Trips") }
-                        if (filtered.isEmpty()) {
-                            item("trips-empty") {
-                                Text(
-                                    if (period == EarningsPeriod.IndividualTrip) "Select a trip to view its earnings." else "No trips in this period.",
-                                    style = AppFont.regular(14),
-                                    color = Brand.muted,
-                                )
-                            }
-                        } else {
-                            items(filtered, key = { "trip-${it.id}" }) { trip ->
-                                EarningsTripRow(trip) { navigator.openTripEarnings(trip.id) }
-                            }
                         }
                     }
                 }
             }
         }
     }
-
-    if (showEarly) {
-        EarlySettlementSheet(trips = trips, preselected = emptySet(), onDismiss = { showEarly = false })
-    }
 }
+
+internal const val EMPTY_MESSAGE = "No approved earnings yet. Your earnings appear here once the office approves them."
 
 @Composable
 private fun ListHeader(text: String) {
@@ -229,219 +164,90 @@ private fun ListHeader(text: String) {
 }
 
 @Composable
-private fun TotalCard(filtered: List<Trip>, period: EarningsPeriod) {
-    val earnings = LocalTripEarnings.current
-    val payable = filtered.filter { trip ->
-        val model = earnings ?: return@filter false
-        val result = model.earnings(trip)
-        result.confirmed != null || (result.hasProfiles && !result.isSkipped && result.isBillable)
-    }
-    val total = payable.sumOf { earnings?.earnings(it)?.headlineAmount ?: 0.0 }
-    val hasEstimates = payable.any { earnings?.confirmed(it.id) == null }
+private fun TotalsCard(summary: EarningsSummary) {
+    val currency = summary.currency
     Column(
         Modifier.fillMaxWidth().background(Brand.surface, CardShape).border(1.dp, Brand.border, CardShape)
             .padding(Spacing.l).testTag("earnings-total"),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        SectionTitle(if (period == EarningsPeriod.IndividualTrip) "TRIP EARNINGS" else "TOTAL EARNINGS")
-        Text(moneyText(total), style = AppFont.bold(30), color = Brand.ink)
+        SectionTitle("TOTAL EARNED")
+        Text(moneyText(summary.totalEarned, currency), style = AppFont.bold(30).tabular(), color = Brand.ink)
         Text(
-            if (hasEstimates) "Includes estimated trips; final amount may change." else "Based on confirmed settlement records.",
+            "${summary.tripCount} trip${if (summary.tripCount == 1) "" else "s"} in approved pay periods",
             style = AppFont.regular(12),
             color = Brand.muted,
         )
+        Hairline()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Amount("Paid", moneyText(summary.totalPaid, currency), Brand.success, Modifier.weight(1f).testTag("earnings-paid"))
+            Amount("Unpaid", moneyText(summary.totalUnpaid, currency), Brand.warning, Modifier.weight(1f).testTag("earnings-unpaid"))
+        }
+        if (summary.hasOtherCurrencies) {
+            Text("Totals are in $currency. Periods in other currencies are listed below.", style = AppFont.regular(12), color = Brand.muted)
+        }
     }
 }
 
 @Composable
-private fun ScheduleCard(trips: List<Trip>, onInfo: () -> Unit, onEarly: () -> Unit) {
-    val settlements = LocalSettlements.current
-    val earnings = LocalTripEarnings.current
-    val schedule = settlements?.schedule ?: SettlementSchedule()
-    val next = schedule.runDate(schedule.today())
-    val eligibleCount = settlements?.eligible(trips, earnings)?.size ?: 0
-    val unsettledTotal = if (settlements == null) 0.0 else trips.sumOf { trip ->
-        val status = settlements.settlement(trip, earnings)
-        if (status.isEligibleForEarly) status.amount ?: 0.0 else 0.0
+private fun Amount(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(title, style = AppFont.regular(12), color = Brand.muted)
+        Text(value, style = AppFont.semibold(17).tabular(), color = color)
     }
+}
+
+@Composable
+private fun PeriodCard(period: EarningsPeriodSummary) {
     Column(
-        Modifier.fillMaxWidth().background(Brand.surface, CardShape).border(1.dp, Brand.border, CardShape).padding(Spacing.l),
+        Modifier.fillMaxWidth().background(Brand.surface, RoundedCornerShape(16.dp)).padding(Spacing.m)
+            .testTag("earnings-period-${period.periodId}"),
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Icon(Icons.Filled.EventRepeat, null, Modifier.size(20.dp), tint = Brand.info)
-            Text("${schedule.cadenceTitle} settlement", style = AppFont.semibold(15), color = Brand.ink, modifier = Modifier.weight(1f))
-            Text(
-                "How it works",
-                style = AppFont.semibold(13),
-                color = Brand.info,
-                modifier = Modifier.clickable(onClick = onInfo).padding(vertical = Spacing.xs).testTag("settlement-info"),
-            )
-        }
-        Text(schedule.summary, style = AppFont.regular(13), color = Brand.slate, modifier = Modifier.testTag("settlement-schedule"))
-        Text(
-            "This week's trips: settlement prepared ${EarningsDates.weekdayMonthDay(next)}.",
-            style = AppFont.medium(13),
-            color = Brand.ink,
-        )
-        if (eligibleCount > 0) {
-            Hairline()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Unsettled", style = AppFont.regular(12), color = Brand.muted)
-                    Text(
-                        "${moneyText(unsettledTotal)} · $eligibleCount trip${if (eligibleCount == 1) "" else "s"}",
-                        style = AppFont.semibold(15),
-                        color = Brand.ink,
-                    )
-                }
-                if (settlements?.earlyEnabled == true) {
-                    Row(
-                        Modifier
-                            .background(Brand.yellow, CircleShape)
-                            .clickable(onClick = onEarly)
-                            .padding(horizontal = Spacing.m, vertical = Spacing.s)
-                            .testTag("settle-early"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-                    ) {
-                        Icon(Icons.Filled.Bolt, null, Modifier.size(16.dp), tint = Brand.onYellow)
-                        Text("Settle early", style = AppFont.semibold(14), color = Brand.onYellow)
-                    }
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(periodTitle(period), style = AppFont.semibold(15), color = Brand.ink)
+                periodRange(period)?.let { Text(it, style = AppFont.regular(12), color = Brand.muted) }
             }
-            if (settlements?.earlyEnabled == false) {
-                Text("Early settlement isn't enabled for your organisation yet.", style = AppFont.regular(12), color = Brand.muted)
-            }
-        }
-    }
-}
-
-@Composable
-private fun PeriodPicker(period: EarningsPeriod, onSelect: (EarningsPeriod) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        MenuField(period.title, Modifier.testTag("earnings-period")) { expanded = true }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Brand.surface) {
-            EarningsPeriod.entries.forEach { option ->
-                DropdownMenuItem(
-                    text = { Text(option.title, style = AppFont.regular(15), color = Brand.ink) },
-                    onClick = {
-                        expanded = false
-                        onSelect(option)
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TripPicker(trips: List<Trip>, selected: Long?, onSelect: (Long?) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val title = trips.firstOrNull { it.id == selected }?.let(::tripLabel) ?: "Choose a trip"
-    Box {
-        MenuField(title, Modifier.testTag("earnings-trip-picker")) { expanded = true }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = Brand.surface) {
-            DropdownMenuItem(
-                text = { Text("Choose a trip", style = AppFont.regular(15), color = Brand.muted) },
-                onClick = { expanded = false; onSelect(null) },
-            )
-            trips.forEach { trip ->
-                DropdownMenuItem(
-                    text = { Text(tripLabel(trip), style = AppFont.regular(15), color = Brand.ink) },
-                    onClick = { expanded = false; onSelect(trip.id) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MenuField(title: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier.clickable(onClick = onClick).padding(vertical = Spacing.xs, horizontal = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-    ) {
-        Text(title, style = AppFont.medium(15), color = Brand.ink)
-        Icon(Icons.Filled.UnfoldMore, null, Modifier.size(16.dp), tint = Brand.ink)
-    }
-}
-
-@Composable
-private fun RequestRow(request: EarlySettlementRequest) {
-    val color = when (request.status) {
-        EarlySettlementStatus.Paid -> Brand.success
-        EarlySettlementStatus.Rejected, EarlySettlementStatus.Cancelled -> Brand.muted
-        else -> Brand.warning
-    }
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = Spacing.s).testTag("early-request-${request.id}"),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Request #${request.id} · ${request.scope.title}", style = AppFont.semibold(14), color = Brand.ink, modifier = Modifier.weight(1f))
-            Text(moneyText(request.requestedAmount, request.currency), style = AppFont.semibold(14).tabular(), color = Brand.ink)
+            StatusBadge(period.status.title, statusColor(period.status))
         }
         Text(
-            "${request.tripIds.size} trip${if (request.tripIds.size == 1) "" else "s"} · ${EarningsDates.dateTime(request.createdAt)}",
+            "${period.tripCount} trip${if (period.tripCount == 1) "" else "s"}",
             style = AppFont.regular(12),
-            color = Brand.muted,
+            color = Brand.slate,
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            StatusBadge(request.status.title, color)
-            request.paymentReference?.let { Text("Ref $it", style = AppFont.regular(12), color = Brand.slate) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Amount("Earned", moneyText(period.totalEarned, period.currency), Brand.ink, Modifier.weight(1f))
+            Amount("Paid", moneyText(period.totalPaid, period.currency), Brand.success, Modifier.weight(1f))
+            Amount("Unpaid", moneyText(period.totalUnpaid, period.currency), Brand.warning, Modifier.weight(1f))
         }
-        request.resolutionNote?.let { Text("Office: $it", style = AppFont.regular(12), color = Brand.slate) }
     }
 }
 
 @Composable
-private fun EarningsTripRow(trip: Trip, onClick: () -> Unit) {
-    val earnings = LocalTripEarnings.current
-    val settlements = LocalSettlements.current
-    val result = earnings?.earnings(trip)
-    val status: String
-    val amount: String
-    val color: androidx.compose.ui.graphics.Color
-    if (settlements != null) {
-        val settlement = settlements.settlement(trip, earnings)
-        status = settlement.title
-        color = settlement.color(Brand)
-        amount = settlement.amount?.let { moneyText(it, result?.currency ?: "INR") } ?: "—"
-    } else if (result != null && result.confirmed != null) {
-        status = result.paymentStatus
-        amount = moneyText(result.headlineAmount, result.currency)
-        color = if (result.isPaid) Brand.success else Brand.warning
-    } else if (result != null && result.hasProfiles && !result.isSkipped && result.isBillable) {
-        status = "Not finalised yet"
-        amount = moneyText(result.headlineAmount, result.currency)
-        color = Brand.info
-    } else if (earnings?.lastSynced == null) {
-        status = "Loading settlement"; amount = "—"; color = Brand.muted
-    } else if (result?.isSkipped == true || result?.isBillable == false) {
-        status = "Not payable"; amount = "—"; color = Brand.muted
-    } else {
-        status = "No pay rate"; amount = "—"; color = Brand.muted
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Brand.surface, RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(Spacing.m)
-            .testTag("earnings-trip-${trip.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(tripLabel(trip), style = AppFont.semibold(15), color = Brand.ink)
-            Text(listOfNotNull(trip.tripDate, trip.pickupTimeText).joinToString(" · "), style = AppFont.regular(12), color = Brand.muted)
-            StatusBadge(status, color)
-        }
-        Text(amount, style = AppFont.semibold(15).tabular(), color = Brand.ink)
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = Brand.muted)
+private fun statusColor(status: EarningsPeriodStatus): Color = when (status) {
+    EarningsPeriodStatus.Approved -> Brand.info
+    EarningsPeriodStatus.Paid -> Brand.success
+    EarningsPeriodStatus.Closed -> Brand.muted
+}
+
+/** The period's label, or its date range when it has none. */
+private fun periodTitle(period: EarningsPeriodSummary): String =
+    period.label.ifEmpty { rangeText(period) ?: "Pay period ${period.periodId}" }
+
+/** The date range under a labelled period; null when the title already is the range. */
+private fun periodRange(period: EarningsPeriodSummary): String? =
+    if (period.label.isEmpty()) null else rangeText(period)
+
+/** "Dec 7 – Dec 13, 2026". Null without dates. */
+private fun rangeText(period: EarningsPeriodSummary): String? {
+    val start = period.periodStart
+    val end = period.periodEnd
+    return when {
+        start != null && end != null -> "${EarningsDates.monthDay(start)} – ${EarningsDates.date(end)}"
+        start != null -> "From ${EarningsDates.date(start)}"
+        end != null -> "Until ${EarningsDates.date(end)}"
+        else -> null
     }
 }
 

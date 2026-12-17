@@ -1,11 +1,6 @@
 package com.sanand.bypass.payments
 
-import com.sanand.bypass.data.MockTripEarningsRepository
-import com.sanand.bypass.data.TripEarningsRepository
-import com.sanand.bypass.data.mock.MockData
 import com.sanand.bypass.data.model.Trip
-import com.sanand.bypass.data.model.TripLegMileage
-import com.sanand.bypass.data.model.TripMileage
 import com.sanand.bypass.data.model.TripStatus
 import com.sanand.bypass.data.payments.ConfirmedRunItem
 import com.sanand.bypass.data.payments.PaymentDates
@@ -15,11 +10,6 @@ import com.sanand.bypass.data.payments.PaymentProfile
 import com.sanand.bypass.data.payments.PaymentProfileScope
 import com.sanand.bypass.data.payments.PaymentRoundMode
 import com.sanand.bypass.data.payments.PaymentTripMapper
-import com.sanand.bypass.data.payments.TripEarnings
-import com.sanand.bypass.ui.state.TripEarningsViewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -32,7 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
-import java.util.concurrent.atomic.AtomicInteger
 
 private fun decodeTrip(json: String): Trip = Trip.from(Json.parseToJsonElement(json).jsonObject)
 
@@ -160,115 +149,5 @@ class PaymentJsonTest {
         val item = ConfirmedRunItem.from(row)
         assertTrue(item.tripId == 6L && item.netAmount == 45.48 && !item.isPaid && item.outstanding == 45.48)
         same(1.0, item.multiplier)
-    }
-}
-
-// View model
-
-private class ScriptedRepository(
-    override val driverId: Long = 7,
-    override val vehicleId: Long? = 3,
-    val profiles: suspend () -> List<PaymentProfile>,
-    val runs: suspend () -> List<ConfirmedRunItem>,
-) : TripEarningsRepository {
-    override suspend fun fetchProfiles() = profiles()
-    override suspend fun fetchRunItems() = runs()
-    override suspend fun fetchRunItemForTrip(tripId: Long) = runs().firstOrNull { it.tripId == tripId }
-}
-
-private class Boom : Exception()
-
-private fun sampleTrip(id: Long, miles: Double, status: TripStatus = TripStatus.Completed) = Trip(
-    id = id, tripStatus = status, tripType = "one", wheelChair = false,
-    tripDate = "2026-03-11", appointmentTimeOnly = "10:00:00",
-    mileage = TripMileage(pickup = TripLegMileage(milesCovered = miles)), driverId = 7,
-)
-
-class TripEarningsViewModelTest {
-    private val rate = PaymentProfile(id = 1, orgId = 1, name = "Standard", baseFare = 25.0, includedDistance = 5.0, perUnitRate = 2.10)
-
-    @Test fun beforeSyncThereAreNoProfiles() {
-        val model = TripEarningsViewModel(ScriptedRepository(profiles = { emptyList() }, runs = { emptyList() }))
-        val earnings = model.earnings(sampleTrip(1, 10.0))
-        assertFalse(earnings.hasProfiles)
-        assertTrue(earnings.isSkipped)
-    }
-
-    @Test fun estimateThenConfirmed() = runBlocking {
-        val model = TripEarningsViewModel(ScriptedRepository(
-            profiles = { listOf(rate) },
-            runs = { listOf(ConfirmedRunItem(tripId = 2, netAmount = 50.0, isPaid = true)) },
-        ))
-        model.sync()
-        val estimate = model.earnings(sampleTrip(1, 15.0))
-        assertTrue(estimate.hasProfiles && !estimate.isConfirmed)
-        same(46.0, estimate.headlineAmount) // 25 + 10 x 2.10
-        val confirmed = model.earnings(sampleTrip(2, 15.0))
-        assertTrue(confirmed.headlineAmount == 50.0 && confirmed.paymentStatus == "Paid")
-        val cancelled = model.earnings(sampleTrip(3, 15.0, TripStatus.Cancelled))
-        assertTrue(cancelled.isSkipped)
-        assertEquals("Cancelled trip is not payable under this profile", cancelled.skipReason)
-        assertNotNull(model.lastSynced)
-    }
-
-    @Test fun emptyOrFailedSyncKeepsTheCache() = runBlocking {
-        val calls = AtomicInteger()
-        val model = TripEarningsViewModel(ScriptedRepository(
-            profiles = {
-                when (calls.incrementAndGet()) {
-                    1 -> listOf(rate)
-                    2 -> emptyList()
-                    else -> throw Boom()
-                }
-            },
-            runs = { listOf(ConfirmedRunItem(tripId = 2, netAmount = 50.0)) },
-        ))
-        model.sync()
-        assertTrue(model.hasProfiles)
-        model.sync() // Empty profiles: cache kept.
-        assertTrue(model.hasProfiles)
-        same(46.0, model.earnings(sampleTrip(1, 15.0)).headlineAmount)
-        model.sync() // Failure: cache kept, error reported.
-        assertTrue(model.hasProfiles)
-        assertEquals("Could not refresh your earnings.", model.lastError)
-        same(50.0, model.confirmed(2)!!.netAmount)
-        same(46.0, model.earnings(sampleTrip(1, 15.0)).headlineAmount)
-    }
-
-    @Test fun overlappingSyncsShareOneRequest() = runBlocking {
-        val profileCalls = AtomicInteger()
-        val runCalls = AtomicInteger()
-        val model = TripEarningsViewModel(ScriptedRepository(
-            profiles = {
-                profileCalls.incrementAndGet()
-                delay(200)
-                listOf(rate)
-            },
-            runs = { runCalls.incrementAndGet(); emptyList() },
-        ))
-        val first = async { model.sync() }
-        val second = async { model.sync() }
-        first.await()
-        second.await()
-        assertEquals(1, profileCalls.get())
-        assertEquals(1, runCalls.get())
-        assertTrue(model.hasProfiles && !model.isSyncing)
-    }
-
-    @Test fun mockDataShowsEstimateConfirmedAndNotPayable() = runBlocking {
-        val model = TripEarningsViewModel(MockTripEarningsRepository())
-        model.sync()
-        val trips = MockData.trips()
-        fun earnings(id: Long): TripEarnings = model.earnings(trips.first { it.id == id })
-        val five = earnings(5)
-        assertTrue(!five.isConfirmed && five.headlineAmount == 25.0 && five.paymentStatus == "Not finalised yet")
-        val six = earnings(6)
-        same(43.48, six.calculation.netAmount)
-        assertTrue(six.isConfirmed && six.headlineAmount == 45.48 && six.paymentStatus == "Pending")
-        val eight = earnings(8)
-        assertTrue(eight.isSkipped && !eight.isBillable)
-        same(30.0, earnings(1).headlineAmount) // Wheelchair: $25 base + $5 surcharge.
-        // Ids 1-4 are unchanged; the new trips are listed.
-        assertEquals(listOf(1L, 2L, 3L, 4L, 5L, 6L, 8L), trips.map { it.id })
     }
 }

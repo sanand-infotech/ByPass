@@ -24,11 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.filled.ArrowCircleRight
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.platform.testTag
-import com.sanand.bypass.ui.state.LocalSettlements
-import com.sanand.bypass.ui.state.LocalTripEarnings
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
@@ -103,7 +99,6 @@ fun TripDetailScreen(tripId: Long) {
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val earnings = rememberTripEarnings()
     val snackbar = remember { SnackbarHostState() }
     fun copy(address: String, label: String) {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -165,7 +160,6 @@ fun TripDetailScreen(tripId: Long) {
         PullRefresh(
             onRefresh = {
                 trips.load()
-                earnings.refresh()
                 support?.refreshTickets()
             },
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -179,10 +173,7 @@ fun TripDetailScreen(tripId: Long) {
             ) {
                 Hero(trip)
                 if (trip.tripStatus?.isFinal == true) {
-                    DetailCard("Trip summary") { TripSummary(trip, earnings.display(trip)) }
-                    if (trip.tripStatus == TripStatus.Completed) {
-                        EarningsLink(trip) { navigator.openTripEarnings(trip.id) }
-                    }
+                    DetailCard("Trip summary") { TripSummary(trip) }
                 }
                 DetailCard("Route") { CopyableRoute(trip, onCopy = ::copy) }
                 DetailCard("Schedule") {
@@ -299,32 +290,6 @@ private fun SupportCard(tickets: List<SupportTicket>, onReport: () -> Unit, onOp
                 color = Brand.info,
             )
         }
-    }
-}
-
-/** Opens the trip's pay and settlement: status, transaction ID, early settlement and queries (iOS `earningsLink`). */
-@Composable
-private fun EarningsLink(trip: Trip, onClick: () -> Unit) {
-    val settlements = LocalSettlements.current
-    val model = LocalTripEarnings.current
-    val status = settlements?.settlement(trip, model)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .background(Brand.surface, CardShape)
-            .border(1.dp, Brand.border, CardShape)
-            .pressable(onClick = onClick)
-            .padding(Spacing.l)
-            .testTag("trip-earnings-link"),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-    ) {
-        Icon(Icons.Filled.MonetizationOn, null, Modifier.size(24.dp), tint = Brand.success)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Earnings & settlement", style = AppFont.semibold(15), color = Brand.ink)
-            Text(status?.title ?: "Pay, settlement status and transaction ID", style = AppFont.regular(12), color = Brand.muted)
-        }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = Brand.muted)
     }
 }
 
@@ -463,13 +428,13 @@ private fun SquareButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
-/** Finished trips: driven vs planned distance and what the trip earned, with a per-leg breakdown. */
+/** Finished trips: driven vs planned distance, with a per-leg breakdown. */
 @Composable
-private fun TripSummary(trip: Trip, earnings: TripEarningsDisplay?) {
+private fun TripSummary(trip: Trip) {
     if (trip.tripStatus == TripStatus.Completed) {
         trip.droppedOffAt?.let { Text("Dropped off ${it.clockText()}", style = AppFont.regular(12), color = Brand.muted) }
     }
-    TripFiguresStrip(TripDistance.of(trip), earnings, cancelled = trip.tripStatus == TripStatus.Cancelled)
+    TripFiguresStrip(TripDistance.of(trip), cancelled = trip.tripStatus == TripStatus.Cancelled)
     if (trip.isRoundTrip) {
         LegRow("Outbound", trip.mileage.pickup.milesCovered, trip.mileage.pickup.miles)
         LegRow("Return", trip.mileage.returnLeg.milesCovered, trip.mileage.returnLeg.miles)

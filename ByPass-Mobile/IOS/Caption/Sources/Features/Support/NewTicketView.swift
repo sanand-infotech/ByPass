@@ -12,8 +12,6 @@ struct NewTicketView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(TripsViewModel.self) private var today: TripsViewModel?
-    @Environment(TripEarningsViewModel.self) private var earnings: TripEarningsViewModel?
-    @Environment(SettlementViewModel.self) private var settlements: SettlementViewModel?
 
     @State private var category: SupportCategory?
     @State private var trips: [Trip] = []
@@ -173,7 +171,6 @@ struct NewTicketView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("payment-issue")
         }
-        .onChange(of: paymentIssue) { prefillPayment() }
         tripPickerCard(required: false)
         if paymentIssue.asksForAmounts {
             HStack(spacing: Spacing.m) {
@@ -258,7 +255,6 @@ struct NewTicketView: View {
             if let id, let trip = trips.first(where: { $0.id == id }) {
                 passengerKey = Self.passengerKey(trip)
             }
-            prefillPayment()
         }
     }
 
@@ -309,18 +305,6 @@ struct NewTicketView: View {
         let day: (Trip) -> Date = { PaymentDates.parseDate($0.tripDate ?? $0.appointmentDate) ?? .distantPast }
         trips = all.sorted { day($0) > day($1) }
         tripsLoaded = true
-    }
-
-    /// Payment form: fill the amount and transaction ID the app already knows for the chosen trip.
-    private func prefillPayment() {
-        guard category == .payment, let id = tripId, let trip = trips.first(where: { $0.id == id }) else { return }
-        let status = settlements?.settlement(for: trip, earnings: earnings)
-        if expectedAmount.isEmpty, let amount = status?.amount {
-            expectedAmount = String(format: "%.2f", amount)
-        }
-        if paymentIssue.asksForReference, reference.isEmpty, let known = status?.reference {
-            reference = known
-        }
     }
 
     // MARK: Validation & send
@@ -410,4 +394,12 @@ struct NewTicketView: View {
             errorText = (error as? LocalizedError)?.errorDescription ?? "Could not send your ticket. Check your connection and try again."
         }
     }
+}
+
+/// "Trip UR-1031 · Sat, Nov 28".
+func tripTitle(_ trip: Trip) -> String {
+    let number = trip.uniqueTripNumber ?? trip.tripNumber
+    let label = number.flatMap { $0.isEmpty ? nil : "Trip \($0)" } ?? "Trip \(trip.id)"
+    let day = PaymentDates.parseDate(trip.tripDate).map { $0.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) }
+    return [label, day].compactMap { $0 }.joined(separator: " · ")
 }

@@ -73,7 +73,7 @@ enum MockData {
             trip(5, "Lena Brooks", .completed, "07:00:00", "300 Castro St", "San Francisco", "CA", "94114", "Eye Clinic", "1 Daniel Burnham Ct", "San Francisco", "CA", "94109", wheelchair: false, type: "one",
                  mileage: mileage(out: (4.2, 4.6)),
                  actualTime: times(out: ("07:04:00", "07:23:00"))),
-            // Round trip, both legs driven. Has a confirmed ledger line in MockTripEarningsBackend.
+            // Round trip, both legs driven.
             trip(6, "Daniel Okafor", .completed, "06:15:00", "2100 Lombard St", "San Francisco", "CA", "94123", "Imaging Center", "1825 4th St", "San Francisco", "CA", "94158", wheelchair: false, apptCompleted: true,
                  returnTime: "07:40:00",
                  mileage: mileage(out: (6.8, 7.3), back: (6.8, 6.5)),
@@ -82,8 +82,7 @@ enum MockData {
         ]
     }
 
-    /// Finished trips for Trip history and Earnings: today's finished trips plus last week's, so every
-    /// settlement state shows: paid with a transaction ID (31), unsettled (32), in an early request (33).
+    /// Finished trips for Trip history: today's finished trips plus last week's.
     static func historyTrips() async throws -> [Trip] {
         let todays = try await trips().filter { $0.tripStatus?.isFinal == true }
         return todays + [

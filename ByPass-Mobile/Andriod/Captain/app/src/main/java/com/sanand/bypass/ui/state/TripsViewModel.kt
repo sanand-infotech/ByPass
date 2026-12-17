@@ -51,10 +51,10 @@ class TripsViewModel(private val repository: TripRepository) : ViewModel() {
         return index[id] ?: known[id]
     }
 
-    /** Finished trips from Trip history and Earnings, so their trip and earnings screens can find them by id. */
+    /** Finished trips from Trip history, so their trip screens can find them by id. */
     private var known by mutableStateOf<Map<Long, Trip>>(emptyMap())
 
-    /** Remembers trips loaded outside today's list (history, earnings). Today's list still wins for the same id. */
+    /** Remembers trips loaded outside today's list (history). Today's list still wins for the same id. */
     fun remember(trips: List<Trip>) {
         if (trips.isEmpty()) return
         known = known + trips.associateBy { it.id }
@@ -63,7 +63,7 @@ class TripsViewModel(private val repository: TripRepository) : ViewModel() {
     /**
      * Applies a trip changed on this device (started, picked up, dropped off, completed) to today's list
      * immediately so it moves between Upcoming and Completed without waiting for the next reload.
-     * Also updates [known] so history/earnings screens find the latest copy.
+     * Also updates [known] so history screens find the latest copy.
      * Safe to call even before the first [load] completes — in that case the patch is stored in [known]
      * and will be overwritten by the full list once loading finishes.
      */

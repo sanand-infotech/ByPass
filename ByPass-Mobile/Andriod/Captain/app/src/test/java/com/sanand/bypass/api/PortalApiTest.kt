@@ -2,7 +2,6 @@ package com.sanand.bypass.api
 
 import com.sanand.bypass.data.api.ApiEndpoints
 import com.sanand.bypass.data.api.PortalApiException
-import com.sanand.bypass.data.payments.SettlementBackend
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,7 +27,5 @@ class PortalApiTest {
         assertTrue(PortalApiException(401, "missing_supabase_token", "missing").isAuthFailure)
         assertFalse(PortalApiException(401, "invalid_api_key", "bad key").isAuthFailure)
         assertTrue(PortalApiException(501, "not_enabled", "off").isNotEnabled)
-        assertTrue(SettlementBackend.isMissingTable(PortalApiException(501, "not_enabled", "off")))
-        assertTrue(SettlementBackend.isUniqueViolation(PortalApiException(409, "already_requested", "dup")))
     }
 }

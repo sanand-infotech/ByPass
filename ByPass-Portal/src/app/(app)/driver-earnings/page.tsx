@@ -5,12 +5,10 @@ import { DriverEarningsView } from "@/components/payments/driver-earnings-view"
 import { requireFeature } from "@/lib/auth/require-feature"
 import { serverToday } from "@/lib/data/dashboard"
 import { resolveDateRange } from "@/lib/dates/range"
-import { canEdit } from "@/lib/auth/permissions"
-import {
-  fetchDriverOptions,
-  fetchOrgPayoutDisputes,
-  fetchOrgRunItems,
-} from "@/lib/data/payments"
+import { canEdit, canView } from "@/lib/auth/permissions"
+import { fetchDriverOptions, fetchOrgPayoutDisputes } from "@/lib/data/payments"
+import { fetchTripLedger } from "@/lib/data/earnings-ledger"
+import { getOrgMetrics } from "@/lib/data/org-metrics"
 import { NoOrgNotice, PageHeader, PageShell } from "@/components/shared/page-header"
 
 export const metadata: Metadata = { title: "Driver Earnings" }
@@ -36,10 +34,11 @@ export default async function DriverEarningsPage({
   })
   const driverId = Number(one(params.driver)) || undefined
 
-  const [drivers, items, disputes] = await Promise.all([
+  const [drivers, ledger, disputes, metrics] = await Promise.all([
     fetchDriverOptions(user.orgId),
-    fetchOrgRunItems({ orgId: user.orgId, from, to, driverId }),
+    fetchTripLedger({ orgId: user.orgId, from, to, driverId, includeTripPayment: canView(user, "billing") }),
     fetchOrgPayoutDisputes(user.orgId),
+    getOrgMetrics(user.orgId),
   ])
 
   return (
@@ -48,7 +47,7 @@ export default async function DriverEarningsPage({
         icon={Wallet}
         eyebrow="Finance"
         title="Driver Earnings"
-        description={<>Inspect per-driver earnings ledgers, payout status, and driver payout disputes.</>}
+        description={<>Every finished trip with the pay the app calculated: check the route, add bonuses, approve, and download to Excel.</>}
       />
       <DriverEarningsView
         from={from}
@@ -56,9 +55,11 @@ export default async function DriverEarningsPage({
         preset={preset}
         driverId={driverId}
         drivers={drivers}
-        items={items}
+        ledger={ledger}
         disputes={disputes}
         canEdit={canEdit(user, "pay")}
+        showTripPayment={canView(user, "billing")}
+        distanceUnit={metrics.distanceUnit}
       />
     </PageShell>
   )

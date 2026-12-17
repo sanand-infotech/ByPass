@@ -12,8 +12,6 @@ struct MainTabView: View {
     @State private var driving: DrivingController
     @State private var openTrips: OpenTripsViewModel?
     @State private var shift: ShiftViewModel?
-    @State private var earnings: TripEarningsViewModel?
-    @State private var settlements: SettlementViewModel?
     @State private var support: SupportViewModel?
 
     init(
@@ -23,8 +21,6 @@ struct MainTabView: View {
         statusService: DriverStatusService?,
         openTripsBackend: (any OpenTripsBackend)? = nil,
         shiftBackend: (any ShiftBackend)? = nil,
-        earningsBackend: (any TripEarningsBackend)? = nil,
-        settlementBackend: (any SettlementBackend)? = nil,
         supportBackend: (any SupportBackend)? = nil
     ) {
         self.user = user
@@ -32,8 +28,6 @@ struct MainTabView: View {
         _driving = State(initialValue: DrivingController(service: statusService))
         _openTrips = State(initialValue: openTripsBackend.map { OpenTripsViewModel(backend: $0) })
         _shift = State(initialValue: shiftBackend.map { ShiftViewModel(backend: $0) })
-        _earnings = State(initialValue: earningsBackend.map { TripEarningsViewModel(backend: $0) })
-        _settlements = State(initialValue: settlementBackend.map { SettlementViewModel(backend: $0) })
         _support = State(initialValue: supportBackend.map { SupportViewModel(backend: $0) })
         _ = MainTabView.opaqueTabBar
     }
@@ -106,10 +100,7 @@ struct MainTabView: View {
                 .tag(0)
             TripsView(
                 trips: trips,
-                earnings: { [earnings] trip in earnings?.display(for: trip) },
-                refreshEarnings: { [earnings] in await earnings?.sync() },
-                openTripId: $pushTripId,
-                earningsLoader: auth.earningsHistoryLoaderOrFailure(for: user)
+                openTripId: $pushTripId
             )
                 .tabItem { Label("Trips", systemImage: "list.bullet.rectangle") }
                 .tag(1)
@@ -130,15 +121,11 @@ struct MainTabView: View {
         .environment(trips)
         .environment(openTrips)
         .environment(shift)
-        .environment(earnings)
-        .environment(settlements)
         .environment(support)
         // Ticket and request status for the Account badge.
         .task { await support?.load() }
         // Count for the Open trips badge, without opening the tab.
         .task { await openTrips?.load() }
-        // Pay rates and settled lines, in the background: completed trips show their earnings at once.
-        .task { await earnings?.sync() }
         // Push: ask for permission once signed in (Flutter asked at launch and after sign-in) and save the FCM token.
         .task(id: user.id) { await registerForPush() }
         #if DEBUG

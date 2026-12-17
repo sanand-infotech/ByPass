@@ -12,16 +12,6 @@ import com.sanand.bypass.data.model.DbUser
 import com.sanand.bypass.data.model.LatLon
 import com.sanand.bypass.data.model.Trip
 import com.sanand.bypass.data.obj
-import com.sanand.bypass.data.payments.ConfirmedRunItem
-import com.sanand.bypass.data.payments.EarlySettlementLine
-import com.sanand.bypass.data.payments.EarlySettlementRequest
-import com.sanand.bypass.data.payments.EarlySettlementScope
-import com.sanand.bypass.data.payments.PaymentMath
-import com.sanand.bypass.data.payments.PaymentProfile
-import com.sanand.bypass.data.payments.PayoutQuery
-import com.sanand.bypass.data.payments.PayoutQueryDraft
-import com.sanand.bypass.data.payments.SettlementBackend
-import com.sanand.bypass.data.payments.SettlementSchedule
 import com.sanand.bypass.data.pullUniqueIdentifier
 import com.sanand.bypass.data.str
 import com.sanand.bypass.data.support.ProfileChangeRequest
@@ -37,7 +27,6 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
@@ -351,126 +340,6 @@ object PortalApiFunctions {
         val saved = PortalApiClient.post(ApiEndpoints.driverRuns, body)?.jsonObject
         return saved?.let(PullEvent::from)
             ?: PullEvent(0, draft.type, draft.time, draft.odometer, latLon, draft.address)
-    }
-
-    // ---------------------------------------------------------------------
-    // Earnings, Rate Profiles, Settlements & Disputes
-    // ---------------------------------------------------------------------
-
-    suspend fun getPaymentProfiles(): List<PaymentProfile> {
-        val data = PortalApiClient.get(ApiEndpoints.paymentProfiles)?.jsonObject ?: return emptyList()
-        return data.array("items")
-            ?.mapNotNull { (it as? JsonObject)?.let(PaymentProfile::from) }
-            ?: emptyList()
-    }
-
-    suspend fun getDriverRunItems(limit: Int = 500, offset: Int = 0): List<ConfirmedRunItem> =
-        getDriverEarnings(limit, offset).items
-
-    /**
-     * Returns the settled [ConfirmedRunItem] and disputes for a single trip without downloading the
-     * driver's full earnings history. Used by [TripEarningsDetailScreen] and post-completion refresh.
-     * Returns null if the trip has not yet been settled in a pay period.
-     */
-    data class TripRunItemResult(
-        val runItem: ConfirmedRunItem?,
-        val disputes: List<com.sanand.bypass.data.payments.PayoutQuery>,
-    )
-
-    suspend fun getTripRunItem(tripId: Long): TripRunItemResult {
-        val data = PortalApiClient.get(ApiEndpoints.tripRunItem(tripId))?.jsonObject
-            ?: return TripRunItemResult(null, emptyList())
-        val runItem = data.obj("runItem")?.let(ConfirmedRunItem::from)
-        val disputes = data.array("disputes")
-            ?.mapNotNull { (it as? JsonObject)?.let(com.sanand.bypass.data.payments.PayoutQuery::from) }
-            ?: emptyList()
-        return TripRunItemResult(runItem, disputes)
-    }
-
-    data class SettlementsBundle(
-        val schedule: SettlementSchedule?,
-        val earlySettlementEnabled: Boolean,
-        val earlyRequests: List<EarlySettlementRequest>,
-    )
-
-    suspend fun getSettlements(): SettlementsBundle {
-        val data = PortalApiClient.get(ApiEndpoints.driverSettlements)?.jsonObject
-            ?: return SettlementsBundle(null, false, emptyList())
-        val schedule = data.obj("schedule")?.let(SettlementSchedule::from)
-        val enabled = data.bool("earlySettlementEnabled") ?: true
-        val requests = data.array("earlyRequests")
-            ?.mapNotNull { (it as? JsonObject)?.let(EarlySettlementRequest::from) }
-            ?: emptyList()
-        return SettlementsBundle(schedule, enabled, requests)
-    }
-
-    suspend fun requestEarlySettlement(
-        scope: EarlySettlementScope,
-        lines: List<EarlySettlementLine>,
-        currency: String,
-        note: String?,
-    ): EarlySettlementRequest {
-        val total = lines.sumOf { it.amount }
-        val body = buildJsonObject {
-            put("scope", scope.raw)
-            put("tripIds", buildJsonArray { lines.forEach { add(JsonPrimitive(it.tripId)) } })
-            put("requestedAmount", PaymentMath.toMoney(total))
-            put("currency", currency)
-            put("note", note?.let(::JsonPrimitive) ?: JsonNull)
-            put("snapshot", SettlementBackend.earlySnapshot(lines))
-        }
-        val data = PortalApiClient.post(ApiEndpoints.driverSettlements, body)?.jsonObject
-            ?: throw PortalApiException(500, "invalid_response", "Empty settlement response")
-        return EarlySettlementRequest.from(data)
-    }
-
-    /**
-     * Combined earnings fetch: run items + disputes in one API call.
-     * Replaces the separate [getDriverRunItems] + [getPayoutDisputes] pair that made two calls.
-     */
-    data class EarningsBundle(
-        val items: List<ConfirmedRunItem>,
-        val disputes: List<PayoutQuery>,
-    )
-
-    suspend fun getDriverEarnings(limit: Int = 500, offset: Int = 0): EarningsBundle {
-        val data = PortalApiClient.get(
-            ApiEndpoints.driverEarnings,
-            query = mapOf("limit" to limit.toString(), "offset" to offset.toString()),
-        )?.jsonObject ?: return EarningsBundle(emptyList(), emptyList())
-        val items = data.array("items")
-            ?.mapNotNull { (it as? JsonObject)?.let(ConfirmedRunItem::from) }
-            ?: emptyList()
-        val disputes = data.array("disputes")
-            ?.mapNotNull { (it as? JsonObject)?.let(PayoutQuery::from) }
-            ?: emptyList()
-        return EarningsBundle(items, disputes)
-    }
-
-    suspend fun getPayoutDisputes(): List<PayoutQuery> {
-        // Now reads from the same combined call rather than a second round-trip.
-        val data = PortalApiClient.get(ApiEndpoints.driverEarnings)?.jsonObject ?: return emptyList()
-        return data.array("disputes")
-            ?.mapNotNull { (it as? JsonObject)?.let(PayoutQuery::from) }
-            ?: emptyList()
-    }
-
-    suspend fun createPayoutDispute(draft: PayoutQueryDraft): PayoutQuery {
-        val body = buildJsonObject {
-            put("tripId", draft.tripId)
-            put("reason", draft.reason.raw)
-            put("details", draft.details?.let(::JsonPrimitive) ?: JsonNull)
-            put("reportedAmount", PaymentMath.toMoney(draft.reportedAmount))
-            put("reportedCurrency", draft.currency)
-            put("reportedProfileId", draft.profileId?.let(::JsonPrimitive) ?: JsonNull)
-            put("reportedProfileName", draft.profileName?.let(::JsonPrimitive) ?: JsonNull)
-            put("confirmedAmount", draft.confirmed?.netAmount?.let(::JsonPrimitive) ?: JsonNull)
-            put("confirmedRunItemId", draft.confirmed?.id?.takeIf { it > 0 }?.let(::JsonPrimitive) ?: JsonNull)
-            put("snapshot", SettlementBackend.querySnapshot(draft))
-        }
-        val saved = PortalApiClient.post(ApiEndpoints.driverEarningsDisputes, body)?.jsonObject
-        return saved?.let(PayoutQuery::from)
-            ?: PayoutQuery(id = 0, tripId = draft.tripId, reason = draft.reason.raw, details = draft.details)
     }
 
     // ---------------------------------------------------------------------

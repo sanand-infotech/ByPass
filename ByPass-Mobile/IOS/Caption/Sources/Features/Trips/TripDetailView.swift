@@ -19,38 +19,10 @@ struct TripDetailView: View {
 
     private var trip: Trip { tripsModel?.latest(initialTrip) ?? initialTrip }
 
-    @Environment(TripEarningsViewModel.self) private var earningsModel: TripEarningsViewModel?
-
-    private var earningsDisplay: TripEarningsDisplay? { earningsModel?.display(for: trip) }
-
     /// A running trip shown full screen.
     private struct RunSession: Identifiable {
         let id: Int64
         let model: TripRunModel
-    }
-
-    @Environment(SettlementViewModel.self) private var settlements: SettlementViewModel?
-
-    /// Opens the trip's pay and settlement: status, transaction ID, early settlement and queries.
-    private var earningsLink: some View {
-        let status = settlements?.settlement(for: trip, earnings: earningsModel)
-        return NavigationLink {
-            TripEarningsDetailView(trip: trip)
-        } label: {
-            HStack(spacing: Spacing.m) {
-                Image(systemName: "dollarsign.circle.fill").font(.system(size: 24)).foregroundStyle(Brand.success)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Earnings & settlement").font(AppFont.semibold(15)).foregroundStyle(Brand.ink)
-                    Text(status?.title ?? "Pay, settlement status and transaction ID")
-                        .font(AppFont.regular(12)).foregroundStyle(Brand.muted)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Brand.muted)
-            }
-            .card()
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("trip-earnings-link")
     }
 
     var body: some View {
@@ -61,7 +33,6 @@ struct TripDetailView: View {
                 hero
                 if trip.tripStatus?.isFinal == true {
                     summaryCard
-                    if trip.tripStatus == .completed { earningsLink }
                 }
                 routeCard
                 timesCard
@@ -228,7 +199,7 @@ struct TripDetailView: View {
                         .foregroundStyle(Brand.muted)
                 }
             }
-            TripFiguresStrip(distance: TripDistance(trip), earnings: earningsDisplay, cancelled: trip.tripStatus == .cancelled)
+            TripFiguresStrip(distance: TripDistance(trip), cancelled: trip.tripStatus == .cancelled)
             if trip.isRoundTrip {
                 VStack(spacing: Spacing.s) {
                     legRow("Outbound", trip.mileage.pickup)

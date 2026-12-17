@@ -2,22 +2,14 @@ import SwiftUI
 
 struct TripsView: View {
     let trips: TripsViewModel
-    /// Earnings figure for a trip; nil until the earnings engine is available.
-    var earnings: (Trip) -> TripEarningsDisplay? = { _ in nil }
-    /// Refreshes the earnings cache with the trips (pull to refresh).
-    var refreshEarnings: () async -> Void = {}
     /// Trip to open, set when the driver taps a push about it. Cleared once the trip is shown.
     var openTripId: Binding<Int64?> = .constant(nil)
-    /// Loads trips for the Earnings page; nil hides the earnings links.
-    var earningsLoader: (@Sendable () async throws -> [Trip])? = nil
 
     @State private var filter: Filter = TripsView.startFilter
     @State private var path: [Route] = []
 
     enum Route: Hashable {
         case trip(Trip)
-        case tripEarnings(Trip)
-        case earnings
     }
     @State private var toast = CopyToast()
 
@@ -82,9 +74,6 @@ struct TripsView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .trip(let trip): TripDetailView(trip: trip)
-                case .tripEarnings(let trip): TripEarningsDetailView(trip: trip, allTrips: trips.trips)
-                case .earnings:
-                    if let earningsLoader { EarningsView(loader: earningsLoader) }
                 }
             }
             // Push tapped: show that trip on top of the list.
@@ -93,10 +82,7 @@ struct TripsView: View {
                 path = [.trip(trip)]
                 openTripId.wrappedValue = nil
             }
-            .refreshable {
-                await trips.load()
-                await refreshEarnings()
-            }
+            .refreshable { await trips.load() }
             // Load here too, so the list fills even when Home was never opened.
             .task {
                 if case .loading = trips.state { await trips.load() }
@@ -117,9 +103,7 @@ struct TripsView: View {
                 TripsSummaryHeader(
                     upcoming: trips.upcoming.count,
                     completed: trips.done.filter { $0.tripStatus == .completed }.count,
-                    milesDriven: milesDriven,
-                    earnedText: earnedText,
-                    onEarned: earningsLoader == nil ? nil : { path.append(.earnings) }
+                    milesDriven: milesDriven
                 )
                 TripsFilterBar(
                     filters: Filter.allCases,
@@ -178,7 +162,7 @@ struct TripsView: View {
             if !showHeader {
                 EmptyStateView(
                     title: "Nothing completed yet",
-                    message: "Trips you complete today show here with their distance and earnings.",
+                    message: "Trips you complete today show here with their distance.",
                     illustration: .quiet
                 )
             }
@@ -188,12 +172,10 @@ struct TripsView: View {
                 // Tapping the card opens the trip; the copy buttons inside take their own taps first.
                 CompletedTripCard(
                     trip: trip,
-                    earnings: earnings(trip),
                     onCopy: { address in
                         let label = address == trip.pickupLine ? "Pickup address" : "Drop-off address"
                         toast.copy(address, label: label)
-                    },
-                    onEarnings: trip.tripStatus == .completed && earningsLoader != nil ? { path.append(.tripEarnings(trip)) } : nil
+                    }
                 )
                 .contentShape(Rectangle())
                 .onTapGesture { path.append(.trip(trip)) }
@@ -211,14 +193,6 @@ struct TripsView: View {
     private var milesDriven: Double? {
         let total = completedTrips.compactMap { TripDistance($0).actualMiles }.reduce(0, +)
         return total > 0 ? total : nil
-    }
-
-    /// Sum of today's earnings, shown once at least one completed trip has a figure.
-    private var earnedText: String? {
-        let figures = completedTrips.compactMap { earnings($0) }.filter { $0.amount != nil }
-        guard let first = figures.first else { return nil }
-        let total = figures.reduce(0) { $0 + ($1.amount ?? 0) }
-        return TripEarningsDisplay(amount: total, currency: first.currency, caption: "", isConfirmed: false).amountText
     }
 
     // MARK: Loading

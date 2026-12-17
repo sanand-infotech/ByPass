@@ -377,9 +377,18 @@ struct LiveSupportBackend: SupportBackend {
     private func guarded<T>(_ work: () async throws -> T) async throws -> T {
         do {
             return try await work()
-        } catch where LiveSettlementBackend.isMissingTable(error) {
+        } catch where Self.isMissingTable(error) {
             throw SupportError.notEnabled
         }
+    }
+
+    /// The support tables are not deployed yet (PostgREST "relation does not exist" / schema cache miss).
+    static func isMissingTable(_ error: Error) -> Bool {
+        if let error = error as? PostgrestError {
+            if error.code == "42P01" || error.code == "PGRST205" { return true }
+            return error.message.contains("does not exist") || error.message.contains("Could not find the table")
+        }
+        return false
     }
 
     private struct TicketRow: Encodable {

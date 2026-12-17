@@ -28,7 +28,7 @@ struct HistoryView: View {
                     ForEach(grouped(trips), id: \.day) { group in
                         Section(group.day) {
                             ForEach(group.trips) { trip in
-                                // Tap for the full trip: route, times, distance, earnings and settlement.
+                                // Tap for the full trip: route, times and distance.
                                 NavigationLink {
                                     TripDetailView(trip: trip)
                                 } label: {

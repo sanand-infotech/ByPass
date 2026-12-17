@@ -1,29 +1,23 @@
 package com.sanand.bypass.ui.earnings
 
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.graphics.Color
+import com.sanand.bypass.ui.theme.Radius
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sanand.bypass.data.model.Trip
@@ -31,13 +25,11 @@ import com.sanand.bypass.data.payments.PaymentDates
 import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Spacing
-import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 /** Date texts matching the iOS `formatted(...)` styles, in the device locale. */
@@ -85,25 +77,6 @@ internal fun tripTitle(trip: Trip): String {
 internal fun tripLabel(trip: Trip): String =
     (trip.uniqueTripNumber ?: trip.tripNumber)?.takeIf { it.isNotEmpty() }?.let { "Trip $it" } ?: "Trip ${trip.id}"
 
-/** Earnings filter. Port of iOS `EarningsPeriod`. */
-enum class EarningsPeriod(val title: String) {
-    AllTime("All time"),
-    Monthly("This month"),
-    Weekly("This week"),
-    IndividualTrip("Individual trip");
-
-    fun includes(trip: Trip, selectedTripId: Long?, today: LocalDate = LocalDate.now(), locale: Locale = Locale.getDefault()): Boolean {
-        if (this == IndividualTrip) return trip.id == selectedTripId
-        if (this == AllTime) return true
-        val day = PaymentDates.parseDate(trip.tripDate ?: trip.appointmentDate) ?: return false
-        if (this == Monthly) return day.year == today.year && day.month == today.month
-        // Calendar weeks in the device locale, like iOS `Calendar.current`.
-        val fields = WeekFields.of(locale)
-        val start = today.with(fields.dayOfWeek(), 1)
-        return !day.isBefore(start) && day.isBefore(start.plusDays(7))
-    }
-}
-
 /** Upper-case grey card title (iOS `sectionTitle`). */
 @Composable
 internal fun SectionTitle(text: String, modifier: Modifier = Modifier) {
@@ -119,58 +92,39 @@ internal fun ValueRow(title: String, value: String, modifier: Modifier = Modifie
     }
 }
 
-/**
- * Full-height modal sheet with an iOS-style inline navigation bar: Cancel / Done on the left and a centred title.
- * [content] receives a close action that animates the sheet away.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Rounded multi-line text field on the surface colour (iOS `TextField(axis: .vertical)`). */
 @Composable
-internal fun SettlementSheet(
-    title: String,
-    closeTitle: String,
-    onDismiss: () -> Unit,
-    content: @Composable (close: () -> Unit) -> Unit,
+internal fun NoteField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    minLines: Int,
+    maxLines: Int,
+    modifier: Modifier = Modifier,
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
-    val close: () -> Unit = { scope.launch { state.hide() }.invokeOnCompletion { onDismiss() } }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = state,
-        containerColor = Brand.canvas,
-        dragHandle = null,
-    ) {
-        Column(Modifier.fillMaxSize().padding(top = Spacing.s).imePadding()) {
-            CenterAlignedTopAppBar(
-                title = { Text(title, style = AppFont.semibold(17), color = Brand.ink) },
-                navigationIcon = {
-                    TextButton(onClick = close, modifier = Modifier.testTag("sheet-close")) {
-                        Text(closeTitle, style = AppFont.regular(16), color = Brand.info)
-                    }
-                },
-                windowInsets = WindowInsets(0),
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Brand.canvas),
-            )
-            Box(Modifier.weight(1f).fillMaxWidth()) { content(close) }
-        }
-    }
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        placeholder = { Text(placeholder, style = AppFont.regular(15), color = Brand.muted) },
+        textStyle = AppFont.regular(15).copy(color = Brand.ink),
+        minLines = minLines,
+        maxLines = maxLines,
+        shape = RoundedCornerShape(Radius.control),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Brand.surface,
+            unfocusedContainerColor = Brand.surface,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            cursorColor = Brand.yellow,
+        ),
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
-/** Surface card with a hairline border and [spacing] between children (iOS `.card()`). */
 @Composable
-internal fun SettlementCard(
-    modifier: Modifier = Modifier,
-    spacing: androidx.compose.ui.unit.Dp = Spacing.s,
-    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
-) {
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(com.sanand.bypass.ui.theme.Radius.card)
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(Brand.surface, shape)
-            .border(1.dp, Brand.border, shape)
-            .padding(Spacing.l),
-        verticalArrangement = Arrangement.spacedBy(spacing),
-        content = content,
-    )
+internal fun ErrorLabel(text: String) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Icon(Icons.Filled.Warning, null, Modifier.size(16.dp), tint = Brand.danger)
+        Text(text, style = AppFont.regular(13), color = Brand.danger)
+    }
 }

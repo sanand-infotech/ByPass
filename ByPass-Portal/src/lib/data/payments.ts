@@ -502,6 +502,73 @@ export async function addAdjustment({
 }
 
 /**
+ * A bonus for a trip that has no pay line yet (Driver Earnings, before approval). It waits in the
+ * period as a trip adjustment; when the period's run is generated it is folded into the trip's line
+ * like any other trip adjustment.
+ */
+export async function addPendingTripBonus({
+  orgId,
+  periodId,
+  driverId,
+  tripId,
+  amount,
+  reason,
+  userId,
+  userEmail,
+}: {
+  orgId: number
+  periodId: number
+  driverId: number
+  tripId: number
+  amount: number
+  reason: string
+  userId: number
+  userEmail?: string | null
+}) {
+  if (!Number.isFinite(amount) || amount <= 0) throw new PaymentDataError("The bonus must be more than zero.")
+  await requireOpenPeriod(orgId, periodId)
+  const supabase = await createClient()
+  check(
+    await supabase.from("payment_adjustments").insert({
+      org_id: orgId,
+      payment_period_id: periodId,
+      driver_id: driverId,
+      trip_id: tripId,
+      amount,
+      reason,
+      created_by: userId,
+      created_by_email: userEmail ?? null,
+    }),
+    "add the bonus"
+  )
+}
+
+/**
+ * Move live trip adjustments of these trips (which have no pay line anywhere) into `periodId`, so
+ * generating that period's run pays them. Adjustments in a paid or closed period stay where they are.
+ */
+export async function moveTripAdjustmentsToPeriod(orgId: number, periodId: number, tripIds: number[]) {
+  if (tripIds.length === 0) return
+  const supabase = await createClient()
+  const locked = check(
+    await supabase.from("payment_periods").select("id").eq("org_id", orgId).in("status", ["paid", "closed"]),
+    "load locked periods"
+  ).data as Array<{ id: number }> | null
+  const lockedIds = (locked ?? []).map((p) => p.id)
+  for (let i = 0; i < tripIds.length; i += 300) {
+    let q = supabase
+      .from("payment_adjustments")
+      .update({ payment_period_id: periodId } as never)
+      .eq("org_id", orgId)
+      .eq("is_deleted", false)
+      .neq("payment_period_id", periodId)
+      .in("trip_id", tripIds.slice(i, i + 300))
+    if (lockedIds.length) q = q.not("payment_period_id", "in", `(${lockedIds.join(",")})`)
+    check(await q, "move the bonuses")
+  }
+}
+
+/**
  * The adjustment row is already written, so a failure here must not read as "nothing saved" (a retry would
  * add it twice): it comes back as a warning. Regenerating the run applies the same numbers.
  */
