@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 import { sendPasswordResetCode } from "@/lib/auth/password-reset"
+import { hasVerifiedTotp } from "@/lib/auth/mfa"
 import { MUST_CHANGE_PASSWORD_KEY } from "@/lib/auth/password-policy"
 import { temporaryPassword } from "@/lib/auth/temporary-password"
 import type { Database, OrgServiceModel, OrgStatus, UserType } from "@/lib/supabase/database.types"
@@ -47,6 +48,8 @@ export type OrgUser = {
   userType: UserType | null
   isActive: boolean
   isOwner: boolean
+  /** Two-step sign-in on? Portal staff only; null for others or when Supabase Auth didn't answer. */
+  twoStep: boolean | null
 }
 
 export type OrgDetail = {
@@ -111,6 +114,15 @@ export async function listOrgUsers(admin: Admin, orgId: number, ownerUuid: strin
     .order("name", { ascending: true })
     .limit(2000)
   if (error) throw new Error(error.message)
+  const twoStep = new Map<string, boolean>()
+  await Promise.all(
+    (data ?? [])
+      .filter((u) => u.user_type === "desktop" && u.uuid)
+      .map(async (u) => {
+        const { data: factors, error: factorError } = await admin.auth.admin.mfa.listFactors({ userId: u.uuid! })
+        if (!factorError) twoStep.set(u.uuid!, hasVerifiedTotp(factors?.factors))
+      })
+  )
   return (data ?? []).map((u) => ({
     uuid: u.uuid,
     id: u.id,
@@ -120,6 +132,7 @@ export async function listOrgUsers(admin: Admin, orgId: number, ownerUuid: strin
     userType: u.user_type,
     isActive: u.is_active !== false,
     isOwner: !!ownerUuid && u.uuid === ownerUuid,
+    twoStep: u.uuid && twoStep.has(u.uuid) ? twoStep.get(u.uuid)! : null,
   }))
 }
 
@@ -395,4 +408,33 @@ export async function resetOrgUserPassword(
   if (!sent.ok) return { ok: false, error: sent.error }
   await logPlatformAction(admin, actor, orgId, "user.reset_code_sent", { user: user.uuid, name: user.name })
   return { ok: true, data: { mode: "email", email: user.email } }
+}
+
+/**
+ * Removes a person's authenticator app (lost or replaced phone). They sign in with their password and,
+ * if two-step sign-in is required for them (owners), set it up again. Platform admins are never reset here.
+ */
+export async function resetOrgUserTwoStep(
+  admin: Admin,
+  orgId: number,
+  userUuid: string,
+  actor: Actor
+): Promise<MutationResult<{ removed: number }>> {
+  const { data: user, error } = await admin.from("users").select("uuid, name").eq("org_id", orgId).eq("uuid", userUuid).maybeSingle()
+  if (error) return { ok: false, error: error.message }
+  if (!user?.uuid) return { ok: false, error: "That person isn't in this organisation.", status: 404 }
+  if ((await platformAdminIds(admin)).has(user.uuid)) {
+    return { ok: false, error: "Platform admins' two-step sign-in is reset in the Supabase dashboard.", status: 403 }
+  }
+  const { data: factors, error: listError } = await admin.auth.admin.mfa.listFactors({ userId: user.uuid })
+  if (listError) return { ok: false, error: listError.message }
+  let removed = 0
+  for (const f of factors?.factors ?? []) {
+    const { error: deleteError } = await admin.auth.admin.mfa.deleteFactor({ userId: user.uuid, id: f.id })
+    if (deleteError) return { ok: false, error: deleteError.message }
+    removed++
+  }
+  if (removed === 0) return { ok: false, error: "This person has no authenticator app to reset." }
+  await logPlatformAction(admin, actor, orgId, "user.two_step_reset", { user: user.uuid, name: user.name })
+  return { ok: true, data: { removed } }
 }

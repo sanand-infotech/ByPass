@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 
+import { MFA_PATHS, hasVerifiedTotp } from "@/lib/auth/mfa"
 import { clientIpFrom, ipMatchesAny, parseIpRules, type IpRule } from "@/lib/security/ip"
 
 // Routes reachable without a session. Everything else is gated behind
@@ -130,6 +131,25 @@ export async function proxy(request: NextRequest) {
     const redirectUrl = new URL("/login", request.url)
     redirectUrl.searchParams.set("next", pathname)
     return NextResponse.redirect(redirectUrl)
+  }
+
+  // Two-step sign-in: an account with a verified authenticator app must enter a code on each new sign-in
+  // before any page, server action or API here. The factor list comes from Supabase Auth (getUser above),
+  // not from the cookie, so it can't be hidden by editing the cookie. Owners who still have to set one
+  // up are sent to /mfa/setup by the console layout (that needs the org, a database read).
+  if (user && !isPublicPath(pathname) && !matchesAny(pathname, MFA_PATHS) && hasVerifiedTotp(user.factors)) {
+    const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+    if (assurance?.currentLevel !== "aal2") {
+      if (pathname.startsWith("/api/")) {
+        return NextResponse.json(
+          { ok: false, error: { code: "mfa_required", message: "Enter the code from your authenticator app first." } },
+          { status: 401 }
+        )
+      }
+      const mfaUrl = new URL("/mfa", request.url)
+      if (pathname !== "/") mfaUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`)
+      return NextResponse.redirect(mfaUrl)
+    }
   }
 
   return response

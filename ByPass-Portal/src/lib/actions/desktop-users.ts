@@ -188,3 +188,38 @@ export async function updateDesktopUser(
   revalidatePath("/team")
   return { ok: true }
 }
+
+/**
+ * Removes a team member's authenticator app (lost or replaced phone). Owner only, for a member of the same
+ * organization, never the owner themself. Their next sign-in works with the password alone; they can then
+ * set up two-step sign-in again in Settings.
+ */
+export async function resetTeamMemberTwoStep(raw: { uuid: string }): Promise<{ ok: true } | { ok: false; error: string }> {
+  const auth = await getCurrentUserResult()
+  if (auth.status !== "ok" || !auth.user.orgId || !auth.user.isOrgAdmin) {
+    return { ok: false, error: "Only the organization owner can reset two-step sign-in." }
+  }
+  const uuid = typeof raw?.uuid === "string" ? raw.uuid : ""
+  if (!uuid || uuid === auth.user.uuid) return { ok: false, error: "Choose a team member." }
+
+  const supabase = await createClient()
+  const { data: member } = await supabase
+    .from("users")
+    .select("uuid")
+    .eq("uuid", uuid)
+    .eq("org_id", auth.user.orgId)
+    .eq("user_type", "desktop")
+    .maybeSingle()
+  if (!member) return { ok: false, error: "That team member isn't in your organization." }
+
+  const admin = createAdminClient()
+  if (!admin) return { ok: false, error: "This isn't available right now. Try again later." }
+  const { data: factors, error: listError } = await admin.auth.admin.mfa.listFactors({ userId: uuid })
+  if (listError) return { ok: false, error: "Couldn't read their sign-in settings. Try again." }
+  for (const f of factors?.factors ?? []) {
+    const { error } = await admin.auth.admin.mfa.deleteFactor({ userId: uuid, id: f.id })
+    if (error) return { ok: false, error: "Couldn't reset two-step sign-in. Try again." }
+  }
+  revalidatePath("/team")
+  return { ok: true }
+}

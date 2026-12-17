@@ -4,6 +4,7 @@ import { cache } from "react"
 import { redirect } from "next/navigation"
 
 import { resolveAccess, type AccessMap } from "@/lib/auth/access"
+import { claimsAal, hasVerifiedTotp, mfaGate } from "@/lib/auth/mfa"
 import { mustChangePassword } from "@/lib/auth/password-policy"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { selectWithOptionalColumns } from "@/lib/supabase/optional-columns"
@@ -41,9 +42,13 @@ export type CurrentUserResult =
   | { status: "unauthenticated" }
   | {
       status: "denied"
-      /** must-change-password: signed in with a temporary password; the layout sends them to /set-password.
-       * org-disabled: the ByPass root console disabled or deleted their organisation. */
-      reason: "no-profile" | "not-desktop" | "inactive" | "must-change-password" | "org-disabled"
+      /**
+       * must-change-password: signed in with a temporary password; the layout sends them to /set-password.
+       * org-disabled: the ByPass root console disabled or deleted their organisation.
+       * mfa-setup: an owner without an authenticator app yet; the layout sends them to /mfa/setup.
+       * mfa-challenge: the code for this sign-in hasn't been entered; the layout sends them to /mfa.
+       */
+      reason: "no-profile" | "not-desktop" | "inactive" | "must-change-password" | "org-disabled" | "mfa-setup" | "mfa-challenge"
     }
   | { status: "ok"; user: CurrentUser }
 
@@ -133,6 +138,16 @@ export const getCurrentUserResult = cache(
     }
 
     const isOrgAdmin = !!org && !!org.admin && org.admin === authUser.id
+
+    // Owners must use two-step sign-in. Sessions that already entered a code (aal2) skip the check; otherwise
+    // Supabase Auth is asked for the account's factors (the cookie can't be trusted for that).
+    const aal = claimsAal(claimsData?.claims)
+    if (isOrgAdmin && aal !== "aal2") {
+      const { data: fresh } = await supabase.auth.getUser()
+      const gate = mfaGate({ hasVerifiedFactor: hasVerifiedTotp(fresh.user?.factors), aal, required: true })
+      if (gate === "setup") return { status: "denied", reason: "mfa-setup" }
+      if (gate === "challenge") return { status: "denied", reason: "mfa-challenge" }
+    }
     const permissions = desktop
       ? {
           fullPassenger: !!desktop.full_passenger,

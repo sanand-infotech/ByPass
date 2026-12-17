@@ -105,3 +105,15 @@ Suggested custom rules (3 slots):
 - **Supabase Auth:** check Authentication → Rate Limits in the Supabase dashboard. Sign-in brute force is limited by Supabase, not by the portal.
 - **Map keys:** the Stadia key is public by design. Restrict it to `<your-bypass-domain>` in the Stadia dashboard.
 - **HSTS preload:** submit to the HSTS preload list once every subdomain is HTTPS-only. This is hard to undo, so it's left out on purpose.
+
+## Two-step sign-in (MFA)
+
+Office users can add an authenticator app (Supabase TOTP); **organization owners must**. An account with a verified authenticator needs a code on each new sign-in (session `aal2`) before any console page, server action or API:
+
+- `src/proxy.ts` checks the factors from Supabase Auth (`getUser`, not the cookie) and sends `aal1` sessions to `/mfa` (API: 401 `mfa_required`).
+- The console layout sends owners without an authenticator to `/mfa/setup`.
+- `/api/v1` refuses office-user tokens the same way (`mfa_required`, or `mfa_setup_required` for owners).
+- Owners can reset a team member's authenticator in Team & Access (lost phone). Owners themselves: a platform admin resets it from the root console (organisation → owner).
+- Root console: the platform API (`lib/api/platform-auth.ts`) requires two-step sign-in for **every platform admin** (`mfa_required` / `mfa_setup_required`); the console sends them to its own `/mfa` and `/mfa/setup`. Platform admins can reset any organisation user's authenticator (organisation page → Reset two-step). A platform admin's own lost authenticator is removed in the Supabase dashboard (Authentication → user → MFA factors).
+
+Not covered yet: direct database access with an `aal1` token (Supabase REST/RLS). Closing that needs restrictive RLS policies that require `aal2` for accounts with a verified factor.

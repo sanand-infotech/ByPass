@@ -80,6 +80,16 @@ export async function resetUserPassword(_prev: FormState, f: FormData): Promise<
   }
 }
 
+/** Removes a person's authenticator app (lost phone). They set it up again at the next sign-in if required. */
+export async function resetUserTwoStep(_prev: FormState, f: FormData): Promise<FormState> {
+  const orgId = Number(text(f, "orgId"))
+  const uuid = text(f, "uuid")
+  const res = await portal<{ removed: number }>(`/orgs/${orgId}/users/${uuid}/two-step`, { method: "DELETE" })
+  if (!res.ok) return { status: "error", error: res.error }
+  revalidatePath(`/organizations/${orgId}`)
+  return { status: "done", message: "Two-step sign-in reset. They sign in with their password and set it up again." }
+}
+
 export async function saveBillingPlan(_prev: FormState, f: FormData): Promise<FormState> {
   const orgId = Number(text(f, "orgId"))
   const res = await portal<BillingPlan>(`/orgs/${orgId}/billing-plan`, {

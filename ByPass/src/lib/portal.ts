@@ -105,6 +105,8 @@ export type OrgUser = {
   userType: "desktop" | "driver" | "passenger" | "admin" | null
   isActive: boolean
   isOwner: boolean
+  /** Two-step sign-in on (portal staff only; null when unknown). */
+  twoStep?: boolean | null
 }
 
 export type BillingPlan = {

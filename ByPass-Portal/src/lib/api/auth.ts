@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
 
 import { apiError } from "@/lib/api/response"
+import { hasVerifiedTotp, mfaGate, tokenAal } from "@/lib/auth/mfa"
 import { mustChangePassword } from "@/lib/auth/password-policy"
 import { selectWithOptionalColumns } from "@/lib/supabase/optional-columns"
 import type { Database, UserType } from "@/lib/supabase/database.types"
@@ -209,6 +210,25 @@ export async function authenticateRestRequest(
   let fullPassenger = false
 
   if (userRow.user_type === "desktop") {
+    // Two-step sign-in applies to office users on the API too: a token from a sign-in without the code is
+    // refused when the account has an authenticator app, and an owner must set one up first.
+    const aal = tokenAal(token)
+    if (aal !== "aal2") {
+      const hasFactor = hasVerifiedTotp(authUser.factors)
+      let required = false
+      if (!hasFactor) {
+        const { data: orgRow } = await supabase.from("org").select("admin").eq("id", userRow.org_id).maybeSingle()
+        required = !!orgRow?.admin && orgRow.admin === authUser.id
+      }
+      const gate = mfaGate({ hasVerifiedFactor: hasFactor, aal, required })
+      if (gate === "challenge") {
+        return { response: apiError("Enter the code from your authenticator app first.", 401, "mfa_required") }
+      }
+      if (gate === "setup") {
+        return { response: apiError("Set up two-step sign-in in the portal first.", 403, "mfa_setup_required") }
+      }
+    }
+
     const { data: desktopRow } = await supabase
       .from("desktop")
       .select("full_dispatch, full_driver, full_vehicle, full_passenger")

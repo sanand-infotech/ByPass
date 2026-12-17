@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { createDesktopUser, updateDesktopUser } from "@/lib/actions/desktop-users"
+import { createDesktopUser, resetTeamMemberTwoStep, updateDesktopUser } from "@/lib/actions/desktop-users"
 import {
   ACCESS_PRESETS,
   FEATURES,
@@ -317,7 +317,16 @@ export function TeamMemberAddDialog({ trigger }: { trigger: React.ReactNode }) {
   )
 }
 
-export function TeamMemberEditDialog({ user, trigger }: { user: DesktopUserItem; trigger: React.ReactNode }) {
+export function TeamMemberEditDialog({
+  user,
+  trigger,
+  twoStepOn,
+}: {
+  user: DesktopUserItem
+  trigger: React.ReactNode
+  /** Whether they use two-step sign-in; undefined when it couldn't be checked. */
+  twoStepOn?: boolean
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -375,6 +384,8 @@ export function TeamMemberEditDialog({ user, trigger }: { user: DesktopUserItem;
 
           <AccessEditor access={access} onChange={setAccess} disabled={saving} />
 
+          {twoStepOn ? <TwoStepReset user={user} disabled={saving} /> : null}
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor={`code-${user.id}`}>Client code</Label>
@@ -401,5 +412,48 @@ export function TeamMemberEditDialog({ user, trigger }: { user: DesktopUserItem;
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Lost or replaced phone: removes the member's authenticator so they can sign in and set it up again. */
+function TwoStepReset({ user, disabled }: { user: DesktopUserItem; disabled: boolean }) {
+  const router = useRouter()
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  async function reset() {
+    setBusy(true)
+    const res = await guarded(resetTeamMemberTwoStep)({ uuid: user.uuid })
+    setBusy(false)
+    if (!res.ok) {
+      toast.error(res.error)
+      return
+    }
+    toast.success(`Two-step sign-in reset for ${user.name}`)
+    setConfirming(false)
+    router.refresh()
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5">
+      <div>
+        <p className="text-sm font-medium">Two-step sign-in is on</p>
+        <p className="text-muted-foreground text-xs">Lost their phone? Reset it, and they can set it up again after signing in.</p>
+      </div>
+      {confirming ? (
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="destructive" size="sm" onClick={reset} disabled={busy || disabled}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : "Reset"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
+            Cancel
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(true)} disabled={disabled}>
+          Reset two-step sign-in
+        </Button>
+      )}
+    </div>
   )
 }
