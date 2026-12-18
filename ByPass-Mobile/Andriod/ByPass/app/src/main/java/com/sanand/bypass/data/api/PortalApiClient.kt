@@ -86,6 +86,23 @@ object PortalApiClient {
         requireAuth: Boolean = true,
     ): JsonElement? = execute(HttpMethod.Patch, path, query, body = body, requireAuth = requireAuth)
 
+    /**
+     * PUTs a file to a one-time signed storage upload URL from the portal. No API key or session is sent: the
+     * URL itself carries the permission, for one path only.
+     */
+    suspend fun uploadToSignedUrl(url: String, bytes: ByteArray, contentType: String) {
+        val response = http.request(url) {
+            this.method = HttpMethod.Put
+            contentType(ContentType.parse(contentType))
+            setBody(bytes)
+        }
+        val status = response.status.value
+        if (BuildConfig.DEBUG) Log.d(TAG, "PUT signed upload -> $status")
+        if (status >= 400) {
+            throw PortalApiException(status, "upload_failed", if (status == 413) "That file is too large." else "The upload didn't go through. Try again.")
+        }
+    }
+
     private suspend fun execute(
         method: HttpMethod,
         path: String,
