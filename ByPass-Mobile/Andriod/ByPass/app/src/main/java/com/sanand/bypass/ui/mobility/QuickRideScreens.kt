@@ -247,7 +247,13 @@ fun QuickBookScreen(onClose: () -> Unit, onRequested: (QuickRequest) -> Unit, pa
 
 /** The passenger's quick ride, from "Finding a pilot" to "Arrived". Refreshes every 3 s and on push. */
 @Composable
-fun PassengerTripScreen(initial: QuickRequest, onClose: () -> Unit, onBookAgain: () -> Unit, onChat: (QuickRequest) -> Unit = {}) {
+fun PassengerTripScreen(
+    initial: QuickRequest,
+    onClose: () -> Unit,
+    onBookAgain: () -> Unit,
+    onChat: (QuickRequest) -> Unit = {},
+    onReceipt: (Long) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var r by remember { mutableStateOf(initial) }
@@ -261,10 +267,12 @@ fun PassengerTripScreen(initial: QuickRequest, onClose: () -> Unit, onBookAgain:
     suspend fun refresh() {
         runCatching { QuickApi.get(r.id) }.getOrNull()?.let { r = it }
     }
-    LaunchedEffect(r.id, r.isOpen) {
-        if (!r.isOpen) return@LaunchedEffect
+    // Over but not paid yet: keep checking so "Paid" shows as soon as the pilot collects.
+    val awaitingPayment = r.status == "completed" && r.payment?.paid != true
+    LaunchedEffect(r.id, r.isOpen, awaitingPayment) {
+        if (!r.isOpen && !awaitingPayment) return@LaunchedEffect
         while (true) {
-            delay(3_000)
+            delay(if (r.isOpen) 3_000 else 5_000)
             refresh()
         }
     }
@@ -420,8 +428,10 @@ fun PassengerTripScreen(initial: QuickRequest, onClose: () -> Unit, onBookAgain:
                 Text(
                     if (r.payment?.paid == true) "Paid ${RideRules.money(r.payment!!.amountPaise)} · thank you."
                     else "Please pay ${RideRules.money(r.totalPaise)} ${if (r.paymentMethod == "upi_qr") "by scanning the pilot's UPI QR" else "in cash"}.",
-                    style = AppFont.semibold(16), color = Brand.ink, textAlign = TextAlign.Start, modifier = Modifier.testTag("quick-pay-note"),
+                    style = AppFont.semibold(16), color = if (r.payment?.paid == true) Brand.success else Brand.ink, textAlign = TextAlign.Start,
+                    modifier = Modifier.testTag("quick-pay-note").semantics { liveRegion = LiveRegionMode.Polite },
                 )
+                r.payment?.let { pay -> SecondaryButton("See receipt", { onReceipt(pay.id) }, modifier = Modifier.testTag("quick-receipt")) }
             }
 
             ErrorText(error, Modifier.testTag("quick-trip-error"))

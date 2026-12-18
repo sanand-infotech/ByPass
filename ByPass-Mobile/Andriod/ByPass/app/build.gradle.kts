@@ -81,6 +81,8 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // UPI QR codes on the pilot's Collect screen.
+    implementation(libs.zxing.core)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))

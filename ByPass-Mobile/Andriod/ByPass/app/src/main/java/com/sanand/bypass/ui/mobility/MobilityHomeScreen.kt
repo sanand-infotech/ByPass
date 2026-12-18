@@ -19,7 +19,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
@@ -56,6 +58,7 @@ import com.sanand.bypass.data.api.PortalApiFunctions
 import com.sanand.bypass.data.mobility.AppMode
 import com.sanand.bypass.data.mobility.ChatTarget
 import com.sanand.bypass.data.mobility.ParcelRules
+import com.sanand.bypass.data.mobility.Payment
 import com.sanand.bypass.data.mobility.City
 import com.sanand.bypass.data.mobility.IndianMobile
 import com.sanand.bypass.data.mobility.MobilityAccount
@@ -108,6 +111,10 @@ private sealed interface RideNav {
     data class Incoming(val offer: QuickOffer) : RideNav
     data class PilotTrip(val request: QuickRequest) : RideNav
     data class Chat(val target: ChatTarget, val title: String) : RideNav
+    data class Collect(val paymentId: Long) : RideNav
+    data class Payments(val asPilot: Boolean) : RideNav
+    data class Receipt(val paymentId: Long, val payment: Payment? = null) : RideNav
+    data object Earnings : RideNav
 }
 
 /**
@@ -227,7 +234,7 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
     }
     val top0 = stack.lastOrNull()
     OfferWatcher(
-        active = approvedPilot && availability?.state == "online" && top0 !is RideNav.Incoming && top0 !is RideNav.PilotTrip,
+        active = approvedPilot && availability?.state == "online" && top0 !is RideNav.Incoming && top0 !is RideNav.PilotTrip && top0 !is RideNav.Collect,
         onOffer = { push(RideNav.Incoming(it)) },
     )
 
@@ -258,6 +265,7 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
                 onClose = { stack = emptyList(); reload++ },
                 onBookAgain = { stack = listOf(RideNav.QuickBook(parcel = top.request.isParcel)) },
                 onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.pilotName?.substringBefore(' ') ?: "Your pilot")) },
+                onReceipt = { push(RideNav.Receipt(it)) },
             )
             return
         }
@@ -271,11 +279,28 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
                 onClose = { stack = emptyList(); reload++ },
                 onFinished = { reload++ },
                 onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.passengerName?.substringBefore(' ') ?: "Chat")) },
+                onCollect = { push(RideNav.Collect(it)) },
             )
             return
         }
         is RideNav.Chat -> {
             ChatScreen(top.target, top.title, onClose = ::pop)
+            return
+        }
+        is RideNav.Collect -> {
+            CollectScreen(top.paymentId, onClose = ::pop)
+            return
+        }
+        is RideNav.Payments -> {
+            PaymentsScreen(top.asPilot, onClose = ::pop, onOpen = { push(RideNav.Receipt(it.id, it)) })
+            return
+        }
+        is RideNav.Receipt -> {
+            ReceiptScreen(top.paymentId, top.payment, onClose = ::pop, onCollect = { push(RideNav.Collect(it.id)) })
+            return
+        }
+        RideNav.Earnings -> {
+            EarningsScreen(onClose = ::pop, onCollect = { push(RideNav.Collect(it.id)) }, onHistory = { push(RideNav.Payments(asPilot = true)) })
             return
         }
         null -> Unit
@@ -352,6 +377,18 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             if (approvedPilot) {
                 TextButton(onClick = { pilotSetup = true }, modifier = Modifier.padding(horizontal = Spacing.l).testTag("pilot-open-setup")) {
                     Text("View pilot application", style = AppFont.semibold(15), color = Brand.primary)
+                }
+            }
+
+            if (approvedPilot || passenger) {
+                GroupSection("Money", modifier = Modifier.appear(40)) {
+                    if (approvedPilot) {
+                        IconRow(Icons.Outlined.AccountBalanceWallet, "Earnings", { push(RideNav.Earnings) }, Modifier.testTag("mobility-earnings"))
+                    }
+                    if (approvedPilot && passenger) RowDivider()
+                    if (passenger) {
+                        IconRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Payments and receipts", { push(RideNav.Payments(asPilot = false)) }, Modifier.testTag("mobility-payments"))
+                    }
                 }
             }
 

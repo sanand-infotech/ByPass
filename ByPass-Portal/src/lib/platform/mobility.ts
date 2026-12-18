@@ -2,6 +2,7 @@ import "server-only"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { ADMIN_NEXT, receiptNumber, type PaymentStatus } from "@/lib/mobility/payments"
 import type { DocumentKind, DocumentRow } from "@/lib/mobility/pilot"
 import { describeMobilityError } from "@/lib/mobility/rules"
 import type { Actor, MutationResult } from "@/lib/platform/org-admin"
@@ -474,4 +475,122 @@ export async function saveFareRule(admin: Admin, actor: Actor, r: FareRuleInput)
   })
   if (error) return failed(error)
   return { ok: true, data: { id: data as number } }
+}
+
+// ------------------------------------------------------------------ payments
+
+export type AdminPayment = {
+  id: number
+  receiptNo: string
+  kind: "ride" | "parcel" | "shared"
+  requestId: number | null
+  bookingId: number | null
+  amountPaise: number
+  commissionPaise: number
+  method: string
+  status: PaymentStatus
+  note: string | null
+  createdAt: string
+  collectedAt: string | null
+  payer: { id: string; name: string; mobile: string | null }
+  pilot: { id: string; name: string; mobile: string | null }
+  from: string | null
+  to: string | null
+  /** What the console may record next (same rules as the database). */
+  next: PaymentStatus[]
+}
+
+const PAYMENT_PAGE = 50
+
+/** Payments for the console, newest first. `q` is a receipt number (BP-000042), or part of a payer's or pilot's name or mobile. */
+export async function listPayments(
+  admin: Admin,
+  f: { status?: PaymentStatus; q?: string; before?: number },
+): Promise<{ payments: AdminPayment[]; nextBefore: number | null }> {
+  let q = m(admin)
+    .from("payments")
+    .select("id, request_id, booking_id, payer_id, pilot_id, amount_paise, commission_paise, method, status, note, created_at, collected_at")
+    .order("id", { ascending: false })
+    .limit(PAYMENT_PAGE)
+  if (f.status) q = q.eq("status", f.status)
+  if (f.before) q = q.lt("id", f.before)
+  const term = f.q?.trim()
+  if (term) {
+    const receipt = /^(?:bp-?)?0*(\d{1,12})$/i.exec(term)
+    if (receipt) {
+      q = q.eq("id", Number(receipt[1]))
+    } else {
+      const like = `%${term.replace(/[%_,()]/g, "")}%`
+      const { data: people, error } = await m(admin).from("accounts").select("id").or(`name.ilike.${like},mobile.ilike.${like}`).limit(200)
+      if (error) fail(error)
+      const ids = (people ?? []).map((p) => p.id as string)
+      if (!ids.length) return { payments: [], nextBefore: null }
+      q = q.or(`payer_id.in.(${ids.join(",")}),pilot_id.in.(${ids.join(",")})`)
+    }
+  }
+  const { data, error } = await q
+  if (error) fail(error)
+  const rows = (data ?? []) as Record<string, unknown>[]
+  if (!rows.length) return { payments: [], nextBefore: null }
+
+  const requestIds = rows.map((r) => r.request_id).filter((v): v is number => typeof v === "number")
+  const bookingIds = rows.map((r) => r.booking_id).filter((v): v is number => typeof v === "number")
+  const peopleIds = [...new Set(rows.flatMap((r) => [r.payer_id as string, r.pilot_id as string]))]
+  const [requests, bookings, people] = await Promise.all([
+    requestIds.length ? m(admin).from("ride_requests").select("id, kind, pickup_name, drop_name").in("id", requestIds) : { data: [], error: null },
+    bookingIds.length ? m(admin).from("ride_bookings").select("id, ride_id").in("id", bookingIds) : { data: [], error: null },
+    m(admin).from("accounts").select("id, name, mobile").in("id", peopleIds),
+  ])
+  for (const r of [requests, bookings, people]) if (r.error) fail(r.error)
+  const rideIds = [...new Set(((bookings.data ?? []) as Record<string, unknown>[]).map((b) => b.ride_id as number))]
+  const rides = rideIds.length ? await m(admin).from("scheduled_rides").select("id, from_name, to_name").in("id", rideIds) : { data: [], error: null }
+  if (rides.error) fail(rides.error)
+
+  const reqBy = new Map(((requests.data ?? []) as Record<string, unknown>[]).map((r) => [r.id as number, r]))
+  const rideOfBooking = new Map(((bookings.data ?? []) as Record<string, unknown>[]).map((b) => [b.id as number, b.ride_id as number]))
+  const rideBy = new Map(((rides.data ?? []) as Record<string, unknown>[]).map((r) => [r.id as number, r]))
+  const personBy = new Map(((people.data ?? []) as Record<string, unknown>[]).map((p) => [p.id as string, p]))
+  const person = (id: string) => {
+    const p = personBy.get(id)
+    return { id, name: (p?.name as string | undefined) ?? "Unknown", mobile: (p?.mobile as string | null | undefined) ?? null }
+  }
+
+  const payments = rows.map((r): AdminPayment => {
+    const req = typeof r.request_id === "number" ? reqBy.get(r.request_id) : undefined
+    const ride = typeof r.booking_id === "number" ? rideBy.get(rideOfBooking.get(r.booking_id) ?? -1) : undefined
+    const status = r.status as PaymentStatus
+    return {
+      id: r.id as number,
+      receiptNo: receiptNumber(r.id as number),
+      kind: ride ? "shared" : req?.kind === "parcel" ? "parcel" : "ride",
+      requestId: (r.request_id as number | null) ?? null,
+      bookingId: (r.booking_id as number | null) ?? null,
+      amountPaise: r.amount_paise as number,
+      commissionPaise: (r.commission_paise as number | null) ?? 0,
+      method: r.method as string,
+      status,
+      note: (r.note as string | null) ?? null,
+      createdAt: r.created_at as string,
+      collectedAt: (r.collected_at as string | null) ?? null,
+      payer: person(r.payer_id as string),
+      pilot: person(r.pilot_id as string),
+      from: ((req?.pickup_name ?? ride?.from_name) as string | undefined) ?? null,
+      to: ((req?.drop_name ?? ride?.to_name) as string | undefined) ?? null,
+      next: ADMIN_NEXT[status] ?? [],
+    }
+  })
+  return { payments, nextBefore: rows.length === PAYMENT_PAGE ? (rows[rows.length - 1].id as number) : null }
+}
+
+/** Records a refund, a waiver, a dispute or a payment taken some other way. Locked, checked and audited in the database. */
+export async function setPaymentStatus(
+  admin: Admin,
+  actor: Actor,
+  id: number,
+  status: PaymentStatus,
+  note: string,
+): Promise<MutationResult<{ id: number; status: PaymentStatus }>> {
+  const { error } = await m(admin).rpc("admin_set_payment", { p_admin: actor.authUserId, p_payment_id: id, p_status: status, p_note: note })
+  if (error) return failed(error)
+  return { ok: true, data: { id, status } }
 }

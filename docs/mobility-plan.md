@@ -313,9 +313,9 @@ Each day ends with code on a feature branch and something to try. Database chang
 - Fixed on the way: a pilot standing still stopped sending their position (the location service only reports after 10 m of movement), so after 30 s dispatch skipped them. The app now re-sends the last position every 10 s online and 5 s on a trip
 
 ### Day 12: payments
-- [ ] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid
-- [ ] Receipts, history, refunds from the root console; pilot earnings view
-- **Done when:** a test payment and a refund are recorded correctly
+- [x] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid (the QR is drawn on the phone and labelled "sample, not a real account" until pilots have UPI IDs or Razorpay is added; the pilot confirms by hand; the passenger's trip screen and receipt update within 5 s, and a push is queued)
+- [x] Receipts, history, refunds from the root console; pilot earnings view (receipt numbers `BP-000042`; passenger "Payments and receipts"; pilot "Earnings" for today, this week and this month with commission taken off and a "Still to collect" list; root console Payments page with status tabs, search and refund, waive, dispute or mark collected, always with a reason; every change audited)
+- **Done when:** a test payment and a refund are recorded correctly (done against the local stack on two emulators: a parcel fare collected by UPI with the sample QR, the sender's open receipt changed to Paid, refunded through the console API with a reason, both receipts show Refunded and the reason, refunded can't be changed again; a ride's fare collected in cash from the trip screen, the passenger's trip screen changed to Paid, earnings ₹78 − ₹7.80 = ₹70.20 with the refund shown apart)
 
 ### Day 13: iOS and web parity
 - [ ] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments

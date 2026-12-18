@@ -18,12 +18,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * A pilot or passenger push (`mobility-push` edge function): `data { type: offer | request | message, request_id }`;
+ * A pilot or passenger push (`mobility-push` edge function): `data { type: offer | request | message | payment, request_id }`;
  * chat messages also carry `thread_id`, and `ride_id` instead of `request_id` for a shared ride.
  */
 data class MobilityPushEvent(val type: String, val requestId: Long?, val rideId: Long? = null, val threadId: Long? = null) {
     companion object {
-        private val TYPES = setOf("offer", "request", "message")
+        private val TYPES = setOf("offer", "request", "message", "payment")
 
         fun from(data: Map<String, String?>): MobilityPushEvent? {
             val type = data["type"]?.lowercase()?.takeIf { it in TYPES } ?: return null

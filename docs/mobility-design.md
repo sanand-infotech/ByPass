@@ -352,6 +352,8 @@ stateDiagram-v2
 
 `due` (made when the trip completes) → `collected` (the pilot taps Collect after cash or a UPI QR scan) → `disputed` → `refunded` or `waived` (Super Admin).
 
+Super Admin changes (`admin_set_payment`, with a reason every time): `due` → `collected`, `waived` or `disputed`; `collected` → `refunded` or `disputed`; `disputed` → `collected`, `refunded` or `waived`. `refunded` and `waived` are final. Each change is in `mobility.audit_log` with the old status, new status and reason. When a payment becomes `collected` or `refunded`, the payer gets a push ("Payment received" / "Refund recorded", `type: "payment"`).
+
 ### OTP rules (all codes)
 - 4 digits, stored as a bcrypt hash (`pgcrypto`).
 - 5 wrong tries lock the code. The rider can get a new code up to 3 times (`POST …/otp`). After that, support must help.
@@ -558,9 +560,11 @@ Built on Day 7. A ride is a `Ride`: `id`, `status`, `from`/`to` (`{ name, lat, l
 
 | Method and path | Who | Body | Returns |
 |---|---|---|---|
-| `GET /payments/qr?requestId\|bookingId` | Pilot | | UPI QR payload and amount (sample QR for now) |
-| `POST /payments/{id}/collect` | Pilot | `{ method: "cash" \| "upi_qr" }` | Payment `collected` |
-| `GET /payments/history` | Passenger or pilot | | Own payments |
+| `GET /payments?as=payer\|pilot&before=&limit=` | Passenger or pilot | | `{ payments: [receipt], nextBefore }`, newest first (20 a page). A receipt: `{ id, receiptNo ("BP-000042"), role, kind, requestId, bookingId, rideId, amountPaise, commissionPaise, netPaise, method, status, note, createdAt, collectedAt, from, to, tripAt, pilotName, payerName, vehicle }`. Commission and net are for the pilot only; the note only for refunded or waived |
+| `GET /payments/{id}` | Payer or pilot | | One receipt |
+| `GET /payments/{id}/qr` | Pilot, while due | | `{ sample: true, upiId, payeeName, amountPaise, uri }`: a `upi://pay` link the app draws as a QR. A sample account (`sample-only@example`) until pilots add UPI IDs, so the app labels it "not a real account" |
+| `POST /payments/{id}/collect` | Pilot, while due | `{ method: "cash" \| "upi_qr" }` | Receipt, `collected`; the payer gets a push |
+| `GET /pilot/earnings?period=today\|week\|month` | Pilot | | `{ today, week, month }` (or the one period): `{ from, to, trips, grossPaise, commissionPaise, netPaise, cashPaise, upiPaise, dueCount, duePaise, refundedPaise }`, India time, by when the fare was collected |
 
 ### Chat
 
@@ -585,7 +589,7 @@ These use the existing platform auth: API key, session, `platform_admins` and aa
 | Accounts | `GET /accounts?role&status&q` · `POST /accounts/{id}/suspend` `{ role?, reason }` · `POST /accounts/{id}/restore` |
 | Fares and matching | `GET /fare-rules` · `POST /fare-rules` (new version) · `GET` / `PATCH /dispatch-settings/{cityId}` · `GET` / `POST` / `PATCH /cities` |
 | Live | `GET /live` (open requests, started rides, online pilots with positions) · `GET /requests/{id}` · `POST /requests/{id}/cancel` `{ reason }` |
-| Payments | `GET /payments?status` · `POST /payments/{id}/refund` `{ note }` · `POST /payments/{id}/waive` `{ note }` · `POST /payments/{id}/resolve` |
+| Payments | `GET /payments?status&q&before` (q: receipt number, payer or pilot name or mobile) · `POST /payments/{id}` `{ status, note }` (refund, waive, dispute or mark collected, following the rules in section 7). Root console page: Payments |
 | Support and chat | `GET /support/tickets` · `POST /support/tickets/{id}/messages` · `GET /threads/{id}/messages` (read-only, for disputes) |
 | Audit | `GET /audit?entity&entityId` |
 

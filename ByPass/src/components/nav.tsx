@@ -1,6 +1,6 @@
 "use client"
 
-import { BadgeCheck, Building2, CalendarPlus, IndianRupee, KeyRound, LayoutDashboard, LifeBuoy, ReceiptIndianRupee, Route, Users } from "lucide-react"
+import { BadgeCheck, Building2, CalendarPlus, IndianRupee, KeyRound, LayoutDashboard, LifeBuoy, ReceiptIndianRupee, Route, Users, Wallet } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/pilots", label: "Pilot reviews", icon: BadgeCheck },
   { href: "/people", label: "Pilots & passengers", icon: Users },
   { href: "/fares", label: "Fares", icon: IndianRupee },
+  { href: "/payments", label: "Payments", icon: Wallet },
   { href: "/tickets", label: "Tickets", icon: LifeBuoy },
   { href: "/billing", label: "Billing", icon: ReceiptIndianRupee },
   { href: "/account", label: "My password", icon: KeyRound },

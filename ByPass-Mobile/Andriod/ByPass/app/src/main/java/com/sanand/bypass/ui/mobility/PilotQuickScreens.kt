@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.sanand.bypass.data.api.PortalApiException
 import com.sanand.bypass.data.mobility.Availability
 import com.sanand.bypass.data.mobility.ParcelRules
+import com.sanand.bypass.data.mobility.PaymentRules
 import com.sanand.bypass.data.mobility.QuickApi
 import com.sanand.bypass.data.mobility.QuickOffer
 import com.sanand.bypass.data.mobility.QuickRequest
@@ -231,7 +232,13 @@ fun IncomingRequestScreen(offer: QuickOffer, onAccepted: (QuickRequest) -> Unit,
 
 /** The pilot's quick trip: to the pickup, the passenger's code, to the drop, end. Shares the position throughout. */
 @Composable
-fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (QuickRequest) -> Unit, onChat: (QuickRequest) -> Unit = {}) {
+fun PilotTripScreen(
+    initial: QuickRequest,
+    onClose: () -> Unit,
+    onFinished: (QuickRequest) -> Unit,
+    onChat: (QuickRequest) -> Unit = {},
+    onCollect: (Long) -> Unit = {},
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val askLocation = rememberLocationPermission()
@@ -267,7 +274,11 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
             refresh()
         }
     }
-    LaunchedEffect(r.id) { MobilityPush.events.filter { it.requestId == r.id }.collect { refresh() } }
+    LaunchedEffect(r.id) {
+        // Back from Collect: show the payment as it is now.
+        if (!r.isOpen) refresh()
+        MobilityPush.events.filter { it.requestId == r.id }.collect { refresh() }
+    }
     LaunchedEffect(r.status) {
         // Over: the server put the pilot back online; keep dispatch's position fresh.
         if (!r.isOpen) {
@@ -396,10 +407,7 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
                         enabled = otp.length == 4 && photo != null, busy = busy == "complete", modifier = Modifier.testTag("pilot-deliver"),
                     )
                 }
-                "completed" -> Text(
-                    "Delivered. Collect ${RideRules.money(r.totalPaise)} ${if (r.paymentMethod == "upi_qr") "by UPI" else "in cash"}.",
-                    style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"),
-                )
+                "completed" -> CollectPanel(r, onCollect)
             } else when (r.status) {
                 "accepted" -> PrimaryButton("I've arrived at the pickup", { act("arrived") { QuickApi.arrived(r.id) } }, busy = busy == "arrived", modifier = Modifier.testTag("pilot-arrived"))
                 "arrived_pickup" -> {
@@ -411,10 +419,7 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
                     PrimaryButton("Start trip", { act("start") { QuickApi.start(r.id, otp) } }, enabled = otp.length == 4, busy = busy == "start", modifier = Modifier.testTag("pilot-start"))
                 }
                 "in_progress", "arrived_drop" -> PrimaryButton("End trip", { act("complete") { QuickApi.complete(r.id).first } }, busy = busy == "complete", modifier = Modifier.testTag("pilot-complete"))
-                "completed" -> Text(
-                    "Collect ${RideRules.money(r.totalPaise)} ${if (r.paymentMethod == "upi_qr") "by UPI" else "in cash"} from the passenger.",
-                    style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"),
-                )
+                "completed" -> CollectPanel(r, onCollect)
             }
             if (QuickRules.pilotCanCancel(r)) {
                 SecondaryButton("Cancel trip", { cancelling = true }, tint = Brand.danger, modifier = Modifier.padding(top = Spacing.s).testTag("pilot-cancel"))
@@ -462,5 +467,30 @@ internal fun OfferWatcher(active: Boolean, onOffer: (QuickOffer) -> Unit) {
                 ?.let { onOffer(it); return@LaunchedEffect }
             delay(4_000)
         }
+    }
+}
+
+/** After the trip: collect the fare, or show that it's paid. */
+@Composable
+private fun CollectPanel(r: QuickRequest, onCollect: (Long) -> Unit) {
+    val pay = r.payment
+    when {
+        pay?.paid == true -> Text(
+            "Paid ${RideRules.money(pay.amountPaise)} · ${PaymentRules.methodLabel(pay.method)}",
+            style = AppFont.semibold(16), color = Brand.success,
+            modifier = Modifier.testTag("pilot-paid").semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        pay != null && pay.status == "due" -> {
+            Text(
+                "${if (r.isParcel) "Delivered. " else ""}Collect ${RideRules.money(pay.amountPaise)} ${if (pay.method == "upi_qr") "by UPI" else "in cash"}.",
+                style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"),
+            )
+            PrimaryButton("Collect ${RideRules.money(pay.amountPaise)}", { onCollect(pay.id) }, modifier = Modifier.testTag("pilot-collect"))
+        }
+        pay != null -> Text(PaymentRules.statusLabel(pay.status), style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"))
+        else -> Text(
+            "Collect ${RideRules.money(r.totalPaise)} ${if (r.paymentMethod == "upi_qr") "by UPI" else "in cash"}.",
+            style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"),
+        )
     }
 }

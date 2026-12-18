@@ -297,3 +297,27 @@ export type FareRule = {
 }
 
 export type MobilityCity = { id: number; name: string; state: string | null; active: boolean }
+
+export type PaymentStatus = "due" | "collected" | "disputed" | "refunded" | "waived"
+
+/** A quick-ride, parcel or shared-ride payment, as /platform/mobility/payments returns it. */
+export type MobilityPayment = {
+  id: number
+  receiptNo: string
+  kind: "ride" | "parcel" | "shared"
+  requestId: number | null
+  bookingId: number | null
+  amountPaise: number
+  commissionPaise: number
+  method: string
+  status: PaymentStatus
+  note: string | null
+  createdAt: string
+  collectedAt: string | null
+  payer: { id: string; name: string; mobile: string | null }
+  pilot: { id: string; name: string; mobile: string | null }
+  from: string | null
+  to: string | null
+  /** What can be recorded next. */
+  next: PaymentStatus[]
+}
