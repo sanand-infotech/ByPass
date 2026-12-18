@@ -7,7 +7,7 @@ import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { cleanTotpCode } from "@/lib/auth/mfa"
+import { cleanTotpCode, crispQrDataUrl } from "@/lib/auth/mfa"
 import { createClient } from "@/lib/supabase/client"
 
 type Enrolment = { factorId: string; qrCode: string; secret: string }
@@ -43,7 +43,7 @@ export function MfaSetupForm({ issuer }: { issuer: string }) {
         setLoadError("We couldn't start the set-up. Refresh the page to try again.")
         return
       }
-      setEnrolment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret })
+      setEnrolment({ factorId: data.id, qrCode: crispQrDataUrl(data.totp.qr_code), secret: data.totp.secret })
     }
     void start()
     return () => {
@@ -108,10 +108,17 @@ export function MfaSetupForm({ issuer }: { issuer: string }) {
         <li>In the app, add an account and scan this QR code.</li>
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
+      {/* The white margin (quiet zone) is part of the QR code: without it, scanners can't find the edges on a dark page. */}
       <div className="flex justify-center">
         {/* Supabase returns the QR code as an SVG data URL: next/image adds nothing here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={enrolment.qrCode} alt={`QR code to add ${issuer} to your authenticator app`} width={180} height={180} className="rounded-md" />
+        <img
+          src={enrolment.qrCode}
+          alt={`QR code to add ${issuer} to your authenticator app`}
+          width={200}
+          height={200}
+          className="box-content rounded-lg bg-white p-4"
+        />
       </div>
       <details className="text-sm">
         <summary className="text-muted-foreground cursor-pointer">Can&apos;t scan? Enter this key instead</summary>
