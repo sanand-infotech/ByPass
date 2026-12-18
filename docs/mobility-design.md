@@ -504,19 +504,31 @@ The server builds a Supabase client with that token, so RLS and `auth.uid()` app
 
 ### Shared rides
 
+Built on Day 7. A ride is a `Ride`: `id`, `status`, `from`/`to` (`{ name, lat, lng }`), `departAt`, `etaAt`, `routeKm`, `routeMin`, `seatsTotal`, `seatsBooked`, `seatsLeft`, `pricePerSeatPaise`, `notes`, `pilot` (`{ id, name }`), `vehicle` (type, make, model, colour, registration), `isMine`, `myBooking` (the caller's latest booking on it) and, for the pilot only, `bookings` (with each passenger's first name). Nobody's phone or email is ever returned.
+
 | Method and path | Who | Body / query | Returns / notes |
 |---|---|---|---|
-| `POST /rides/quote` | Pilot | `{ from, to, departAt }` | `{ routeKm, routeMin, etaAt, capPaise, suggestedPaise }` |
-| `POST /rides` | Pilot | `{ from, to, fromName, toName, departAt, seats, pricePerSeatPaise, notes? }` | `{ ride }` |
-| `GET /rides/search` | Passenger | `?fromLat&fromLng&toLat&toLng&date&seats` | Open rides with both ends within 5 km, ordered by departure |
-| `GET /rides/{id}` | Anyone who can see it | | Ride, pilot and vehicle public subset, seats left |
-| `GET /rides/mine` | Pilot | | Own rides with bookings |
-| `POST /rides/{id}/book` | Passenger | `{ seats, paymentMethod }` | `{ booking, otp }`. `409 seats_unavailable` if not enough |
-| `POST /rides/{id}/start` · `/cancel` | Pilot | `{ reason? }` on cancel | |
-| `POST /bookings/{id}/pickup` | Pilot | `{ otp }` | `422 otp_incorrect` with `attemptsLeft` |
-| `POST /bookings/{id}/no-show` · `/drop` | Pilot | | |
-| `POST /bookings/{id}/cancel` | Passenger or pilot | `{ reason }` | |
-| `POST /bookings/{id}/otp` | Passenger | | New code (max 3) |
+| `POST /rides/quote` | Approved pilot | `{ from, to, departAt }` (points are `{ lat, lng, name }`, at least 1 km apart) | `{ quoteId, expiresAt, routeKm, routeMin, polyline, etaAt, capPaise, suggestedPaise, maxSeats }`. The route comes from Ola; the quote is stored by the server for 15 minutes. `409 not_priced` when the city has no shared fare rule for the pilot's vehicle |
+| `POST /rides` | Approved pilot | `{ quoteId, departAt, seats, pricePerSeatPaise, notes? }` | `201` `Ride`. The route and cap come from the quote, never the app. `422 invalid_price` above the cap; `409 quote_expired` if expired or used |
+| `GET /rides/search` | Signed-in | `?fromLat&fromLng&toLat&toLng&date=YYYY-MM-DD&seats` | `{ rides }`: open rides that day (city time) with both ends within 5 km and enough seats, soonest first. Your own rides are left out |
+| `GET /rides/{id}` | Anyone who can see it | | `Ride` |
+| `GET /rides/mine` | Pilot | | `{ rides }`: open and started first, then the last 30 days |
+| `POST /rides/{id}/book` | Passenger | `{ seats (1–4), paymentMethod: cash\|upi_qr }` | `201 { bookingId, otp, ride }`. The 4-digit code is shown only here; the app keeps it. `409 seats_unavailable`, `409 already_booked` |
+| `POST /rides/{id}/start` | Pilot | | `Ride`. From 30 minutes before departure, with at least one booking |
+| `POST /rides/{id}/cancel` | Pilot | `{ reason }` | `Ride`. Cancels every booking; passengers are emailed |
+| `GET /bookings/mine` | Passenger | | `{ rides }` with `myBooking`, active first |
+| `POST /bookings/{id}/pickup` | Pilot, ride started | `{ otp }` | `Ride`. `422 otp_incorrect` with `attemptsLeft`; `423 otp_locked` |
+| `POST /bookings/{id}/drop` | Pilot | | `Ride`. Creates the payment record (cash or UPI, collected by the pilot); the ride completes when nobody is left |
+| `POST /bookings/{id}/no-show` | Pilot | | `Ride`. From 10 minutes after the start |
+| `POST /bookings/{id}/cancel` | Passenger (until departure) or pilot (with a reason) | `{ reason? }` | `Ride`. The other side is emailed |
+| `POST /bookings/{id}/otp` | Passenger | | `{ otp }`: a new code, at most 3 times (`429 too_many_codes`) |
+| `GET /places/search` | Signed-in | `?q&lat&lng` | `{ places: [{ name, address, lat, lng }] }` (Ola, biased near the point) |
+| `GET /places/reverse` | Signed-in | `?lat&lng` | `{ place }` |
+| View `mobility.pilot_position` | Passenger on a started ride | Straight to Supabase | The pilot's live `lat`, `lng`, `heading`, `speedKmh` while the passenger has an active booking (RLS `can_track_pilot`) |
+
+**Emails** (sent after the response, never block it, skipped when SMTP isn't set): seat booked → passenger and pilot; booking cancelled → the other side; ride cancelled → each passenger. No pickup code and no contact details in any email.
+
+**Migration** `20261227000100_mobility_ride_search`: `mobility.search_rides(...)` (security invoker, so RLS applies) and the views `ride_coords` and `pilot_position` (PostgREST returns geography as binary, so these give plain `lat`/`lng`).
 
 ### Quick ride and parcel
 

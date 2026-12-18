@@ -277,15 +277,20 @@ Each day ends with code on a feature branch and something to try. Database chang
 - [ ] iOS: pilot onboarding (same API; not started)
 - **Done when:** a pilot can apply on Android and be approved in the root console
 
-### Day 7: scheduled rides, backend and web
-- [ ] Publish with the Ola ETA, search, atomic seat booking, cancel
-- [ ] Booking emails; web pages for pilot and passenger
-- **Done when:** publish and book work end to end on the web
+### Day 7: scheduled rides, backend (API)
+- [x] Quote with the Ola route and the seat price cap, publish, search (5 km at both ends), atomic seat booking, cancel (passenger, pilot, whole ride)
+- [x] Start, OTP pickup (wrong-code count and lock), drop with the payment record, no-show, new code; place search for the apps
+- [x] Booking emails: seat booked, booking cancelled, ride cancelled (no codes or contact details)
+- [x] Migration `20261227000100_mobility_ride_search` (local; production pending approval)
+- [ ] Web pages for pilot and passenger: moved to Day 13 (the apps come first)
+- **Done when:** publish, book, pick up and drop work end to end through the API (done locally: 45 API calls plus live-tracking and email checks, all passing)
 
 ### Day 8: scheduled rides, mobile
-- [ ] Android pilot: publish, my rides, start, OTP
-- [ ] Android passenger: search, book, my bookings, live track
-- **Done when:** the same flow works on Android
+- [x] Android pilot: offer a ride (place search or current location, day, time, route and price check, seats, price within the cap), my rides, start, pickup code, drop, no-show, cancel
+- [x] Android pilot: position shared with booked passengers while a ride is under way (foreground location service, `mobility.ping` every 5 s; stops at the last drop)
+- [x] Android passenger: find a ride, book (cash or UPI), my bookings, pickup code kept on the phone with "Get a new code", cancel, live map of the pilot
+- [ ] iOS: the same screens (not started)
+- **Done when:** the same flow works on Android (done on the emulator against the local stack: offer, book, start, wrong and right code, drop, cancel and rebook, live tracking)
 
 ### Day 9: Quick Ride, backend
 - [ ] Fare estimate, request, PostGIS matching
