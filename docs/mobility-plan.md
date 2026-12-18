@@ -42,10 +42,10 @@ Status as of 18 Dec 2026:
    - All new admin features go there: pilot verification, fare rules, live rides, refunds and disputes, mobility users.
    - The console already calls the portal's platform API (`/api/v1/platform/*`). The new admin APIs are added there as `/api/v1/platform/mobility/*`.
    - The organization portal gets no admin pages.
-3. **Sign-in: Apple or Google for pilots and passengers.** *Decided by Sanand.*
-   - Public sign-up is Pilot and Passenger only, using Apple or Google. There is no password and no SMS code.
+3. **Sign-in: Google on Android; Apple and Google on iOS, for pilots and passengers.** *Decided by Sanand.*
+   - Public sign-up is Pilot and Passenger only. Android uses Google only. iOS offers Sign in with Apple and Google. There is no password and no SMS code.
    - After the first sign-in the app asks for a mobile number, city and emergency contact.
-   - Organizations are still created from the backend, as today. Org drivers keep the email and password their office gives them, and can also use Apple or Google with that same email (the app already supports this).
+   - Organizations are still created from the backend, as today. Org drivers keep the email and password their office gives them, and can also use Google (or Apple on iOS) with that same email.
    - An org user sees "Organization" in the role switcher only if their office created them.
 4. **Pilots are verified before going live.**
    - Pilots upload licence, vehicle RC, insurance and a photo, and Super Admin approves them.
@@ -79,7 +79,7 @@ This comes from a read-only review of:
 
 | Area | Today | Reuse |
 |---|---|---|
-| Login | Supabase Auth: email/password, forgot password, MFA. Google and Apple sign-in are wired in the app (off until configured) | One login for every role. Pilots and passengers sign up with Apple or Google |
+| Login | Supabase Auth: email/password, forgot password, MFA. Google sign-in is wired in the app (off until configured) | One login for every role. Pilots and passengers sign up with Google (Android) or Apple/Google (iOS) |
 | Profiles | `users`: one row per login (`uuid` unique), one `user_type`, one `org_id` | Keep as the shared profile. Roles move to `account_roles` |
 | Organizations | Staff, drivers, passengers, trips and billing, isolated per org by RLS (`rls_is_org_staff` and similar) | Unchanged |
 | Super Admin | `platform_admins` + root console + platform API (MFA required). Only sanand.infotech@gmail.com today | Same table, API and console; new mobility admin pages are added to the console |
@@ -163,8 +163,8 @@ Migrations follow the existing routine:
 ## Workflows
 
 **Sign-up and roles**
-1. Sign up in the app with Apple or Google, then add a mobile number, city and emergency contact. Choose Pilot and/or Passenger.
-2. Apple and Google have already verified the email, so there is no code step.
+1. Sign up in the app with Google (Android) or Apple/Google (iOS), then add a mobile number, city and emergency contact. Choose Pilot and/or Passenger.
+2. Google and Apple have already verified the email, so there is no code step.
 3. A passenger is active at once. A pilot completes licence, vehicle and documents, then waits for Super Admin approval.
 4. The other role can be added later with the same login. The switcher appears once there are two roles.
 
@@ -250,14 +250,17 @@ Each day ends with code on a feature branch and something to try. Database chang
 ### Day 3: database
 - [x] Migrations: PostGIS, `account_roles`, `mobility` schema, RLS, state-change functions, plus rollbacks (`20261225000100` to `000400`)
 - [x] Rehearse locally: all four apply on the e2e stack, and the rollbacks leave `public` unchanged
-- [ ] Rehearse on production in a transaction; apply with approval
+- [x] Rehearse on production in a transaction; apply with approval (applied 2026-12-18; the Data API exposes `mobility`, anon is refused)
 - [x] RLS tests for every role: `tests/e2e/supabase/tests/mobility_rls.test.sql` (71 checks pass)
 - **Done when:** the schema is live and the RLS tests pass
 
 ### Day 4: registration and accounts
-- [ ] Apple and Google sign-in for new users; onboarding API (mobile, city, emergency contact, roles)
-- [ ] Add-role and role switcher, profile editing
-- [ ] Android: welcome, onboarding, choose roles, role switcher
+- [x] Android: Google is the only social sign-in (Apple removed from Android); a new Google login opens onboarding
+- [ ] Google provider setup: OAuth clients in Google Cloud, Google provider in Supabase (Apple is set up with the iOS work)
+- [x] Onboarding API: `GET /api/v1/mobility/me`, `POST /onboarding` (mobile, city, emergency contact, roles), `GET /cities`
+- [x] Add-role and profile editing API: `POST /api/v1/mobility/roles`, `PATCH /profile`
+- [x] Role switcher in the app (also in the office driver's Account tab)
+- [x] Android: welcome, onboarding (mobile, city, emergency contact), choose roles, role switcher, profile editing
 - **Done when:** a new person can sign up in the app as passenger and pilot
 
 ### Day 5: Super Admin in the root console
@@ -336,7 +339,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 ## Scope
 
 **In the MVP**
-- Sign-up with Pilot and Passenger roles through Apple or Google, and the role switcher
+- Sign-up with Pilot and Passenger roles through Google (Android) or Apple/Google (iOS), and the role switcher
 - Super Admin features in the root console for the 3 addresses
 - Redesigned Android and iOS apps for every role
 - In-app chat on every trip

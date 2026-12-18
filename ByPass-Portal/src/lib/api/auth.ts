@@ -61,7 +61,7 @@ function extractApiKey(req: NextRequest): string | null {
   return null
 }
 
-function extractSupabaseToken(req: NextRequest): string | null {
+export function extractSupabaseToken(req: NextRequest): string | null {
   const dedicated =
     req.headers.get("x-supabase-token")?.trim() ||
     req.headers.get("x-supabase-access-token")?.trim()

@@ -31,7 +31,8 @@ object AppConfig {
 
     val supabaseUrl: String
         get() = BuildConfig.SUPABASE_URL.trim().also {
-            if (!it.startsWith("https://")) {
+            // Debug builds may use the local Supabase stack (http://10.0.2.2:<port> from the emulator).
+            if (!it.startsWith("https://") && !(BuildConfig.DEBUG && it.startsWith("http://"))) {
                 throw ConfigError("SUPABASE_URL is missing. Add supabase.url to env.properties and rebuild.")
             }
         }
@@ -60,9 +61,6 @@ object AppConfig {
     val googleWebClientId: String?
         get() = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim().takeIf { it.endsWith(".apps.googleusercontent.com") }
 
-    /** "Continue with Apple" (browser sign-in). Needs the Apple provider enabled in Supabase. */
-    val appleSignInEnabled: Boolean get() = BuildConfig.APPLE_SIGN_IN
-
     /** "Explore the demo" on the sign-in screen: sample data, nothing sent. */
     val demoModeEnabled: Boolean get() = BuildConfig.DEMO_MODE
 
@@ -79,8 +77,4 @@ object AppConfig {
 
     /** Support inbox for "Email support". Null hides that row. */
     val supportEmail: String? get() = BuildConfig.SUPPORT_EMAIL.trim().takeIf { "@" in it }
-
-    /** Where Supabase sends the browser back after Apple sign-in. Must be in Supabase's redirect allow list. */
-    const val AUTH_CALLBACK_SCHEME = "bypass"
-    const val AUTH_CALLBACK_HOST = "login-callback"
 }

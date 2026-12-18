@@ -49,9 +49,9 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"${secret("supabase.url")}\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"${secret("supabase.anonKey")}\"")
         buildConfigField("String", "BACKEND_API_URL", "\"${secret("backend.url")}\"")
-        // Store-review features. Google / Apple buttons appear only when configured (see env.properties.example).
+        // Store-review features. The Google button appears only when configured (see env.properties.example).
+        // Android signs in with Google only; Apple sign-in is iOS only.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${secret("auth.googleWebClientId")}\"")
-        buildConfigField("boolean", "APPLE_SIGN_IN", secret("auth.appleEnabled", "false").toBoolean().toString())
         buildConfigField("boolean", "DEMO_MODE", secret("app.demoEnabled", "true").toBoolean().toString())
         buildConfigField("String", "PRIVACY_URL", "\"${secret("links.privacyUrl")}\"")
         buildConfigField("String", "TERMS_URL", "\"${secret("links.termsUrl")}\"")

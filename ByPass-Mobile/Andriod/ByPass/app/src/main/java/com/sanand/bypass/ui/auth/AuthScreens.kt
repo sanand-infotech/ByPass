@@ -98,7 +98,7 @@ fun SplashScreen() {
 
 /**
  * Sign-in. Layout, top to bottom: brand header, greeting, the form card (email, password with "Forgot
- * password?" beside its label, inline error, Sign in), optional Google / Apple, the demo entry, and a footer
+ * password?" beside its label, inline error, Sign in), optional Google, the demo entry, and a footer
  * with how accounts are created and the legal links. Same structure as the iOS LoginView.
  */
 @Composable
@@ -115,7 +115,6 @@ fun LoginScreen(message: String?) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val googleEnabled = AppConfig.googleWebClientId != null
-    val appleEnabled = AppConfig.appleSignInEnabled
     val busy = signingIn || socialBusy != null
 
     if (resetting) {
@@ -177,22 +176,51 @@ fun LoginScreen(message: String?) {
 
             // Greeting
             Text(
-                "Welcome back",
+                "Welcome to ByPass",
                 style = AppFont.bold(30),
                 color = Brand.ink,
                 modifier = Modifier.padding(top = 36.dp).appear(60).semantics { heading() },
             )
             Text(
-                "Sign in with the account your office set up to start your shift.",
+                if (googleEnabled) "Ride, drive or send a parcel. Continue with Google to sign up or sign in."
+                else "Sign in with the account your office set up to start your shift.",
                 style = AppFont.regular(15),
                 color = Brand.muted,
                 modifier = Modifier.padding(top = Spacing.xs).appear(90),
             )
 
+            // Google: the way in for passengers and pilots (first sign-in opens onboarding). Office drivers can
+            // use them too when the account has the email their office registered.
+            if (googleEnabled) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Spacing.m),
+                    modifier = Modifier.padding(top = Spacing.xl).fillMaxWidth().appear(120),
+                ) {
+                    if (googleEnabled) {
+                        SocialButton(
+                            text = if (socialBusy == SocialSignIn.Provider.Google) "Opening…" else "Continue with Google",
+                            onClick = { focus.clearFocus(); scope.launch { auth.signInWithGoogle(context) } },
+                            enabled = !busy,
+                            icon = { Image(painterResource(R.drawable.ic_google_g), null, Modifier.size(20.dp)) },
+                            modifier = Modifier.fillMaxWidth().testTag("sign-in-google"),
+                        )
+                    }
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+                    modifier = Modifier.padding(top = Spacing.xl),
+                ) {
+                    Hairline(Modifier.weight(1f))
+                    Text("office drivers", style = AppFont.regular(13), color = Brand.muted)
+                    Hairline(Modifier.weight(1f))
+                }
+            }
+
             // Form
             Column(
                 Modifier
-                    .padding(top = Spacing.xl)
+                    .padding(top = if (googleEnabled) Spacing.l else Spacing.xl)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(Brand.surface)
@@ -252,55 +280,6 @@ fun LoginScreen(message: String?) {
                 )
             }
 
-            // Google / Apple: shown only when configured; the account must use the email the office registered.
-            if (googleEnabled || appleEnabled) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-                    modifier = Modifier.padding(top = Spacing.xl),
-                ) {
-                    Hairline(Modifier.weight(1f))
-                    Text("or continue with", style = AppFont.regular(13), color = Brand.muted)
-                    Hairline(Modifier.weight(1f))
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.m),
-                    modifier = Modifier.padding(top = Spacing.l).fillMaxWidth(),
-                ) {
-                    if (googleEnabled) {
-                        SocialButton(
-                            text = if (socialBusy == SocialSignIn.Provider.Google) "Opening…" else "Google",
-                            onClick = { focus.clearFocus(); scope.launch { auth.signInWithGoogle(context) } },
-                            enabled = !busy,
-                            icon = { Image(painterResource(R.drawable.ic_google_g), null, Modifier.size(20.dp)) },
-                            modifier = Modifier.weight(1f).testTag("sign-in-google"),
-                        )
-                    }
-                    if (appleEnabled) {
-                        SocialButton(
-                            text = if (socialBusy == SocialSignIn.Provider.Apple) "Opening…" else "Apple",
-                            onClick = { focus.clearFocus(); scope.launch { auth.signInWithApple() } },
-                            enabled = !busy,
-                            // Apple's button is black on light backgrounds and white on dark ones.
-                            container = if (Brand.isDark) Color.White else Color.Black,
-                            content = if (Brand.isDark) Color.Black else Color.White,
-                            modifier = Modifier.weight(1f).testTag("sign-in-apple"),
-                        )
-                    }
-                }
-                Text(
-                    when {
-                        googleEnabled && appleEnabled -> "Use the Google or Apple account with the email your office registered."
-                        googleEnabled -> "Use the Google account with the email your office registered."
-                        else -> "Use the Apple account with the email your office registered."
-                    },
-                    style = AppFont.regular(12),
-                    color = Brand.muted,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.s),
-                )
-            }
-
             // Demo
             if (AppConfig.demoModeEnabled) {
                 Row(
@@ -334,7 +313,7 @@ fun LoginScreen(message: String?) {
 
             // Footer
             Text(
-                "New driver? Your office creates your account and sends you the sign-in email.",
+                "Office drivers: your office creates your account and sends you the sign-in email.",
                 style = AppFont.regular(13),
                 color = Brand.muted,
                 textAlign = TextAlign.Center,

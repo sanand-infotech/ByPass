@@ -30,7 +30,7 @@ class SocialSignInTest {
     @Test
     fun closingTheSheetSaysNothing() {
         assertNull(SocialSignIn.failureMessage(Provider.Google, GetCredentialCancellationException()))
-        assertNull(SocialSignIn.failureMessage(Provider.Apple, IllegalStateException("access_denied")))
+        assertNull(SocialSignIn.failureMessage(Provider.Google, IllegalStateException("access_denied")))
     }
 
     @Test
@@ -41,8 +41,8 @@ class SocialSignInTest {
             SocialSignIn.failureMessage(Provider.Google, RuntimeException("Unable to resolve host \"example.supabase.co\"")),
         )
         assertEquals(
-            "Apple sign-in isn't available yet. Sign in with your email and password.",
-            SocialSignIn.failureMessage(Provider.Apple, RuntimeException("Unsupported provider: provider is not enabled")),
+            "Google sign-in isn't available yet. Sign in with your email and password.",
+            SocialSignIn.failureMessage(Provider.Google, RuntimeException("Unsupported provider: provider is not enabled")),
         )
         assertEquals(
             "Google sign-in didn't work. Please try again, or sign in with email.",
@@ -52,6 +52,6 @@ class SocialSignInTest {
 
     @Test
     fun unlinkedAccountNamesTheProvider() {
-        assertTrue(SocialSignIn.notLinkedMessage(Provider.Apple).startsWith("This Apple account isn't linked to a driver."))
+        assertTrue(SocialSignIn.notLinkedMessage(Provider.Google).startsWith("This Google account isn't linked to a driver."))
     }
 }

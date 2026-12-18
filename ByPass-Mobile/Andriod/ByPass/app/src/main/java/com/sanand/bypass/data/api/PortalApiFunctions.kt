@@ -7,6 +7,11 @@ import com.sanand.bypass.data.PullDraft
 import com.sanand.bypass.data.PullEvent
 import com.sanand.bypass.data.array
 import com.sanand.bypass.data.bool
+import com.sanand.bypass.data.long
+import com.sanand.bypass.data.mobility.City
+import com.sanand.bypass.data.mobility.MobilityMe
+import com.sanand.bypass.data.mobility.MobilityRole
+import com.sanand.bypass.data.mobility.OnboardingDraft
 import com.sanand.bypass.data.model.DbDriver
 import com.sanand.bypass.data.model.DbUser
 import com.sanand.bypass.data.model.LatLon
@@ -72,6 +77,61 @@ object PortalApiFunctions {
             mustChangePassword = u.bool("mustChangePassword") == true,
         )
     }
+
+    // ---------------------------------------------------------------------
+    // Pilot and passenger accounts (/api/v1/mobility/*)
+    // ---------------------------------------------------------------------
+
+    suspend fun getMobilityMe(): MobilityMe = mobilityMe(PortalApiClient.get(ApiEndpoints.mobilityMe))
+
+    suspend fun getMobilityCities(): List<City> =
+        (PortalApiClient.get(ApiEndpoints.mobilityCities) as? JsonArray).orEmpty().mapNotNull { el ->
+            val c = el as? JsonObject ?: return@mapNotNull null
+            val id = c.long("id") ?: return@mapNotNull null
+            City(id, c.str("name") ?: return@mapNotNull null, c.str("state"))
+        }
+
+    /** First sign-up: creates the account and its roles. Returns the new `me`. */
+    suspend fun mobilityOnboard(draft: OnboardingDraft): MobilityMe = mobilityMe(
+        PortalApiClient.post(
+            ApiEndpoints.mobilityOnboarding,
+            buildJsonObject {
+                put("name", draft.name.trim())
+                put("mobile", draft.mobile.trim())
+                draft.cityId?.let { put("cityId", it) }
+                draft.emergencyName?.trim()?.takeIf { it.isNotEmpty() }?.let { put("emergencyName", it) }
+                draft.emergencyPhone?.trim()?.takeIf { it.isNotEmpty() }?.let { put("emergencyPhone", it) }
+                put("roles", JsonArray(draft.roles.sortedBy { it.ordinal }.map { JsonPrimitive(it.key) }))
+            },
+        ),
+    )
+
+    suspend fun mobilityAddRole(role: MobilityRole): MobilityMe = mobilityMe(
+        PortalApiClient.post(ApiEndpoints.mobilityRoles, buildJsonObject { put("role", role.key) }),
+    )
+
+    /** Sends only the fields that are not null. */
+    suspend fun mobilityUpdateProfile(
+        name: String? = null,
+        mobile: String? = null,
+        cityId: Long? = null,
+        emergencyName: String? = null,
+        emergencyPhone: String? = null,
+    ): MobilityMe = mobilityMe(
+        PortalApiClient.patch(
+            ApiEndpoints.mobilityProfile,
+            buildJsonObject {
+                name?.let { put("name", it.trim()) }
+                mobile?.let { put("mobile", it.trim()) }
+                cityId?.let { put("cityId", it) }
+                emergencyName?.let { put("emergencyName", it.trim()) }
+                emergencyPhone?.let { put("emergencyPhone", it.trim()) }
+            },
+        ),
+    )
+
+    private fun mobilityMe(data: kotlinx.serialization.json.JsonElement?): MobilityMe =
+        MobilityMe.from(data as? JsonObject ?: throw PortalApiException(500, "invalid_response", "Empty account response"))
 
     suspend fun updateFcmToken(token: String) {
         PortalApiClient.patch(
