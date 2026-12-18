@@ -231,7 +231,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 - [x] Redesign every screen for org driver, pilot and passenger on the design canvas
 - [x] Settle the decisions (above) and record them in this plan
 - [x] Create the `bypass` branch from `main`; feature branches from `bypass`
-- [ ] Android: new theme foundation (colours, Inter font, pill buttons, dark mode), with no change to behaviour
+- [x] Android: new theme foundation (colours, Inter font, pill buttons, dark mode), with no change to behaviour
 - [ ] Sanand: open Razorpay (test mode), Firebase (Android) and an APNs key (iOS); Apple and Google sign-in keys
 - [ ] Sanand: request a legal review; confirm the launch city and vehicle types
 - **Done when:** decisions are recorded, external accounts are started and the Android app runs with the new theme
