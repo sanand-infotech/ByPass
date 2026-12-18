@@ -1,0 +1,32 @@
+-- Rollback for 20261225000200_mobility_trips.sql. Drops rides, bookings, quotes, requests, offers, parcels,
+-- codes, positions and payments. Run the rollbacks for 20261225000400 and 20261225000300 first.
+begin;
+drop policy if exists pilot_vehicles_party on mobility.pilot_vehicles;
+drop policy if exists pilot_presence_tracking on mobility.pilot_presence;
+drop view if exists mobility.vehicle_public;
+drop view if exists mobility.account_public;
+drop table if exists mobility.payments;
+drop table if exists mobility.trip_positions;
+drop table if exists mobility.trip_secrets;
+drop table if exists mobility.parcel_details;
+drop table if exists mobility.request_offers;
+drop table if exists mobility.ride_requests;
+drop table if exists mobility.fare_quotes;
+drop table if exists mobility.ride_bookings;
+drop table if exists mobility.scheduled_rides;
+drop function if exists mobility.can_see_track(bigint, bigint);
+drop function if exists mobility.can_track_pilot(uuid);
+drop function if exists mobility.shares_trip_with(uuid);
+drop function if exists mobility.is_ride_party(bigint);
+drop function if exists mobility.is_request_party(bigint);
+drop type if exists mobility.secret_kind;
+drop type if exists mobility.payment_status;
+drop type if exists mobility.pay_method;
+drop type if exists mobility.parcel_size;
+drop type if exists mobility.offer_status;
+drop type if exists mobility.request_status;
+drop type if exists mobility.request_kind;
+drop type if exists mobility.party;
+drop type if exists mobility.booking_status;
+drop type if exists mobility.ride_status;
+commit;
