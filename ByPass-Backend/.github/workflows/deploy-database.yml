@@ -24,6 +24,7 @@ on:
           # Generated from supabase/migrations by `node scripts/sync-workflow-options.mjs`.
           # BEGIN GENERATED: migrations
           - latest
+          - 20261229000100_mobility_parcels_chat
           - 20261228000100_mobility_quick_dispatch
           - 20261227000100_mobility_ride_search
           - 20261226000100_mobility_admin_documents

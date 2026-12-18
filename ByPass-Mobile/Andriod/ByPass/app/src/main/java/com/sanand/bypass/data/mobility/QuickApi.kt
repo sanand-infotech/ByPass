@@ -26,12 +26,28 @@ object QuickApi {
 
     // Passenger -----------------------------------------------------------------------------------------
 
-    suspend fun estimate(pickup: Place, drop: Place): QuickEstimate = QuickEstimate.from(
-        obj(PortalApiClient.post(ApiEndpoints.mobilityEstimate, buildJsonObject { put("pickup", place(pickup)); put("drop", place(drop)) })),
+    /** Prices for a ride, or for a parcel of [size] and [weightKg] (only pilots who take parcels count). */
+    suspend fun estimate(pickup: Place, drop: Place, size: ParcelSize? = null, weightKg: Double? = null): QuickEstimate = QuickEstimate.from(
+        obj(
+            PortalApiClient.post(
+                ApiEndpoints.mobilityEstimate,
+                buildJsonObject {
+                    put("pickup", place(pickup))
+                    put("drop", place(drop))
+                    if (size != null && weightKg != null) {
+                        put("kind", "parcel")
+                        put("parcel", buildJsonObject { put("size", size.key); put("weightKg", weightKg) })
+                    }
+                },
+            ),
+        ),
     )
 
-    /** Creates the request; the pickup code is kept on this phone (the server keeps only a hash). */
-    suspend fun request(quoteId: String, vehicleType: VehicleType, paymentMethod: String): QuickRequest {
+    /**
+     * Creates the request. The codes are kept on this phone only (the server keeps hashes): the pickup code, and for
+     * a parcel the receiver's delivery code and the tracking link to send them.
+     */
+    suspend fun request(quoteId: String, vehicleType: VehicleType, paymentMethod: String, receiver: ParcelReceiver? = null): QuickRequest {
         val o = obj(
             PortalApiClient.post(
                 ApiEndpoints.mobilityRequests,
@@ -39,11 +55,24 @@ object QuickApi {
                     put("quoteId", quoteId)
                     put("vehicleType", vehicleType.key)
                     put("paymentMethod", paymentMethod)
+                    if (receiver != null) {
+                        put(
+                            "parcel",
+                            buildJsonObject {
+                                put("receiverName", receiver.name.trim().take(80))
+                                put("receiverPhone", ParcelRules.normalizePhone(receiver.phone) ?: receiver.phone)
+                                put("contents", receiver.contents.trim().take(200))
+                                receiver.notes?.trim()?.takeIf { it.isNotEmpty() }?.let { put("notes", it.take(300)) }
+                            },
+                        )
+                    }
                 },
             ),
         )
         val r = QuickRequest.from(o.obj("request") ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again."))
         o.str("pickupOtp")?.let { RideCodeStore.saveRequest(r.id, it) }
+        o.str("dropOtp")?.let { RideCodeStore.saveDrop(r.id, it) }
+        o.str("trackUrl")?.let { RideCodeStore.saveTrack(r.id, it) }
         return r
     }
 
@@ -56,13 +85,27 @@ object QuickApi {
         PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "cancel"), buildJsonObject { reason?.trim()?.takeIf { it.isNotEmpty() }?.let { put("reason", it) } }),
     )
 
-    /** A new pickup code (lost or locked). At most 3 a trip. */
-    suspend fun newCode(id: Long): String {
+    /**
+     * A new code (lost or locked), at most 3 a trip. Before pickup it's the pickup code; once a parcel is on its way
+     * it's the receiver's delivery code (the server decides, [delivery] only says where to keep it).
+     */
+    suspend fun newCode(id: Long, delivery: Boolean = false): String {
         val code = obj(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "otp"))).str("otp")
             ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again.")
-        RideCodeStore.saveRequest(id, code)
+        if (delivery) {
+            RideCodeStore.saveDrop(id, code)
+            // The old link carries the old code after #: keep the link, swap the code.
+            RideCodeStore.loadTrack(id)?.let { RideCodeStore.saveTrack(id, it.substringBefore('#') + "#code=" + code) }
+        } else {
+            RideCodeStore.saveRequest(id, code)
+        }
         return code
     }
+
+    /** A 10-minute link to a parcel photo ("pickup_photo" or "delivery_photo"), for the sender or the pilot. */
+    suspend fun photoUrl(id: Long, kind: String): String =
+        obj(PortalApiClient.get(ApiEndpoints.mobilityRequest(id, "media"), mapOf("kind" to kind))).str("url")
+            ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again.")
 
     // Pilot ---------------------------------------------------------------------------------------------
 
@@ -92,16 +135,48 @@ object QuickApi {
 
     suspend fun arrived(id: Long): QuickRequest = request(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "arrived")))
 
-    /** Throws [WrongCode] for a wrong code, so the screen can say how many tries are left. */
-    suspend fun start(id: Long, otp: String): QuickRequest = try {
-        request(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "start"), buildJsonObject { put("otp", otp) }))
+    /** Parcels: the pilot reached the drop (checked against their last position). */
+    suspend fun arrivedDrop(id: Long): QuickRequest = request(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "arrived-drop")))
+
+    /**
+     * Uploads a parcel photo ("pickup_photo" at the pickup, "delivery_photo" at the drop) through a one-time link and
+     * returns its path for [start] or [complete].
+     */
+    suspend fun uploadPhoto(id: Long, kind: String, png: ByteArray): String {
+        val o = obj(
+            PortalApiClient.post(
+                ApiEndpoints.mobilityRequest(id, "media"),
+                buildJsonObject { put("kind", kind); put("contentType", "image/png") },
+            ),
+        )
+        val path = o.str("path") ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again.")
+        val url = o.str("uploadUrl") ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again.")
+        PortalApiClient.uploadToSignedUrl(url, png, "image/png")
+        return path
+    }
+
+    /** Throws [WrongCode] for a wrong code, so the screen can say how many tries are left. Parcels need [photoPath]. */
+    suspend fun start(id: Long, otp: String, photoPath: String? = null): QuickRequest = try {
+        request(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "start"), buildJsonObject { put("otp", otp); photoPath?.let { put("photoPath", it) } }))
     } catch (e: PortalApiException) {
         if (e.code == "otp_incorrect") throw WrongCode(e.message, e.details?.int("attemptsLeft")) else throw e
     }
 
-    /** Ends the trip at the drop. Returns the trip and the payment now due. */
-    suspend fun complete(id: Long): Pair<QuickRequest, Long?> {
-        val o = obj(PortalApiClient.post(ApiEndpoints.mobilityRequest(id, "complete")))
+    /**
+     * Ends the trip at the drop; a parcel needs the receiver's code and the delivery photo. Returns the trip and the
+     * payment now due. Throws [WrongCode] for a wrong delivery code.
+     */
+    suspend fun complete(id: Long, otp: String? = null, photoPath: String? = null): Pair<QuickRequest, Long?> {
+        val o = try {
+            obj(
+                PortalApiClient.post(
+                    ApiEndpoints.mobilityRequest(id, "complete"),
+                    buildJsonObject { otp?.let { put("otp", it) }; photoPath?.let { put("photoPath", it) } },
+                ),
+            )
+        } catch (e: PortalApiException) {
+            if (e.code == "otp_incorrect") throw WrongCode(e.message, e.details?.int("attemptsLeft")) else throw e
+        }
         val r = QuickRequest.from(o.obj("request") ?: throw PortalApiException(500, "invalid_response", "Something went wrong. Try again."))
         return r to o.long("paymentId")
     }

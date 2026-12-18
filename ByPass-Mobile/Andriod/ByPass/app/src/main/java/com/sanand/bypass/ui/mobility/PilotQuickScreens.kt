@@ -1,5 +1,7 @@
 package com.sanand.bypass.ui.mobility
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Call
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.sanand.bypass.data.api.PortalApiException
 import com.sanand.bypass.data.mobility.Availability
+import com.sanand.bypass.data.mobility.ParcelRules
 import com.sanand.bypass.data.mobility.QuickApi
 import com.sanand.bypass.data.mobility.QuickOffer
 import com.sanand.bypass.data.mobility.QuickRequest
@@ -59,6 +64,7 @@ import com.sanand.bypass.location.RidePinger
 import com.sanand.bypass.location.TripLocationService
 import com.sanand.bypass.push.MobilityPush
 import com.sanand.bypass.ui.account.ErrorText
+import com.sanand.bypass.ui.account.PhotoInputSection
 import com.sanand.bypass.ui.components.ByPassTopBar
 import com.sanand.bypass.ui.components.PrimaryButton
 import com.sanand.bypass.ui.components.RouteSummary
@@ -225,7 +231,7 @@ fun IncomingRequestScreen(offer: QuickOffer, onAccepted: (QuickRequest) -> Unit,
 
 /** The pilot's quick trip: to the pickup, the passenger's code, to the drop, end. Shares the position throughout. */
 @Composable
-fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (QuickRequest) -> Unit) {
+fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (QuickRequest) -> Unit, onChat: (QuickRequest) -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val askLocation = rememberLocationPermission()
@@ -236,6 +242,9 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
     var otp by remember { mutableStateOf("") }
     var cancelling by remember { mutableStateOf(false) }
     var cancelError by remember { mutableStateOf<String?>(null) }
+    // Parcels: the photo for this step, and its upload (kept so a wrong code doesn't upload it again).
+    var photo by remember { mutableStateOf<ByteArray?>(null) }
+    var uploaded by remember { mutableStateOf<Pair<ByteArray, String>?>(null) }
     val me by TripLocationService.latest.collectAsState()
     BackHandler { onClose() }
 
@@ -267,6 +276,19 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
         }
     }
 
+    LaunchedEffect(r.status) {
+        // Each step has its own photo and code.
+        photo = null
+        uploaded = null
+        otp = ""
+    }
+
+    suspend fun photoPath(kind: String): String {
+        val png = photo ?: throw PortalApiException(422, "photo_required", "Take a photo of the parcel first.")
+        uploaded?.takeIf { it.first === png }?.let { return it.second }
+        return QuickApi.uploadPhoto(r.id, kind, png).also { uploaded = png to it }
+    }
+
     fun act(key: String, call: suspend () -> QuickRequest) {
         busy = key
         error = null
@@ -287,7 +309,8 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
     val toPickup = r.status == "accepted" || r.status == "arrived_pickup"
     val target = if (toPickup) r.pickup else r.drop
     Column(Modifier.fillMaxSize().background(Brand.canvas).statusBarsPadding()) {
-        ByPassTopBar(QuickRules.pilotStatus(r), onBack = onClose)
+        val status = if (r.isParcel) ParcelRules.pilotStatus(r) else QuickRules.pilotStatus(r)
+        ByPassTopBar(status, onBack = onClose)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = Spacing.l).padding(bottom = Spacing.xl),
@@ -314,18 +337,70 @@ fun PilotTripScreen(initial: QuickRequest, onClose: () -> Unit, onFinished: (Qui
                 verticalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(r.passengerName ?: "Passenger", style = AppFont.semibold(17), color = Brand.ink, modifier = Modifier.weight(1f))
-                    StatusBadge(QuickRules.pilotStatus(r), rideStatusColor(if (r.isOpen) "started" else r.status), Modifier.testTag("pilot-trip-status"))
+                    Text(
+                        if (r.isParcel) "Parcel from ${r.passengerName ?: "the sender"}" else r.passengerName ?: "Passenger",
+                        style = AppFont.semibold(17), color = Brand.ink, modifier = Modifier.weight(1f),
+                    )
+                    StatusBadge(status, rideStatusColor(if (r.isOpen) "started" else r.status), Modifier.testTag("pilot-trip-status"))
                 }
                 RouteSummary(r.pickup.name, r.drop.name, destinationName = "Drop")
+                r.parcel?.let { p ->
+                    DetailLine("Parcel", "${p.size.label}${p.weightKg?.let { " · ${ParcelRules.kgLabel(it)}" } ?: ""}\n${p.contents}")
+                    p.notes?.let { DetailLine("Note", it) }
+                    DetailLine("Receiver", p.receiverName)
+                    p.receiverPhone?.takeIf { r.isOnTrip }?.let { phone ->
+                        SecondaryButton(
+                            "Call ${p.receiverName.substringBefore(' ')}",
+                            { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+                            icon = Icons.Outlined.Call,
+                            modifier = Modifier.testTag("parcel-call-receiver"),
+                        )
+                    }
+                }
                 DetailLine("Fare", "${RideRules.money(r.totalPaise)} · ${RideRules.paymentLabel(r.paymentMethod)}")
                 DetailLine("Trip", "${QuickRules.kmLabel(r.estKm)} · about ${r.estMin} min")
                 if (r.status == "cancelled") r.cancelReason?.let { DetailLine("Cancelled", it) } ?: DetailLine("Cancelled", "The passenger cancelled.")
             }
 
+            if (r.isOnTrip || r.status == "completed") {
+                SecondaryButton(
+                    "Message ${r.passengerName?.substringBefore(' ') ?: if (r.isParcel) "the sender" else "the passenger"}",
+                    { onChat(r) }, icon = Icons.Outlined.ChatBubbleOutline, modifier = Modifier.testTag("pilot-chat"),
+                )
+            }
+
             ErrorText(error, Modifier.testTag("pilot-trip-error"))
 
-            when (r.status) {
+            if (r.isParcel) when (r.status) {
+                "accepted" -> PrimaryButton("I've arrived at the pickup", { act("arrived") { QuickApi.arrived(r.id) } }, busy = busy == "arrived", modifier = Modifier.testTag("pilot-arrived"))
+                "arrived_pickup" -> {
+                    FieldTitle("Take a photo of the parcel")
+                    PhotoInputSection(photo, { photo = it }, Modifier.testTag("parcel-pickup-photo-input"))
+                    FieldTitle("Ask the sender for their 4-digit code")
+                    MobilityField(otp, { v -> otp = v.filter { it.isDigit() }.take(4) }, "1234", keyboardType = KeyboardType.NumberPassword, modifier = Modifier.testTag("pilot-otp"))
+                    PrimaryButton(
+                        "Collect parcel",
+                        { act("start") { QuickApi.start(r.id, otp, photoPath("pickup_photo")) } },
+                        enabled = otp.length == 4 && photo != null, busy = busy == "start", modifier = Modifier.testTag("pilot-start"),
+                    )
+                }
+                "in_progress" -> PrimaryButton("I've arrived at the drop", { act("arrived-drop") { QuickApi.arrivedDrop(r.id) } }, busy = busy == "arrived-drop", modifier = Modifier.testTag("pilot-arrived-drop"))
+                "arrived_drop" -> {
+                    FieldTitle("Take a photo of the delivered parcel")
+                    PhotoInputSection(photo, { photo = it }, Modifier.testTag("parcel-delivery-photo-input"))
+                    FieldTitle("Ask the receiver for the delivery code")
+                    MobilityField(otp, { v -> otp = v.filter { it.isDigit() }.take(4) }, "1234", keyboardType = KeyboardType.NumberPassword, modifier = Modifier.testTag("pilot-drop-otp"))
+                    PrimaryButton(
+                        "Deliver parcel",
+                        { act("complete") { QuickApi.complete(r.id, otp, photoPath("delivery_photo")).first } },
+                        enabled = otp.length == 4 && photo != null, busy = busy == "complete", modifier = Modifier.testTag("pilot-deliver"),
+                    )
+                }
+                "completed" -> Text(
+                    "Delivered. Collect ${RideRules.money(r.totalPaise)} ${if (r.paymentMethod == "upi_qr") "by UPI" else "in cash"}.",
+                    style = AppFont.semibold(16), color = Brand.ink, modifier = Modifier.testTag("pilot-collect-note"),
+                )
+            } else when (r.status) {
                 "accepted" -> PrimaryButton("I've arrived at the pickup", { act("arrived") { QuickApi.arrived(r.id) } }, busy = busy == "arrived", modifier = Modifier.testTag("pilot-arrived"))
                 "arrived_pickup" -> {
                     FieldTitle("Ask the passenger for their 4-digit code")

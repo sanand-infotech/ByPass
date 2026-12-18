@@ -79,7 +79,13 @@ data class QuickRequest(
     val passengerName: String?,
     val vehicle: RideVehicle?,
     val pilotPosition: PilotPosition?,
+    /** Parcels only: what is sent and to whom. */
+    val parcel: ParcelInfo? = null,
+    /** Once completed: what is due or paid. */
+    val payment: QuickPayment? = null,
 ) {
+    val isParcel: Boolean get() = kind == "parcel"
+
     val isOpen: Boolean get() = status in QuickRules.OPEN
     val isOnTrip: Boolean get() = status in QuickRules.ACTIVE
 
@@ -119,8 +125,109 @@ data class QuickRequest(
                     val lng = p.double("lng") ?: return@let null
                     PilotPosition(lat, lng, p.int("heading"), RideRules.instant(p.str("updatedAt")))
                 },
+                parcel = o.obj("parcel")?.let { p ->
+                    ParcelInfo(
+                        receiverName = p.str("receiverName").orEmpty(),
+                        receiverPhone = p.str("receiverPhone"),
+                        size = ParcelSize.fromKey(p.str("size")) ?: ParcelSize.Small,
+                        weightKg = p.double("weightKg"),
+                        contents = p.str("contents").orEmpty(),
+                        notes = p.str("notes"),
+                        pickupPhoto = p.bool("pickupPhoto") == true,
+                        deliveryPhoto = p.bool("deliveryPhoto") == true,
+                    )
+                },
+                payment = o.obj("payment")?.let { p ->
+                    QuickPayment(
+                        id = p.long("id") ?: return@let null,
+                        amountPaise = p.int("amountPaise") ?: 0,
+                        method = p.str("method") ?: "cash",
+                        status = p.str("status") ?: "due",
+                        collectedAt = RideRules.instant(p.str("collectedAt")),
+                    )
+                },
             )
         }
+    }
+}
+
+enum class ParcelSize(val key: String, val label: String, val hint: String) {
+    Small("small", "Small", "Documents, keys, a phone"),
+    Medium("medium", "Medium", "A shoebox or a small bag"),
+    Large("large", "Large", "A big box or a suitcase");
+
+    companion object {
+        fun fromKey(key: String?): ParcelSize? = entries.firstOrNull { it.key == key }
+    }
+}
+
+data class ParcelInfo(
+    val receiverName: String,
+    /** The sender and the pilot see it; the tracking page doesn't. */
+    val receiverPhone: String?,
+    val size: ParcelSize,
+    val weightKg: Double?,
+    val contents: String,
+    val notes: String?,
+    val pickupPhoto: Boolean,
+    val deliveryPhoto: Boolean,
+)
+
+/** Who gets the parcel, as the sender types it. */
+data class ParcelReceiver(val name: String, val phone: String, val contents: String, val notes: String?)
+
+data class QuickPayment(val id: Long, val amountPaise: Int, val method: String, val status: String, val collectedAt: Instant?) {
+    val paid: Boolean get() = status == "collected"
+}
+
+/** Parcel rules shared with the portal (`quick.ts`): checked here so the sender sees the problem at once. */
+object ParcelRules {
+    const val MAX_WEIGHT_KG = 50.0
+
+    /** "98765 43210", "+91 98765-43210" or "098765 43210" → "+919876543210"; null if it isn't an Indian mobile. */
+    fun normalizePhone(raw: String): String? = IndianMobile.normalize(raw)
+
+    /** Weight in kg from what was typed ("2", "1.5", "1,5"), or null if it isn't a sensible weight. */
+    fun weight(text: String): Double? = text.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 && it <= MAX_WEIGHT_KG }
+
+    /** "3 kg", "1.5 kg". */
+    fun kgLabel(kg: Double): String = if (kg % 1.0 == 0.0) "${kg.toInt()} kg" else String.format(java.util.Locale.US, "%.1f kg", kg)
+
+    fun receiverProblem(name: String, phone: String, contents: String): String? = when {
+        name.isBlank() -> "Add the receiver's name."
+        normalizePhone(phone) == null -> "Add the receiver's 10-digit mobile number."
+        contents.isBlank() -> "Say what's in the parcel."
+        contents.trim().length > 200 -> "Keep the contents under 200 characters."
+        else -> null
+    }
+
+    fun senderStatus(r: QuickRequest): String = when (r.status) {
+        "searching" -> "Finding a pilot"
+        "accepted" -> "Pilot on the way to pickup"
+        "arrived_pickup" -> "Pilot is at the pickup"
+        "in_progress" -> "Parcel on the way"
+        "arrived_drop" -> "Pilot is at the drop"
+        "completed" -> "Delivered"
+        "cancelled" -> if (r.cancelledBy == "passenger") "You cancelled" else "Cancelled"
+        "expired" -> "No pilot found"
+        else -> r.status
+    }
+
+    fun pilotStatus(r: QuickRequest): String = when (r.status) {
+        "accepted" -> "Go to pickup"
+        "arrived_pickup" -> "Collect the parcel"
+        "in_progress" -> "Deliver the parcel"
+        "arrived_drop" -> "Hand over the parcel"
+        "completed" -> "Delivered"
+        "cancelled" -> "Cancelled"
+        else -> r.status
+    }
+
+    /** What the sender sends the receiver. The code is after # so it never reaches a server log. */
+    fun shareText(receiverName: String?, trackUrl: String?, code: String?): String = buildString {
+        append("Hi${receiverName?.substringBefore(' ')?.let { " $it" } ?: ""}, a parcel is on its way to you with ByPass.")
+        if (code != null) append(" Give the pilot this delivery code when it arrives: $code.")
+        if (trackUrl != null) append(" Track it here: $trackUrl")
     }
 }
 

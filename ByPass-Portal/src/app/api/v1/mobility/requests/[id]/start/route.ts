@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { idParam, mobilityRoute, readBody } from "@/lib/mobility/handler"
-import { codeSchema } from "@/lib/mobility/quick"
+import { isTripPhotoPath, startSchema } from "@/lib/mobility/quick"
 import { loadRequest } from "@/lib/mobility/quick-server"
 import { mobilityDbError } from "@/lib/mobility/server"
 
@@ -18,9 +18,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   return mobilityRoute(req, async (ctx) => {
     const id = idParam((await params).id)
     if (!id) return apiError("Trip not found.", 404, "not_found")
-    const body = await readBody(req, codeSchema)
+    const body = await readBody(req, startSchema)
     if ("response" in body) return body.response
-    const { data, error } = await ctx.db.rpc("start_request", { p_request_id: id, p_code: body.data.otp, p_photo_path: null })
+    if (body.data.photoPath && !isTripPhotoPath(id, body.data.photoPath)) return apiError("Take the pickup photo again.", 422, "invalid_path")
+    const { data, error } = await ctx.db.rpc("start_request", { p_request_id: id, p_code: body.data.otp, p_photo_path: body.data.photoPath ?? null })
     if (error) return mobilityDbError(error)
     const result = data as { ok: boolean; error?: string; attempts_left?: number }
     if (!result.ok) {

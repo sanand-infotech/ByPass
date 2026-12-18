@@ -104,6 +104,12 @@ object RidePinger {
             launch {
                 delay(FIRST_FIX_DELAY_MS)
                 TripLocationService.latest.value?.let { send(it, 0) }
+                // Heartbeat: the location service only reports after 10 m of movement, so a pilot waiting at a stand
+                // gets no new fixes. Re-send the last one on time, or dispatch treats them as gone after 30 s.
+                while (true) {
+                    delay(interval)
+                    TripLocationService.latest.value?.let { send(it, interval) }
+                }
             }
             TripLocationService.locations.collect { send(it, interval) }
         }

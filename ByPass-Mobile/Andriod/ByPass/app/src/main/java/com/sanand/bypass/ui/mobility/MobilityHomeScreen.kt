@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -53,6 +54,8 @@ import com.sanand.bypass.core.AppConfig
 import com.sanand.bypass.data.api.PortalApiException
 import com.sanand.bypass.data.api.PortalApiFunctions
 import com.sanand.bypass.data.mobility.AppMode
+import com.sanand.bypass.data.mobility.ChatTarget
+import com.sanand.bypass.data.mobility.ParcelRules
 import com.sanand.bypass.data.mobility.City
 import com.sanand.bypass.data.mobility.IndianMobile
 import com.sanand.bypass.data.mobility.MobilityAccount
@@ -83,6 +86,7 @@ import com.sanand.bypass.ui.account.SectionButtonRow
 import com.sanand.bypass.ui.account.initials
 import com.sanand.bypass.ui.components.PrimaryButton
 import com.sanand.bypass.ui.components.PullRefresh
+import com.sanand.bypass.ui.components.SecondaryButton
 import com.sanand.bypass.ui.components.StatusBadge
 import com.sanand.bypass.ui.components.appear
 import com.sanand.bypass.ui.theme.AppFont
@@ -99,10 +103,11 @@ private sealed interface RideNav {
     data class PilotRide(val ride: Ride) : RideNav
     data object Find : RideNav
     data class PassengerRide(val ride: Ride) : RideNav
-    data object QuickBook : RideNav
+    data class QuickBook(val parcel: Boolean = false) : RideNav
     data class QuickTrip(val request: QuickRequest) : RideNav
     data class Incoming(val offer: QuickOffer) : RideNav
     data class PilotTrip(val request: QuickRequest) : RideNav
+    data class Chat(val target: ChatTarget, val title: String) : RideNav
 }
 
 /**
@@ -232,7 +237,7 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             return
         }
         is RideNav.PilotRide -> {
-            PilotRideScreen(top.ride, onClose = ::pop, onChanged = changed)
+            PilotRideScreen(top.ride, onClose = ::pop, onChanged = changed, onChat = { push(RideNav.Chat(ChatTarget(quick = false, id = top.ride.id), "Ride chat")) })
             return
         }
         RideNav.Find -> {
@@ -240,15 +245,20 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             return
         }
         is RideNav.PassengerRide -> {
-            PassengerRideScreen(top.ride, searchState.seats, onClose = ::pop, onChanged = changed)
+            PassengerRideScreen(top.ride, searchState.seats, onClose = ::pop, onChanged = changed, onChat = { push(RideNav.Chat(ChatTarget(quick = false, id = top.ride.id), "Ride chat")) })
             return
         }
-        RideNav.QuickBook -> {
-            QuickBookScreen(onClose = ::pop, onRequested = { r -> openQuick = r; stack = listOf(RideNav.QuickTrip(r)) })
+        is RideNav.QuickBook -> {
+            QuickBookScreen(onClose = ::pop, onRequested = { r -> openQuick = r; stack = listOf(RideNav.QuickTrip(r)) }, parcel = top.parcel)
             return
         }
         is RideNav.QuickTrip -> {
-            PassengerTripScreen(top.request, onClose = { stack = emptyList(); reload++ }, onBookAgain = { stack = listOf(RideNav.QuickBook) })
+            PassengerTripScreen(
+                top.request,
+                onClose = { stack = emptyList(); reload++ },
+                onBookAgain = { stack = listOf(RideNav.QuickBook(parcel = top.request.isParcel)) },
+                onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.pilotName?.substringBefore(' ') ?: "Your pilot")) },
+            )
             return
         }
         is RideNav.Incoming -> {
@@ -256,7 +266,16 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             return
         }
         is RideNav.PilotTrip -> {
-            PilotTripScreen(top.request, onClose = { stack = emptyList(); reload++ }, onFinished = { reload++ })
+            PilotTripScreen(
+                top.request,
+                onClose = { stack = emptyList(); reload++ },
+                onFinished = { reload++ },
+                onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.passengerName?.substringBefore(' ') ?: "Chat")) },
+            )
+            return
+        }
+        is RideNav.Chat -> {
+            ChatScreen(top.target, top.title, onClose = ::pop)
             return
         }
         null -> Unit
@@ -292,12 +311,15 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
                     openQuick?.let { q ->
                         ListRow(onClick = { push(RideNav.QuickTrip(q)) }, modifier = Modifier.clip(RoundedCornerShape(Radius.card)).background(Brand.surface).testTag("quick-open-trip")) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(QuickRules.passengerStatus(q), style = AppFont.semibold(16), color = Brand.ink)
-                                Text("To ${q.drop.name}", style = AppFont.regular(13), color = Brand.muted)
+                                Text(if (q.isParcel) ParcelRules.senderStatus(q) else QuickRules.passengerStatus(q), style = AppFont.semibold(16), color = Brand.ink)
+                                Text(if (q.isParcel) "Parcel to ${q.parcel?.receiverName ?: q.drop.name}" else "To ${q.drop.name}", style = AppFont.regular(13), color = Brand.muted)
                             }
                         }
                     }
-                    if (openQuick == null) PrimaryButton("Where to?", { push(RideNav.QuickBook) }, modifier = Modifier.testTag("quick-where-to"))
+                    if (openQuick == null) {
+                        PrimaryButton("Where to?", { push(RideNav.QuickBook()) }, modifier = Modifier.testTag("quick-where-to"))
+                        SecondaryButton("Send a parcel", { push(RideNav.QuickBook(parcel = true)) }, icon = Icons.Outlined.Inventory2, modifier = Modifier.testTag("quick-send-parcel"))
+                    }
                 }
             }
             when {

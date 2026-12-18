@@ -192,5 +192,16 @@ object RideCodeStore {
 
     fun forgetRequest(requestId: Long) = prefs.edit().remove("request-$requestId").apply()
 
+    /** Parcels: the receiver's delivery code and the tracking link, kept on the sender's phone until delivered. */
+    fun loadDrop(requestId: Long): String? = prefs.getString("drop-$requestId", null)
+
+    fun saveDrop(requestId: Long, code: String) = prefs.edit().putString("drop-$requestId", code).apply()
+
+    fun loadTrack(requestId: Long): String? = prefs.getString("track-$requestId", null)
+
+    fun saveTrack(requestId: Long, url: String) = prefs.edit().putString("track-$requestId", url).apply()
+
+    fun forgetParcel(requestId: Long) = prefs.edit().remove("drop-$requestId").remove("track-$requestId").apply()
+
     fun clear() = prefs.edit().clear().apply()
 }
