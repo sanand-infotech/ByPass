@@ -74,6 +74,15 @@ object ApiEndpoints {
     fun mobilityRide(id: Long, action: String? = null): String = "$prefix/mobility/rides/$id" + (action?.let { "/$it" } ?: "")
     fun mobilityBooking(id: Long, action: String): String = "$prefix/mobility/bookings/$id/$action"
 
+    // Quick rides
+    val mobilityEstimate: String get() = "$prefix/mobility/estimate"
+    val mobilityRequests: String get() = "$prefix/mobility/requests"
+    val mobilityActiveRequest: String get() = "$prefix/mobility/requests/active"
+    fun mobilityRequest(id: Long, action: String? = null): String = "$prefix/mobility/requests/$id" + (action?.let { "/$it" } ?: "")
+    val mobilityOffers: String get() = "$prefix/mobility/pilot/offers"
+    val mobilityAvailability: String get() = "$prefix/mobility/pilot/availability"
+    val mobilityPushToken: String get() = "$prefix/mobility/push-token"
+
     // Maps (server-side Ola Maps proxy)
     val mapsGeocode: String get() = "$prefix/maps/geocode"
     val mapsReverseGeocode: String get() = "$prefix/maps/reverse-geocode"

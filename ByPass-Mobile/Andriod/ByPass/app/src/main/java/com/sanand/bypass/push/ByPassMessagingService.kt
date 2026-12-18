@@ -33,11 +33,18 @@ class ByPassMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         scope.launch { PushTokens.refreshed(token) }
+        scope.launch { MobilityPush.refreshed(token) }
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: message.data["title"]
         val body = message.notification?.body ?: message.data["body"] ?: message.data["message"]
+        val mobility = MobilityPushEvent.from(message.data)
+        if (mobility != null) {
+            MobilityPush.received(mobility)
+            if (title != null || body != null) show(this, title, body, message.data, MobilityPush.channelFor(mobility))
+            return
+        }
         PushTarget.from(message.data, title)?.let(PushRouter::received)
         if (title != null || body != null) show(this, title, body, message.data)
     }
@@ -56,11 +63,12 @@ class ByPassMessagingService : FirebaseMessagingService() {
             )
         }
 
-        fun show(context: Context, title: String?, body: String?, data: Map<String, String>) {
+        fun show(context: Context, title: String?, body: String?, data: Map<String, String>, channel: String = CHANNEL_ID) {
             if (Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) return
             ensureChannel(context)
+            MobilityPush.ensureChannels(context)
             val id = (System.currentTimeMillis() / 1000).toInt()
             val intent = Intent(context, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -71,7 +79,7 @@ class ByPassMessagingService : FirebaseMessagingService() {
             val open = PendingIntent.getActivity(
                 context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-            val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            val notification = NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_trip)
                 .setColor(ContextCompat.getColor(context, R.color.brand_yellow))
                 .setContentTitle(title)

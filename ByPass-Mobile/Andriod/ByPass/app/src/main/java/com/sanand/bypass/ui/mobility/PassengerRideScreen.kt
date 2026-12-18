@@ -242,7 +242,7 @@ fun PassengerRideScreen(initial: Ride, seatsWanted: Int, onClose: () -> Unit, on
 
 /** The 4-digit code the passenger shows the pilot at pickup. */
 @Composable
-private fun CodeCard(code: String?, busy: Boolean, onNewCode: () -> Unit) {
+internal fun CodeCard(code: String?, busy: Boolean, onNewCode: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().background(Brand.surface, RoundedCornerShape(Radius.card)).padding(Spacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,

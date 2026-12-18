@@ -299,9 +299,10 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** simulated pilots receive and accept requests, with no double accepts under load (done locally: 15 simulated pilots, 10 passengers; the race and a load run of 1,000+ accept calls gave exactly one winner per request; 47 API checks, 17 Realtime checks and the push pipeline all pass)
 
 ### Day 10: Quick Ride, mobile
-- [ ] Android pilot availability and incoming-request screen
-- [ ] Passenger: request, searching, pilot on the map, OTP, complete
-- **Done when:** a full quick ride runs between two emulators
+- [x] Android pilot availability and incoming-request screen (online switch, position every 10 s while online and 5 s on a trip, offers polled every 4 s and on push, 20 s countdown, accept or decline)
+- [x] Passenger: request, searching, pilot on the map, OTP, complete (price per vehicle with pilots nearby, cash or UPI, code kept on the phone, cancel until on board)
+- [x] Push: device token saved to `mobility.push_tokens`, channels `mobility_offers` and `mobility_trips`, removed on sign-out
+- **Done when:** a full quick ride runs between two emulators (done against the local stack: request, offer with countdown, accept, arrive refused when 450 m away, wrong then right code, trip with the pilot on the passenger's map, end; payment recorded as due)
 
 ### Day 11: parcel delivery and OTP
 - [ ] Parcel details, eligible-pilot filter
