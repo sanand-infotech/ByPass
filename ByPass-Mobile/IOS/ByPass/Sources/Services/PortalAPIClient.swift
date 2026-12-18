@@ -42,6 +42,10 @@ struct PortalAPIClient: Sendable {
         try await send("POST", path, query: [:], body: body)
     }
 
+    func patch<Body: Encodable, Response: Decodable>(_ path: String, body: Body, as type: Response.Type) async throws -> Response? {
+        try await send("PATCH", path, query: [:], body: body)
+    }
+
     /// POST whose response body the caller does not need. `requireAuth: false` sends only the API key, for the
     /// few endpoints that work before sign-in (forgot password).
     func post<Body: Encodable>(_ path: String, body: Body, requireAuth: Bool = true) async throws {

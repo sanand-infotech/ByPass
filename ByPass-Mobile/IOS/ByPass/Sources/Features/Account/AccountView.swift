@@ -21,6 +21,7 @@ struct AccountView: View {
     @State private var showDeleteAccount = false
     @State private var reportedTicket: Int64?
     private let isDemo = DemoMode.isActive
+    @State private var showSwitcher = false
 
     var body: some View {
         NavigationStack {
@@ -115,6 +116,32 @@ struct AccountView: View {
                         ChangePasswordView()
                     } label: {
                         row(icon: "lock.rotation", title: "Change password")
+                    }
+                }
+
+                if !isDemo, let me = auth.mobility {
+                    Section {
+                        Button {
+                            if shift?.isOnShift != true, me.onboardingRequired {
+                                auth.startOnboarding(name: user.name, email: user.email)
+                            } else {
+                                showSwitcher = true
+                            }
+                        } label: {
+                            row(icon: "arrow.left.arrow.right", title: me.modes.count > 1 ? "Switch role" : "Become a passenger or pilot")
+                        }
+                        .accessibilityIdentifier("account-switch-role")
+                        .sheet(isPresented: $showSwitcher) {
+                            RoleSwitcherSheet(
+                                me: me,
+                                current: .organization,
+                                leaveBlockedReason: shift?.isOnShift == true ? "Pull in to end your shift before switching role." : nil
+                            )
+                        }
+                    } header: {
+                        Text("Roles")
+                    } footer: {
+                        Text(me.modes.count > 1 ? "Use the same account as a passenger or pilot." : "Ride or drive with ByPass using this same account.")
                     }
                 }
 
