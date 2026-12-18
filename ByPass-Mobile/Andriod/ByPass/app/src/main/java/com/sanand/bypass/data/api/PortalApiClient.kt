@@ -31,6 +31,8 @@ class PortalApiException(
     val statusCode: Int,
     val code: String?,
     override val message: String,
+    /** The rest of the error object (e.g. `attemptsLeft` for a wrong code). */
+    val details: JsonObject? = null,
 ) : Exception(message) {
     val isAuthFailure: Boolean
         get() = statusCode == 401 && code in AUTH_FAILURE_CODES
@@ -85,6 +87,13 @@ object PortalApiClient {
         query: Map<String, String?> = emptyMap(),
         requireAuth: Boolean = true,
     ): JsonElement? = execute(HttpMethod.Patch, path, query, body = body, requireAuth = requireAuth)
+
+    suspend fun delete(
+        path: String,
+        body: JsonObject? = null,
+        query: Map<String, String?> = emptyMap(),
+        requireAuth: Boolean = true,
+    ): JsonElement? = execute(HttpMethod.Delete, path, query, body = body, requireAuth = requireAuth)
 
     /**
      * PUTs a file to a one-time signed storage upload URL from the portal. No API key or session is sent: the
@@ -168,7 +177,7 @@ object PortalApiClient {
             val errObj = root.obj("error")
             val errCode = errObj?.str("code")
             val errMsg = errObj?.str("message") ?: "API request failed (HTTP $status)"
-            throw PortalApiException(status, errCode, errMsg)
+            throw PortalApiException(status, errCode, errMsg, errObj)
         }
 
         return root["data"]

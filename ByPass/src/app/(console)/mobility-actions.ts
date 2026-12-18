@@ -128,3 +128,26 @@ export async function saveFareRule(_prev: FormState, f: FormData): Promise<FormS
   revalidatePath("/fares")
   return { status: "done", message: "Saved. New trips use these prices; earlier trips keep theirs." }
 }
+
+// ------------------------------------------------------------------ payments
+
+const PAYMENT_CHANGES = ["refunded", "waived", "disputed", "collected"] as const
+const PAYMENT_DONE: Record<(typeof PAYMENT_CHANGES)[number], string> = {
+  refunded: "Refund recorded. The passenger is told.",
+  waived: "Fare waived.",
+  disputed: "Marked as disputed.",
+  collected: "Recorded as paid.",
+}
+
+export async function setPaymentStatus(_prev: FormState, f: FormData): Promise<FormState> {
+  const id = Number(text(f, "paymentId"))
+  const status = PAYMENT_CHANGES.find((s) => s === text(f, "status"))
+  const note = text(f, "note")
+  if (!Number.isInteger(id) || id <= 0) return { status: "error", error: "Invalid payment." }
+  if (!status) return { status: "error", error: "Choose what to record." }
+  if (note.length < 3) return { status: "error", error: "Add a reason (at least 3 characters)." }
+  const res = await portal<{ id: number; status: string }>(`/mobility/payments/${id}`, { method: "POST", body: { status, note } })
+  if (!res.ok) return { status: "error", error: res.error }
+  revalidatePath("/payments")
+  return { status: "done", message: PAYMENT_DONE[status] }
+}

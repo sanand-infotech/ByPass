@@ -299,20 +299,23 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** simulated pilots receive and accept requests, with no double accepts under load (done locally: 15 simulated pilots, 10 passengers; the race and a load run of 1,000+ accept calls gave exactly one winner per request; 47 API checks, 17 Realtime checks and the push pipeline all pass)
 
 ### Day 10: Quick Ride, mobile
-- [ ] Android pilot availability and incoming-request screen
-- [ ] Passenger: request, searching, pilot on the map, OTP, complete
-- **Done when:** a full quick ride runs between two emulators
+- [x] Android pilot availability and incoming-request screen (online switch, position every 10 s while online and 5 s on a trip, offers polled every 4 s and on push, 20 s countdown, accept or decline)
+- [x] Passenger: request, searching, pilot on the map, OTP, complete (price per vehicle with pilots nearby, cash or UPI, code kept on the phone, cancel until on board)
+- [x] Push: device token saved to `mobility.push_tokens`, channels `mobility_offers` and `mobility_trips`, removed on sign-out
+- **Done when:** a full quick ride runs between two emulators (done against the local stack: request, offer with countdown, accept, arrive refused when 450 m away, wrong then right code, trip with the pilot on the passenger's map, end; payment recorded as due)
 
 ### Day 11: parcel delivery and OTP
-- [ ] Parcel details, eligible-pilot filter
-- [ ] Pickup and delivery OTP and photos, receiver tracking link, audit log
-- [ ] Trip chat: messages table, API, Realtime and push; chat screens on Android (org, pilot, passenger)
-- **Done when:** a parcel runs end to end, wrong-OTP lockout works, and both sides can chat on a trip
+- [x] Parcel details, eligible-pilot filter (size, weight up to the city's limit, receiver, contents; only pilots with "Parcels too" on are counted and offered; the city needs an active `parcel` fare rule)
+- [x] Pickup and delivery OTP and photos, receiver tracking link, audit log (photos go to a private bucket through one-time upload links; the receiver's page `/track/parcel/{token}` needs no login and gets the delivery code from the `#` part of the link; 5 wrong codes lock it until the sender gets a new one; every code attempt is in `mobility.audit_log`)
+- [x] Trip chat: messages table, API, Realtime and push; chat screens on Android for pilot and passenger or sender, on quick trips, parcels and shared rides (text, six quick replies, share location; phone numbers masked; closes 24 h after the trip)
+- [ ] Chat for org trips: not built. Org passengers don't have ByPass accounts, so Sanand needs to decide how they would join (for example a web chat behind the tracking link)
+- **Done when:** a parcel runs end to end, wrong-OTP lockout works, and both sides can chat on a trip (done against the local stack on two emulators: parcel request with receiver, offer to the parcel pilot only, chat both ways with a masked phone number and a shared location, pickup photo and code, arrive at the drop refused when far away, 5 wrong delivery codes then locked, new code from the sender, delivered with a photo; payment due; the sender opens both photos)
+- Fixed on the way: a pilot standing still stopped sending their position (the location service only reports after 10 m of movement), so after 30 s dispatch skipped them. The app now re-sends the last position every 10 s online and 5 s on a trip
 
 ### Day 12: payments
-- [ ] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid
-- [ ] Receipts, history, refunds from the root console; pilot earnings view
-- **Done when:** a test payment and a refund are recorded correctly
+- [x] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid (the QR is drawn on the phone and labelled "sample, not a real account" until pilots have UPI IDs or Razorpay is added; the pilot confirms by hand; the passenger's trip screen and receipt update within 5 s, and a push is queued)
+- [x] Receipts, history, refunds from the root console; pilot earnings view (receipt numbers `BP-000042`; passenger "Payments and receipts"; pilot "Earnings" for today, this week and this month with commission taken off and a "Still to collect" list; root console Payments page with status tabs, search and refund, waive, dispute or mark collected, always with a reason; every change audited)
+- **Done when:** a test payment and a refund are recorded correctly (done against the local stack on two emulators: a parcel fare collected by UPI with the sample QR, the sender's open receipt changed to Paid, refunded through the console API with a reason, both receipts show Refunded and the reason, refunded can't be changed again; a ride's fare collected in cash from the trip screen, the passenger's trip screen changed to Paid, earnings ₹78 − ₹7.80 = ₹70.20 with the refund shown apart)
 
 ### Day 13: iOS and web parity
 - [ ] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments

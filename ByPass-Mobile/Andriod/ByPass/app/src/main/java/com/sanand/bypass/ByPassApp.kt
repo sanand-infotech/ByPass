@@ -11,6 +11,7 @@ class ByPassApp : Application() {
         instance = this
         // Channel for trip pushes, created up front so background pushes shown by the system use it.
         ByPassMessagingService.ensureChannel(this)
+        com.sanand.bypass.push.MobilityPush.ensureChannels(this)
     }
 
     val auth: AuthRepository by lazy { AuthRepository() }

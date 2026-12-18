@@ -36,5 +36,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handlePush(intent: Intent?) {
         PushTarget.from(intent?.extras)?.let(PushRouter::opened)
+        com.sanand.bypass.push.MobilityPushEvent.from(intent?.extras)?.let(com.sanand.bypass.push.MobilityPush::received)
     }
 }

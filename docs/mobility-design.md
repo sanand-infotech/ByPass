@@ -352,6 +352,8 @@ stateDiagram-v2
 
 `due` (made when the trip completes) → `collected` (the pilot taps Collect after cash or a UPI QR scan) → `disputed` → `refunded` or `waived` (Super Admin).
 
+Super Admin changes (`admin_set_payment`, with a reason every time): `due` → `collected`, `waived` or `disputed`; `collected` → `refunded` or `disputed`; `disputed` → `collected`, `refunded` or `waived`. `refunded` and `waived` are final. Each change is in `mobility.audit_log` with the old status, new status and reason. When a payment becomes `collected` or `refunded`, the payer gets a push ("Payment received" / "Refund recorded", `type: "payment"`).
+
 ### OTP rules (all codes)
 - 4 digits, stored as a bcrypt hash (`pgcrypto`).
 - 5 wrong tries lock the code. The rider can get a new code up to 3 times (`POST …/otp`). After that, support must help.
@@ -439,9 +441,9 @@ These are private broadcast channels. Database triggers send to them with `realt
 | `mobility:pilot:{account_id}` | That pilot | `offer` `{ request_id, status, expires_at }`: new (`pending`), `withdrawn` (someone else took it, or the passenger cancelled), `expired` |
 | `mobility:request:{id}` | Requester and assigned pilot (not offered pilots) | `status` on every status change; `position` `{ lat, lng, heading, speed_kmh, updated_at }` when the pilot moves while active |
 | `ride:{id}` | Pilot and booked passengers | Ride status, bookings, pilot position after start |
-| `thread:{id}` | Chat participants | New message, read receipts |
+| `mobility:thread:{id}` | Chat participants | `message` `{ id, thread_id, kind, created_at }` on every new message (the app then fetches it) |
 
-Joining needs `{ config: { private: true } }` and the user's token (`supabase.realtime.setAuth`). The `mobility_channels_listen` policy on `realtime.messages` allows reading only (`mobility.can_listen(topic)`); there is no insert policy, so clients can't send on these channels. Day 9 built and tested the first two; `ride:` and `thread:` come later (chat is Day 11).
+Joining needs `{ config: { private: true } }` and the user's token (`supabase.realtime.setAuth`). The `mobility_channels_listen` policy on `realtime.messages` allows reading only (`mobility.can_listen(topic)`); there is no insert policy, so clients can't send on these channels. Day 9 built and tested the first two, Day 11 the thread channel; `ride:` comes later.
 
 The app also refreshes on push and when it opens, so a missed broadcast is not lost.
 
@@ -539,39 +541,39 @@ Built on Day 7. A ride is a `Ride`: `id`, `status`, `from`/`to` (`{ name, lat, l
 
 | Method and path | Who | Body | Returns / notes |
 |---|---|---|---|
-| `POST /estimate` | Passenger | `{ pickup: { lat, lng, name }, drop: { lat, lng, name } }` (parcel fields: Day 11) | `{ quoteId, expiresAt, routeKm, routeMin, polyline, options: [{ vehicleType, farePaise, pilotsNearby, etaPickupMin }] }`. The quote is valid for 5 min. `409 not_priced` when the city has no fares |
-| `POST /requests` | Passenger | `{ quoteId, vehicleType, paymentMethod: "cash" \| "upi_qr" }` (names come from the quote; parcel: Day 11) | `201 { request, pickupOtp, offered }`: the first batch is offered at once. `409 request_open` if one is already open |
-| `GET /requests/{id}` | Party | | Request, pilot and vehicle subset, pilot position if active |
+| `POST /estimate` | Passenger | `{ pickup: { lat, lng, name }, drop: { lat, lng, name }, kind?: "ride" \| "parcel", parcel?: { size: "small" \| "medium" \| "large", weightKg } }` | `{ kind, quoteId, expiresAt, routeKm, routeMin, polyline, options: [{ vehicleType, farePaise, pilotsNearby, etaPickupMin }] }`. The quote is valid for 5 min. `409 not_priced` when the city has no fares. Parcels use the city's `parcel` fares plus the size surcharge, count only pilots who take parcels, and `422 too_heavy` above the rule's `parcel_max_kg` |
+| `POST /requests` | Passenger | `{ quoteId, vehicleType, paymentMethod: "cash" \| "upi_qr", parcel?: { receiverName, receiverPhone, receiverEmail?, contents, notes? } }` (names, size and weight come from the quote) | `201 { request, pickupOtp, offered, dropOtp?, trackUrl? }`: the first batch is offered at once. A parcel quote needs the receiver; `trackUrl` is `/track/parcel/{token}#code={dropOtp}` (the code after `#` never reaches a server). `409 request_open` if one is already open |
+| `GET /requests/{id}` | Party | | Request, pilot and vehicle subset, pilot position if active, `parcel` (receiver, size, weight, contents, whether each photo exists) and, once completed, `payment` |
 | `GET /requests/active` | Passenger or pilot | | `{ request }`: the caller's open request, or `null` |
 | `POST /requests/{id}/accept` · `/reject` | Offered pilot | `{ reason? }` on reject | `409 already_taken` if another pilot won, `409 offer_expired` |
 | `POST /requests/{id}/arrived` | Assigned pilot | | Checks the 150 m radius: `422 too_far` |
 | `POST /requests/{id}/start` | Assigned pilot | `{ otp, photoPath? }` | `422 otp_incorrect` with `attemptsLeft`, `423 otp_locked`. Parcel needs the pickup photo |
-| `POST /requests/{id}/arrived-drop` | Assigned pilot | | Parcel |
-| `POST /requests/{id}/complete` | Assigned pilot | `{ otp?, photoPath? }` | Parcel needs the receiver's code and a photo. Creates the payment as `due` |
+| `POST /requests/{id}/arrived-drop` | Assigned pilot | | Parcel. Checks the 150 m radius: `422 too_far` |
+| `POST /requests/{id}/complete` | Assigned pilot | `{ otp?, photoPath? }` | Parcel (after `/arrived-drop`) needs the receiver's code and the delivery photo: `422 photo_required`, `422 otp_incorrect` with `attemptsLeft`, `423 otp_locked` after 5 wrong codes until the sender gets a new one. Creates the payment as `due` |
 | `POST /requests/{id}/cancel` | Party | `{ reason? }` | Passenger: no reason, not once on board. Pilot: `422 reason_required` |
 | `POST /requests/{id}/otp` | Requester | | New pickup code (or delivery code for the receiver link) |
-| `POST /requests/{id}/media` | Party | `{ kind: "pickup_photo" \| "delivery_photo" }` | Signed upload URL |
-| `GET /track/{token}` | Anyone with the link | | Parcel status, pilot position while active, and the delivery code for the receiver. Rate-limited |
+| `POST /requests/{id}/media` | Assigned pilot | `{ kind: "pickup_photo" \| "delivery_photo", contentType: "image/jpeg" \| "image/png" }` | `{ path, uploadUrl }`: a one-time upload to the private `mobility-trips` bucket (10 MB). Pickup photo at the pickup, delivery photo on the way or at the drop. The path then goes with `/start` or `/complete` |
+| `GET /requests/{id}/media?kind=` | Sender or pilot | | `{ url }`: a 10-minute link to the photo |
+| `GET /track/{token}` | Anyone with the link | | Parcel status, first names, size, pilot and vehicle, pilot position while active. No phone numbers. Links end 24 h after the delivery. Rate-limited per IP (30 a minute, 600 an hour). The receiver's page is `/track/parcel/{token}`; it shows the delivery code from the `#` part of the link |
 
 ### Payments
 
 | Method and path | Who | Body | Returns |
 |---|---|---|---|
-| `GET /payments/qr?requestId\|bookingId` | Pilot | | UPI QR payload and amount (sample QR for now) |
-| `POST /payments/{id}/collect` | Pilot | `{ method: "cash" \| "upi_qr" }` | Payment `collected` |
-| `GET /payments/history` | Passenger or pilot | | Own payments |
+| `GET /payments?as=payer\|pilot&before=&limit=` | Passenger or pilot | | `{ payments: [receipt], nextBefore }`, newest first (20 a page). A receipt: `{ id, receiptNo ("BP-000042"), role, kind, requestId, bookingId, rideId, amountPaise, commissionPaise, netPaise, method, status, note, createdAt, collectedAt, from, to, tripAt, pilotName, payerName, vehicle }`. Commission and net are for the pilot only; the note only for refunded or waived |
+| `GET /payments/{id}` | Payer or pilot | | One receipt |
+| `GET /payments/{id}/qr` | Pilot, while due | | `{ sample: true, upiId, payeeName, amountPaise, uri }`: a `upi://pay` link the app draws as a QR. A sample account (`sample-only@example`) until pilots add UPI IDs, so the app labels it "not a real account" |
+| `POST /payments/{id}/collect` | Pilot, while due | `{ method: "cash" \| "upi_qr" }` | Receipt, `collected`; the payer gets a push |
+| `GET /pilot/earnings?period=today\|week\|month` | Pilot | | `{ today, week, month }` (or the one period): `{ from, to, trips, grossPaise, commissionPaise, netPaise, cashPaise, upiPaise, dueCount, duePaise, refundedPaise }`, India time, by when the fare was collected |
 
 ### Chat
 
 | Method and path | Who | Body | Returns / notes |
 |---|---|---|---|
-| `GET /threads?kind&refId` | Participant | | `{ thread, participants (name, role) }` |
-| `GET /threads/{id}/messages?before&limit` | Participant | | Newest first, 50 per page |
-| `POST /threads/{id}/messages` | Participant | `{ kind, body?, point?, voicePath?, voiceSeconds? }` | Push to the others; phone numbers masked |
-| `POST /threads/{id}/media` | Participant | | Signed upload URL for a voice note (max 60 s) |
-| RPC `mobility.mark_read(thread_id)` | Participant | | Straight to Supabase |
+| `GET /requests/{id}/chat?after=` · `GET /rides/{id}/chat?after=` | Participant | | `{ threadId, open, closedAt, participants: [{ name, role, me }], messages: [{ id, mine, senderName, kind, body, lat, lng, createdAt }] }`: messages after `after`, oldest first, up to 200; marks them read. `404` until the thread exists (a pilot accepts or a seat is booked) or for anyone not in it |
+| `POST /requests/{id}/chat` · `POST /rides/{id}/chat` | Participant | `{ kind?: "text" \| "quick_reply" \| "location", body?, lat?, lng? }` | `201 { message }`. Quick replies must be one of the six fixed ones. Phone numbers in a message are masked. A push goes to the others (`type: "message"`). `409 chat_closed` from 24 h after the trip |
 
-Org trips use the same routes. The thread is created when the trip is assigned, with the driver and, if they have the app, the passenger.
+Voice notes (`kind: "voice"`) are in the schema but not in the apps yet. Org trips (the office drivers' app) aren't chat participants yet: their passengers don't have accounts, so this needs a decision on how they join (see Day 11 in the plan).
 
 ### Support
 
@@ -587,7 +589,7 @@ These use the existing platform auth: API key, session, `platform_admins` and aa
 | Accounts | `GET /accounts?role&status&q` · `POST /accounts/{id}/suspend` `{ role?, reason }` · `POST /accounts/{id}/restore` |
 | Fares and matching | `GET /fare-rules` · `POST /fare-rules` (new version) · `GET` / `PATCH /dispatch-settings/{cityId}` · `GET` / `POST` / `PATCH /cities` |
 | Live | `GET /live` (open requests, started rides, online pilots with positions) · `GET /requests/{id}` · `POST /requests/{id}/cancel` `{ reason }` |
-| Payments | `GET /payments?status` · `POST /payments/{id}/refund` `{ note }` · `POST /payments/{id}/waive` `{ note }` · `POST /payments/{id}/resolve` |
+| Payments | `GET /payments?status&q&before` (q: receipt number, payer or pilot name or mobile) · `POST /payments/{id}` `{ status, note }` (refund, waive, dispute or mark collected, following the rules in section 7). Root console page: Payments |
 | Support and chat | `GET /support/tickets` · `POST /support/tickets/{id}/messages` · `GET /threads/{id}/messages` (read-only, for disputes) |
 | Audit | `GET /audit?entity&entityId` |
 

@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server"
 
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { mobilityRoute, readBody } from "@/lib/mobility/handler"
-import { estimateSchema, etaPickupMinutes, type FareRule, QUOTE_MINUTES, quickFare, VEHICLE_TYPES } from "@/lib/mobility/quick"
+import { estimateSchema, etaPickupMinutes, type FareRule, parcelFare, QUOTE_MINUTES, quickFare, VEHICLE_TYPES } from "@/lib/mobility/quick"
 import { mobilityAdmin } from "@/lib/mobility/quick-server"
 import { toEwkt } from "@/lib/mobility/rides"
 import { routeBetween } from "@/lib/mobility/route"
@@ -12,15 +12,16 @@ export async function OPTIONS() {
 }
 
 /**
- * Quick ride prices for every vehicle type in the passenger's city, from the Ola route and the active fare rules,
- * with how far away the nearest pilot of each type is. The quote is stored by the server for 5 minutes, so the fare
- * charged is the fare shown and the app can't change it.
+ * Quick ride or parcel prices for every vehicle type in the passenger's city, from the Ola route and the active fare
+ * rules, with how far away the nearest pilot of each type is. Parcels add the size surcharge, and vehicles whose rule
+ * can't carry the weight are left out. The quote (with the parcel's size and weight) is stored by the server for
+ * 5 minutes, so the fare charged is the fare shown and the app can't change it.
  */
 export async function POST(req: NextRequest) {
   return mobilityRoute(req, async (ctx) => {
     const body = await readBody(req, estimateSchema)
     if ("response" in body) return body.response
-    const { pickup, drop } = body.data
+    const { pickup, drop, kind, parcel } = body.data
 
     const { data: account, error: accountError } = await ctx.db.from("accounts").select("city_id").eq("id", ctx.authUserId).maybeSingle()
     if (accountError) throw accountError
@@ -29,12 +30,20 @@ export async function POST(req: NextRequest) {
 
     const { data: rules, error: rulesError } = await ctx.db
       .from("fare_rules")
-      .select("id, vehicle_type, base_paise, per_km_paise, per_min_paise, minimum_paise")
+      .select("id, vehicle_type, base_paise, per_km_paise, per_min_paise, minimum_paise, parcel_medium_paise, parcel_large_paise, parcel_max_kg")
       .eq("city_id", account.city_id)
-      .eq("service", "ride")
+      .eq("service", kind)
       .eq("active", true)
     if (rulesError) throw rulesError
-    if (!rules?.length) return apiError("Quick rides aren't available in your city yet.", 409, "not_priced")
+    if (!rules?.length) {
+      return apiError(kind === "parcel" ? "Parcel delivery isn't available in your city yet." : "Quick rides aren't available in your city yet.", 409, "not_priced")
+    }
+    type Rule = FareRule & { parcel_medium_paise: number | null; parcel_large_paise: number | null; parcel_max_kg: number | null }
+    const usable = (rules as Rule[]).filter((r) => !parcel || r.parcel_max_kg === null || parcel.weightKg <= Number(r.parcel_max_kg))
+    if (!usable.length) {
+      const max = Math.max(...(rules as Rule[]).map((r) => Number(r.parcel_max_kg ?? 0)))
+      return apiError(`This parcel is too heavy. The most we carry is ${max} kg.`, 422, "too_heavy")
+    }
 
     let route
     try {
@@ -48,15 +57,15 @@ export async function POST(req: NextRequest) {
 
     const admin = mobilityAdmin()
     if (!admin) return apiError("The server isn't configured.", 500)
-    const nearby = await admin.rpc("nearby_pilots", { p_lat: pickup.lat, p_lng: pickup.lng, p_city: account.city_id, p_kind: "ride" })
+    const nearby = await admin.rpc("nearby_pilots", { p_lat: pickup.lat, p_lng: pickup.lng, p_city: account.city_id, p_kind: kind })
     if (nearby.error) throw nearby.error
     const near = new Map(((nearby.data ?? []) as { vehicle_type: string; pilots: number; nearest_m: number }[]).map((n) => [n.vehicle_type, n]))
 
-    const options = (rules as FareRule[])
+    const options = usable
       .sort((a, b) => VEHICLE_TYPES.indexOf(a.vehicle_type) - VEHICLE_TYPES.indexOf(b.vehicle_type))
       .map((rule) => ({
         vehicleType: rule.vehicle_type,
-        farePaise: quickFare(rule, route.km, route.minutes),
+        farePaise: parcel ? parcelFare(rule, route.km, route.minutes, parcel.size) : quickFare(rule, route.km, route.minutes),
         fareRuleId: rule.id,
         pilotsNearby: near.get(rule.vehicle_type)?.pilots ?? 0,
         etaPickupMin: etaPickupMinutes(near.get(rule.vehicle_type)?.nearest_m),
@@ -66,8 +75,9 @@ export async function POST(req: NextRequest) {
       .from("fare_quotes")
       .insert({
         account_id: ctx.authUserId,
-        service: "ride",
+        service: kind,
         city_id: account.city_id,
+        parcel: parcel ? { size: parcel.size, weight_kg: parcel.weightKg } : null,
         pickup_name: pickup.name,
         pickup_point: toEwkt(pickup),
         drop_name: drop.name,
@@ -84,6 +94,7 @@ export async function POST(req: NextRequest) {
 
     return apiOk({
       quoteId: quote.id as string,
+      kind,
       expiresAt: quote.expires_at as string,
       routeKm: route.km,
       routeMin: route.minutes,

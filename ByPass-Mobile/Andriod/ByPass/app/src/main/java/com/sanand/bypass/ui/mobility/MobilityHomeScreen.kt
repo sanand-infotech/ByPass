@@ -19,9 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.HourglassTop
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AlertDialog
@@ -53,6 +56,9 @@ import com.sanand.bypass.core.AppConfig
 import com.sanand.bypass.data.api.PortalApiException
 import com.sanand.bypass.data.api.PortalApiFunctions
 import com.sanand.bypass.data.mobility.AppMode
+import com.sanand.bypass.data.mobility.ChatTarget
+import com.sanand.bypass.data.mobility.ParcelRules
+import com.sanand.bypass.data.mobility.Payment
 import com.sanand.bypass.data.mobility.City
 import com.sanand.bypass.data.mobility.IndianMobile
 import com.sanand.bypass.data.mobility.MobilityAccount
@@ -61,6 +67,14 @@ import com.sanand.bypass.data.mobility.MobilityRole
 import com.sanand.bypass.data.mobility.OnboardingRules
 import com.sanand.bypass.data.mobility.Ride
 import com.sanand.bypass.data.mobility.RideApi
+import com.sanand.bypass.data.mobility.Availability
+import com.sanand.bypass.data.mobility.QuickApi
+import com.sanand.bypass.data.mobility.QuickOffer
+import com.sanand.bypass.data.mobility.QuickRequest
+import com.sanand.bypass.data.mobility.QuickRules
+import com.sanand.bypass.push.MobilityPush
+import com.sanand.bypass.ui.components.rememberLocationPermission
+import com.sanand.bypass.ui.components.rememberNotificationPermission
 import com.sanand.bypass.location.RidePinger
 import androidx.compose.ui.platform.LocalContext
 import com.sanand.bypass.ui.account.AccountSheet
@@ -75,6 +89,7 @@ import com.sanand.bypass.ui.account.SectionButtonRow
 import com.sanand.bypass.ui.account.initials
 import com.sanand.bypass.ui.components.PrimaryButton
 import com.sanand.bypass.ui.components.PullRefresh
+import com.sanand.bypass.ui.components.SecondaryButton
 import com.sanand.bypass.ui.components.StatusBadge
 import com.sanand.bypass.ui.components.appear
 import com.sanand.bypass.ui.theme.AppFont
@@ -91,11 +106,20 @@ private sealed interface RideNav {
     data class PilotRide(val ride: Ride) : RideNav
     data object Find : RideNav
     data class PassengerRide(val ride: Ride) : RideNav
+    data class QuickBook(val parcel: Boolean = false) : RideNav
+    data class QuickTrip(val request: QuickRequest) : RideNav
+    data class Incoming(val offer: QuickOffer) : RideNav
+    data class PilotTrip(val request: QuickRequest) : RideNav
+    data class Chat(val target: ChatTarget, val title: String) : RideNav
+    data class Collect(val paymentId: Long) : RideNav
+    data class Payments(val asPilot: Boolean) : RideNav
+    data class Receipt(val paymentId: Long, val payment: Payment? = null) : RideNav
+    data object Earnings : RideNav
 }
 
 /**
- * Passenger and Pilot home: shared rides (offer, find, book, the trip), the account, the role status, pilot setup
- * and the role switcher. Quick rides and parcels arrive in later days of the plan.
+ * Passenger and Pilot home: quick rides (book, go online, incoming requests, the trip), shared rides (offer, find,
+ * book, the trip), the account, the role status, pilot setup and the role switcher.
  */
 @Composable
 fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
@@ -133,7 +157,7 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             if (approvedPilot) {
                 // Keep sharing the position of a ride that's under way (e.g. after the app was closed); stop otherwise.
                 val started = list.firstOrNull { it.status == "started" }
-                if (started != null) RidePinger.start(context, started.id) else RidePinger.stop(context)
+                if (started != null) RidePinger.start(context, started.id) else RidePinger.stopSharedRide(context)
             }
         } catch (e: Exception) {
             ridesError = rideError(e)
@@ -144,13 +168,83 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
     fun pop() { stack = stack.dropLast(1) }
     val changed: () -> Unit = { reload++ }
 
+    // Quick rides ----------------------------------------------------------------------------------------
+    val askLocation = rememberLocationPermission()
+    val askNotifications = rememberNotificationPermission()
+    var availability by remember(mode) { mutableStateOf<Availability?>(null) }
+    var availabilityBusy by remember { mutableStateOf(false) }
+    var availabilityError by remember { mutableStateOf<String?>(null) }
+    var openQuick by remember(mode) { mutableStateOf<QuickRequest?>(null) }
+    var resumed by remember(mode) { mutableStateOf(false) }
+    LaunchedEffect(approvedPilot, passenger) { if (approvedPilot || passenger) MobilityPush.register() }
+    suspend fun loadQuick() {
+        try {
+            if (passenger) {
+                openQuick = QuickApi.active()?.takeIf { it.isRequester && it.isOpen }
+                // Back into the trip after the app was closed.
+                if (!resumed) openQuick?.let { push(RideNav.QuickTrip(it)) }
+                resumed = true
+            } else if (approvedPilot) {
+                val a = QuickApi.currentAvailability()
+                availability = a
+                when (a.state) {
+                    "online" -> RidePinger.online(context)
+                    "on_trip" -> QuickApi.active()?.takeIf { it.isPilot }?.let { t ->
+                        if (stack.none { it is RideNav.PilotTrip }) push(RideNav.PilotTrip(t))
+                    }
+                    else -> RidePinger.stopQuick(context)
+                }
+            }
+        } catch (e: Exception) {
+            availabilityError = rideError(e)
+        }
+    }
+    LaunchedEffect(mode, approvedPilot, reload) { loadQuick() }
+    fun setOnline(online: Boolean) {
+        availabilityError = null
+        val go: () -> Unit = {
+            availabilityBusy = true
+            scope.launch {
+                try {
+                    availability = QuickApi.availability(online = online, quickRide = if (online) true else null)
+                    if (online) RidePinger.online(context) else RidePinger.stopQuick(context)
+                } catch (e: Exception) {
+                    availabilityError = rideError(e)
+                } finally {
+                    availabilityBusy = false
+                }
+            }
+        }
+        if (!online) return go()
+        askNotifications()
+        askLocation { granted -> if (granted) go() else availabilityError = "Allow location to go online: pilots are matched by where they are." }
+    }
+    fun setParcels(on: Boolean) {
+        availabilityBusy = true
+        availabilityError = null
+        scope.launch {
+            try {
+                availability = QuickApi.availability(parcels = on)
+            } catch (e: Exception) {
+                availabilityError = rideError(e)
+            } finally {
+                availabilityBusy = false
+            }
+        }
+    }
+    val top0 = stack.lastOrNull()
+    OfferWatcher(
+        active = approvedPilot && availability?.state == "online" && top0 !is RideNav.Incoming && top0 !is RideNav.PilotTrip && top0 !is RideNav.Collect,
+        onOffer = { push(RideNav.Incoming(it)) },
+    )
+
     when (val top = stack.lastOrNull()) {
         RideNav.Offer -> {
             OfferRideScreen(onClose = ::pop, onPublished = { r -> reload++; stack = listOf(RideNav.PilotRide(r)) })
             return
         }
         is RideNav.PilotRide -> {
-            PilotRideScreen(top.ride, onClose = ::pop, onChanged = changed)
+            PilotRideScreen(top.ride, onClose = ::pop, onChanged = changed, onChat = { push(RideNav.Chat(ChatTarget(quick = false, id = top.ride.id), "Ride chat")) })
             return
         }
         RideNav.Find -> {
@@ -158,7 +252,55 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             return
         }
         is RideNav.PassengerRide -> {
-            PassengerRideScreen(top.ride, searchState.seats, onClose = ::pop, onChanged = changed)
+            PassengerRideScreen(top.ride, searchState.seats, onClose = ::pop, onChanged = changed, onChat = { push(RideNav.Chat(ChatTarget(quick = false, id = top.ride.id), "Ride chat")) })
+            return
+        }
+        is RideNav.QuickBook -> {
+            QuickBookScreen(onClose = ::pop, onRequested = { r -> openQuick = r; stack = listOf(RideNav.QuickTrip(r)) }, parcel = top.parcel)
+            return
+        }
+        is RideNav.QuickTrip -> {
+            PassengerTripScreen(
+                top.request,
+                onClose = { stack = emptyList(); reload++ },
+                onBookAgain = { stack = listOf(RideNav.QuickBook(parcel = top.request.isParcel)) },
+                onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.pilotName?.substringBefore(' ') ?: "Your pilot")) },
+                onReceipt = { push(RideNav.Receipt(it)) },
+            )
+            return
+        }
+        is RideNav.Incoming -> {
+            IncomingRequestScreen(top.offer, onAccepted = { r -> stack = listOf(RideNav.PilotTrip(r)) }, onGone = ::pop)
+            return
+        }
+        is RideNav.PilotTrip -> {
+            PilotTripScreen(
+                top.request,
+                onClose = { stack = emptyList(); reload++ },
+                onFinished = { reload++ },
+                onChat = { r -> push(RideNav.Chat(ChatTarget(quick = true, id = r.id), r.passengerName?.substringBefore(' ') ?: "Chat")) },
+                onCollect = { push(RideNav.Collect(it)) },
+            )
+            return
+        }
+        is RideNav.Chat -> {
+            ChatScreen(top.target, top.title, onClose = ::pop)
+            return
+        }
+        is RideNav.Collect -> {
+            CollectScreen(top.paymentId, onClose = ::pop)
+            return
+        }
+        is RideNav.Payments -> {
+            PaymentsScreen(top.asPilot, onClose = ::pop, onOpen = { push(RideNav.Receipt(it.id, it)) })
+            return
+        }
+        is RideNav.Receipt -> {
+            ReceiptScreen(top.paymentId, top.payment, onClose = ::pop, onCollect = { push(RideNav.Collect(it.id)) })
+            return
+        }
+        RideNav.Earnings -> {
+            EarningsScreen(onClose = ::pop, onCollect = { push(RideNav.Collect(it.id)) }, onHistory = { push(RideNav.Payments(asPilot = true)) })
             return
         }
         null -> Unit
@@ -186,6 +328,25 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
                 )
             }
 
+            if (approvedPilot) {
+                QuickRidePanel(availability, availabilityBusy, availabilityError, onOnline = ::setOnline, onParcels = ::setParcels)
+            }
+            if (passenger) {
+                Column(Modifier.padding(horizontal = Spacing.l).appear(20), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+                    openQuick?.let { q ->
+                        ListRow(onClick = { push(RideNav.QuickTrip(q)) }, modifier = Modifier.clip(RoundedCornerShape(Radius.card)).background(Brand.surface).testTag("quick-open-trip")) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(if (q.isParcel) ParcelRules.senderStatus(q) else QuickRules.passengerStatus(q), style = AppFont.semibold(16), color = Brand.ink)
+                                Text(if (q.isParcel) "Parcel to ${q.parcel?.receiverName ?: q.drop.name}" else "To ${q.drop.name}", style = AppFont.regular(13), color = Brand.muted)
+                            }
+                        }
+                    }
+                    if (openQuick == null) {
+                        PrimaryButton("Where to?", { push(RideNav.QuickBook()) }, modifier = Modifier.testTag("quick-where-to"))
+                        SecondaryButton("Send a parcel", { push(RideNav.QuickBook(parcel = true)) }, icon = Icons.Outlined.Inventory2, modifier = Modifier.testTag("quick-send-parcel"))
+                    }
+                }
+            }
             when {
                 approvedPilot -> RidesSection(
                     title = "Your rides",
@@ -216,6 +377,18 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             if (approvedPilot) {
                 TextButton(onClick = { pilotSetup = true }, modifier = Modifier.padding(horizontal = Spacing.l).testTag("pilot-open-setup")) {
                     Text("View pilot application", style = AppFont.semibold(15), color = Brand.primary)
+                }
+            }
+
+            if (approvedPilot || passenger) {
+                GroupSection("Money", modifier = Modifier.appear(40)) {
+                    if (approvedPilot) {
+                        IconRow(Icons.Outlined.AccountBalanceWallet, "Earnings", { push(RideNav.Earnings) }, Modifier.testTag("mobility-earnings"))
+                    }
+                    if (approvedPilot && passenger) RowDivider()
+                    if (passenger) {
+                        IconRow(Icons.AutoMirrored.Outlined.ReceiptLong, "Payments and receipts", { push(RideNav.Payments(asPilot = false)) }, Modifier.testTag("mobility-payments"))
+                    }
                 }
             }
 

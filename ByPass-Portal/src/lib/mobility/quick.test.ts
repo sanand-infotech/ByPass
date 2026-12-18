@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { availabilitySchema, estimateSchema, etaPickupMinutes, quickFare, requestSchema } from "./quick.ts"
+import { availabilitySchema, estimateSchema, etaPickupMinutes, isTripPhotoPath, messageSchema, parcelFare, parcelSpecSchema, quickFare, receiverSchema, requestSchema, tripPhotoPath } from "./quick.ts"
 
 const auto = { base_paise: 3000, per_km_paise: 1200, per_min_paise: 150, minimum_paise: 4000 }
 
@@ -32,4 +32,49 @@ test("request and availability input", () => {
   assert.equal(ok.paymentMethod, "cash")
   assert.equal(availabilitySchema.safeParse({}).success, false)
   assert.equal(availabilitySchema.safeParse({ online: true }).success, true)
+})
+
+test("parcel fare adds the size surcharge, rounded up to the rupee", () => {
+  const rule = { base_paise: 3000, per_km_paise: 1200, per_min_paise: 100, minimum_paise: 5000, parcel_medium_paise: 2000, parcel_large_paise: 4050 }
+  const small = quickFare(rule, 6.79, 10) // 3000 + 8148 + 1000 = 12148 → ₹122
+  assert.equal(small, 12200)
+  assert.equal(parcelFare(rule, 6.79, 10, "small"), 12200)
+  assert.equal(parcelFare(rule, 6.79, 10, "medium"), 14200)
+  assert.equal(parcelFare(rule, 6.79, 10, "large"), 16300) // ₹40.50 surcharge → ₹41
+  assert.equal(parcelFare({ ...rule, parcel_medium_paise: null, parcel_large_paise: null }, 6.79, 10, "large"), 12200)
+})
+
+test("parcel estimate needs size and weight; receiver phone is normalised", () => {
+  const place = (lat: number, lng: number) => ({ lat, lng, name: "X" })
+  assert.equal(estimateSchema.safeParse({ pickup: place(23.0225, 72.5714), drop: place(23.05, 72.53), kind: "parcel" }).success, false)
+  assert.equal(
+    estimateSchema.safeParse({ pickup: place(23.0225, 72.5714), drop: place(23.05, 72.53), kind: "parcel", parcel: { size: "small", weightKg: 2 } }).success,
+    true,
+  )
+  assert.equal(parcelSpecSchema.safeParse({ size: "small", weightKg: 51 }).success, false)
+  const ok = receiverSchema.safeParse({ receiverName: "Ravi", receiverPhone: "98765 43210", contents: "Documents", receiverEmail: "" })
+  assert.equal(ok.success, true)
+  if (ok.success) {
+    assert.equal(ok.data.receiverPhone, "+919876543210")
+    assert.equal(ok.data.receiverEmail, undefined)
+  }
+  assert.equal(receiverSchema.safeParse({ receiverName: "Ravi", receiverPhone: "12345", contents: "Documents" }).success, false)
+})
+
+test("trip photo paths are tied to the request", () => {
+  const path = tripPhotoPath(33, "delivery_photo", "image/jpeg", "a".repeat(24))
+  assert.equal(path, `requests/33/delivery-${"a".repeat(24)}.jpg`)
+  assert.equal(isTripPhotoPath(33, path), true)
+  assert.equal(isTripPhotoPath(34, path), false)
+  assert.equal(isTripPhotoPath(33, "requests/33/../34/delivery-aaaaaaaaaaaaaaaaaaaaaaaa.jpg"), false)
+  assert.equal(isTripPhotoPath(33, null), false)
+})
+
+test("chat messages: text, quick replies from the list, locations with coordinates", () => {
+  assert.equal(messageSchema.safeParse({ body: "Gate 2" }).success, true)
+  assert.equal(messageSchema.safeParse({ body: "   " }).success, false)
+  assert.equal(messageSchema.safeParse({ kind: "quick_reply", body: "I'm here" }).success, true)
+  assert.equal(messageSchema.safeParse({ kind: "quick_reply", body: "Send money" }).success, false)
+  assert.equal(messageSchema.safeParse({ kind: "location", lat: 23.02, lng: 72.57 }).success, true)
+  assert.equal(messageSchema.safeParse({ kind: "location" }).success, false)
 })

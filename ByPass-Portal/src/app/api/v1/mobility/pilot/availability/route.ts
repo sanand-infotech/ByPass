@@ -9,6 +9,24 @@ export async function OPTIONS() {
   return apiCorsPreflight()
 }
 
+/** The pilot's current state (offline, online or on_trip) and switches, for the app to show on open. */
+export async function GET(req: NextRequest) {
+  return mobilityRoute(req, async (ctx) => {
+    const [presence, profile] = await Promise.all([
+      ctx.db.from("pilot_presence").select("state").eq("account_id", ctx.authUserId).maybeSingle(),
+      ctx.db.from("pilot_profiles").select("quick_ride_enabled, parcels_enabled").eq("account_id", ctx.authUserId).maybeSingle(),
+    ])
+    if (presence.error) throw presence.error
+    if (profile.error) throw profile.error
+    if (!profile.data) return apiError("Finish your pilot setup first.", 403, "role_required")
+    return apiOk({
+      state: (presence.data?.state as string | undefined) ?? "offline",
+      quickRide: profile.data.quick_ride_enabled ?? false,
+      parcels: profile.data.parcels_enabled ?? false,
+    })
+  })
+}
+
 /**
  * Go online or offline, and switch Quick Ride and Parcels on or off. Online pilots must ping their position (RPC
  * mobility.ping, straight to Supabase) to be offered requests; 10 minutes without a ping takes them offline.

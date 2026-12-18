@@ -50,6 +50,20 @@ export type QuickRequest = {
   vehicle: { type: string; make: string; model: string; colour: string; registration: string } | null
   /** The pilot's live position, for the requester while the trip is on. */
   pilotPosition: { lat: number; lng: number; heading: number | null; updatedAt: string } | null
+  /** Parcels: what and for whom, for the sender and the pilot. */
+  parcel: {
+    receiverName: string
+    receiverPhone: string
+    receiverEmail: string | null
+    size: string
+    weightKg: number
+    contents: string
+    notes: string | null
+    pickupPhoto: boolean
+    deliveryPhoto: boolean
+  } | null
+  /** The payment, once the trip is completed: due until the pilot marks it collected. */
+  payment: { id: number; amountPaise: number; method: string; status: string; collectedAt: string | null } | null
 }
 
 export async function loadRequest(ctx: MobilityCtx, id: number): Promise<QuickRequest | null> {
@@ -62,7 +76,7 @@ export async function loadRequest(ctx: MobilityCtx, id: number): Promise<QuickRe
   const isPilot = pilotId !== null && pilotId === ctx.authUserId
   const onTrip = ["accepted", "arrived_pickup", "in_progress", "arrived_drop"].includes(r.status as string)
 
-  const [coords, people, vehicle, position] = await Promise.all([
+  const [coords, people, vehicle, position, parcel, payment] = await Promise.all([
     ctx.db.from("request_coords").select("pickup_lat, pickup_lng, drop_lat, drop_lng").eq("id", id).maybeSingle(),
     pilotId
       ? ctx.db.from("account_public").select("id, name").in("id", [pilotId, r.requester_id as string])
@@ -73,8 +87,20 @@ export async function loadRequest(ctx: MobilityCtx, id: number): Promise<QuickRe
     isRequester && onTrip && pilotId
       ? ctx.db.from("pilot_position").select("lat, lng, heading, updated_at").eq("account_id", pilotId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    r.kind === "parcel"
+      ? ctx.db
+          .from("parcel_details")
+          .select("receiver_name, receiver_phone, receiver_email, size, weight_kg, contents, notes, pickup_photo_path, delivery_photo_path")
+          .eq("request_id", id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    r.status === "completed"
+      ? ctx.db.from("payments").select("id, amount_paise, method, status, collected_at").eq("request_id", id).maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ])
-  for (const q of [coords, people, vehicle, position]) if (q.error) throw q.error
+  for (const q of [coords, people, vehicle, position, parcel, payment]) if (q.error) throw q.error
+  const pd = parcel.data as Row | null
+  const pay = payment.data as Row | null
   const c = coords.data as Row | null
   const byId = new Map(((people.data ?? []) as Row[]).map((p) => [p.id as string, p.name as string]))
   const v = vehicle.data as Row | null
@@ -110,6 +136,28 @@ export async function loadRequest(ctx: MobilityCtx, id: number): Promise<QuickRe
     pilotPosition: pos
       ? { lat: pos.lat as number, lng: pos.lng as number, heading: (pos.heading as number | null) ?? null, updatedAt: pos.updated_at as string }
       : null,
+    parcel: pd
+      ? {
+          receiverName: pd.receiver_name as string,
+          receiverPhone: pd.receiver_phone as string,
+          receiverEmail: (pd.receiver_email as string | null) ?? null,
+          size: pd.size as string,
+          weightKg: Number(pd.weight_kg),
+          contents: pd.contents as string,
+          notes: (pd.notes as string | null) ?? null,
+          pickupPhoto: !!pd.pickup_photo_path,
+          deliveryPhoto: !!pd.delivery_photo_path,
+        }
+      : null,
+    payment: pay
+      ? {
+          id: pay.id as number,
+          amountPaise: pay.amount_paise as number,
+          method: pay.method as string,
+          status: pay.status as string,
+          collectedAt: (pay.collected_at as string | null) ?? null,
+        }
+      : null,
   }
 }
 
@@ -127,7 +175,22 @@ export async function activeRequest(ctx: MobilityCtx): Promise<QuickRequest | nu
   return id ? loadRequest(ctx, id) : null
 }
 
+/**
+ * The receiver's tracking link: the portal's public /track page (Day 13) with the token, and the delivery code in the
+ * #fragment (never sent to the server, so it isn't logged). NEXT_PUBLIC_SITE_URL wins over the request's own origin.
+ */
+export function trackingUrl(req: { nextUrl: { origin: string } }, token: string, dropOtp?: string): string {
+  const base = (process.env.NEXT_PUBLIC_SITE_URL?.trim() || req.nextUrl.origin).replace(/\/+$/, "")
+  return `${base}/track/parcel/${token}${dropOtp ? `#code=${dropOtp}` : ""}`
+}
+
 /** Service-role client on the mobility schema, for dispatch and the pilot counts (never sent to apps). */
+/** Service-role storage (the mobility-trips bucket). Server only, like mobilityAdmin(). */
+export function mobilityStorage(): SupabaseClient["storage"] | null {
+  const admin = createAdminClient()
+  return admin ? (admin as unknown as SupabaseClient).storage : null
+}
+
 export function mobilityAdmin(): SupabaseClient | null {
   const admin = createAdminClient()
   return admin ? ((admin as unknown as SupabaseClient).schema("mobility") as unknown as SupabaseClient) : null

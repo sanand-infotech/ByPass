@@ -185,6 +185,7 @@ class AuthRepository {
         if (!DebugFlags.mockData) {
             // Like Flutter's logoutUser: stop this device's pushes for the driver, while the session still allows the write.
             currentUser?.let { com.sanand.bypass.push.PushTokens.clear(it.id) }
+            if (_mobility.value?.account != null) com.sanand.bypass.push.MobilityPush.clear()
             runCatching { SupabaseProvider.client.auth.signOut() }
         }
         signInPassword = null

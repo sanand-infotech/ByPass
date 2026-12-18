@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,7 +59,7 @@ import kotlinx.coroutines.launch
  * Starting shares the pilot's position with booked passengers until the ride ends.
  */
 @Composable
-fun PilotRideScreen(initial: Ride, onClose: () -> Unit, onChanged: () -> Unit) {
+fun PilotRideScreen(initial: Ride, onClose: () -> Unit, onChanged: () -> Unit, onChat: () -> Unit = {}) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val askLocation = rememberLocationPermission()
@@ -163,6 +164,10 @@ fun PilotRideScreen(initial: Ride, onClose: () -> Unit, onChanged: () -> Unit) {
                             style = AppFont.regular(13), color = Brand.muted, modifier = Modifier.padding(start = Spacing.xs),
                         )
                     }
+                }
+
+                if (ride.status != "cancelled" && ride.bookings.any { it.status != "cancelled" }) {
+                    SecondaryButton("Message passengers", onChat, icon = Icons.Outlined.ChatBubbleOutline, modifier = Modifier.testTag("ride-chat"))
                 }
 
                 Text("Passengers", style = AppFont.semibold(17), color = Brand.ink, modifier = Modifier.padding(top = Spacing.s))

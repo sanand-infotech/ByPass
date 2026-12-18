@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -62,7 +64,7 @@ import java.time.Instant
  * the map once the ride has started.
  */
 @Composable
-fun PassengerRideScreen(initial: Ride, seatsWanted: Int, onClose: () -> Unit, onChanged: () -> Unit) {
+fun PassengerRideScreen(initial: Ride, seatsWanted: Int, onClose: () -> Unit, onChanged: () -> Unit, onChat: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var ride by remember { mutableStateOf(initial) }
     var seats by remember { mutableStateOf(seatsWanted.coerceIn(1, maxOf(1, minOf(4, initial.seatsLeft)))) }
@@ -171,6 +173,10 @@ fun PassengerRideScreen(initial: Ride, seatsWanted: Int, onClose: () -> Unit, on
                     }
                 }
 
+                if (booking != null && booking.status != "cancelled" && ride.status != "cancelled") {
+                    SecondaryButton("Message the pilot", onChat, icon = Icons.Outlined.ChatBubbleOutline, modifier = Modifier.testTag("booking-chat"))
+                }
+
                 ErrorText(error, Modifier.testTag("passenger-error"))
 
                 if (booking == null && ride.status == "open") {
@@ -242,20 +248,27 @@ fun PassengerRideScreen(initial: Ride, seatsWanted: Int, onClose: () -> Unit, on
 
 /** The 4-digit code the passenger shows the pilot at pickup. */
 @Composable
-private fun CodeCard(code: String?, busy: Boolean, onNewCode: () -> Unit) {
+internal fun CodeCard(
+    code: String?,
+    busy: Boolean,
+    onNewCode: () -> Unit,
+    title: String = "Pickup code",
+    hint: String = "Tell the pilot this code when you get in. Don't share it before.",
+    tag: String = "pickup-code",
+) {
     Column(
         Modifier.fillMaxWidth().background(Brand.surface, RoundedCornerShape(Radius.card)).padding(Spacing.l),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.s),
     ) {
-        Text("Pickup code", style = AppFont.medium(14), color = Brand.muted)
+        Text(title, style = AppFont.medium(14), color = Brand.muted)
         if (code != null) {
             Text(
                 code.toCharArray().joinToString("  "),
                 style = AppFont.bold(40), color = Brand.ink,
-                modifier = Modifier.testTag("pickup-code").semantics { contentDescription = "Pickup code ${code.toCharArray().joinToString(" ")}" },
+                modifier = Modifier.testTag(tag).semantics { contentDescription = "$title ${code.toCharArray().joinToString(" ")}" },
             )
-            Text("Tell the pilot this code when you get in. Don't share it before.", style = AppFont.regular(13), color = Brand.muted, textAlign = TextAlign.Center)
+            Text(hint, style = AppFont.regular(13), color = Brand.muted, textAlign = TextAlign.Center)
         } else {
             Text("Your code isn't on this phone. Get a new one to show the pilot.", style = AppFont.regular(14), color = Brand.slate, textAlign = TextAlign.Center)
         }
