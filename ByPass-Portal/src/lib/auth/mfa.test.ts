@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { claimsAal, cleanTotpCode, hasVerifiedTotp, mfaGate, tokenAal, verifiedTotpIds } from "./mfa.ts"
+import { claimsAal, cleanTotpCode, crispQrDataUrl, hasVerifiedTotp, mfaGate, tokenAal, verifiedTotpIds } from "./mfa.ts"
 
 test("a verified authenticator needs a code until the session is aal2", () => {
   assert.equal(mfaGate({ hasVerifiedFactor: true, aal: "aal1", required: false }), "challenge")
@@ -47,4 +47,15 @@ test("verifiedTotpIds lists only verified authenticator apps", () => {
     ["a"]
   )
   assert.deepEqual(verifiedTotpIds(undefined), [])
+})
+
+test("crispQrDataUrl makes the QR squares solid and keeps it a data URL", () => {
+  const raw = 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1"/></svg>'
+  const out = crispQrDataUrl(raw)
+  assert.ok(out.startsWith("data:image/svg+xml;charset=utf-8,"))
+  const svg = decodeURIComponent(out.split(",").slice(1).join(","))
+  assert.ok(svg.startsWith('<svg shape-rendering="crispEdges"'))
+  assert.equal(crispQrDataUrl("https://example.com/qr.png"), "https://example.com/qr.png")
+  const b64 = "data:image/svg+xml;base64," + btoa('<svg viewBox="0 0 1 1"></svg>')
+  assert.ok(decodeURIComponent(crispQrDataUrl(b64).split(",")[1]).includes("crispEdges"))
 })

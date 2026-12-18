@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { cleanTotpCode, mfaRoute, verifiedTotpIds } from "./mfa.ts"
+import { cleanTotpCode, crispQrDataUrl, mfaRoute, verifiedTotpIds } from "./mfa.ts"
 
 test("cleanTotpCode keeps 6 digits and drops spaces", () => {
   assert.equal(cleanTotpCode(" 123 456 "), "123456")
@@ -27,4 +27,11 @@ test("verifiedTotpIds lists only verified authenticator apps", () => {
     ["a"]
   )
   assert.deepEqual(verifiedTotpIds(null), [])
+})
+
+test("crispQrDataUrl makes the QR squares solid and keeps it a data URL", () => {
+  const raw = 'data:image/svg+xml;utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="1" height="1"/></svg>'
+  const svg = decodeURIComponent(crispQrDataUrl(raw).split(",").slice(1).join(","))
+  assert.ok(svg.startsWith('<svg shape-rendering="crispEdges"'))
+  assert.equal(crispQrDataUrl("https://example.com/qr.png"), "https://example.com/qr.png")
 })

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 
 import { Button, Field, Input, Notice } from "@/components/ui"
-import { cleanTotpCode } from "@/lib/mfa"
+import { cleanTotpCode, crispQrDataUrl } from "@/lib/mfa"
 import { createClient } from "@/lib/supabase/client"
 
 const ISSUER = "ByPass Console"
@@ -42,7 +42,7 @@ export function SetupForm() {
         setLoadError("We couldn't start the set-up. Try again.")
         return
       }
-      setEnrolment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret })
+      setEnrolment({ factorId: data.id, qrCode: crispQrDataUrl(data.totp.qr_code), secret: data.totp.secret })
     }
     void start()
     return () => {
@@ -98,10 +98,17 @@ export function SetupForm() {
         <li>In the app, add an account and scan this QR code.</li>
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
+      {/* The white margin (quiet zone) is part of the QR code: without it, scanners can't find the edges. */}
       <div className="flex justify-center">
         {/* Supabase returns the QR code as an SVG data URL: next/image adds nothing here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={enrolment.qrCode} alt={`QR code to add ${ISSUER} to your authenticator app`} width={180} height={180} className="rounded-md" />
+        <img
+          src={enrolment.qrCode}
+          alt={`QR code to add ${ISSUER} to your authenticator app`}
+          width={200}
+          height={200}
+          className="box-content rounded-lg bg-white p-4"
+        />
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted">Can&apos;t scan? Enter this key instead</summary>
