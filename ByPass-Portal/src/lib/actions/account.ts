@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache"
 import { createClient as createStatelessClient } from "@supabase/supabase-js"
 
 import { requireCurrentUser } from "@/lib/auth/current-user"
+import { hasVerifiedTotp } from "@/lib/auth/mfa"
+import { verifyMyTotpCode } from "@/lib/auth/mfa-server"
 import { createClient } from "@/lib/supabase/server"
 import { changePasswordSchema, profileSchema, toAddressJson } from "@/lib/validations/account"
 import { describeDbError } from "@/lib/api/db-errors"
@@ -12,10 +14,11 @@ export type AccountResult = { ok: true } | { ok: false; error: string }
 
 export type ChangePasswordResult =
   | { ok: true }
-  | { ok: false; error: string; field?: "currentPassword" | "newPassword" | "confirmPassword" }
+  | { ok: false; error: string; field?: "currentPassword" | "newPassword" | "confirmPassword" | "code" }
 
 /**
- * Changes the signed-in user's password after checking their current one.
+ * Changes the signed-in user's password after checking their current one (and, with two-step
+ * sign-in on, a fresh authenticator code).
  * The check signs in on a throwaway, cookie-less client so the user's own
  * session is untouched; that extra session is revoked straight away.
  */
@@ -27,7 +30,7 @@ export async function changeMyPassword(input: unknown): Promise<ChangePasswordRe
     return {
       ok: false,
       error: issue?.message ?? "Check the passwords.",
-      field: issue?.path[0] as "currentPassword" | "newPassword" | "confirmPassword" | undefined,
+      field: issue?.path[0] as "currentPassword" | "newPassword" | "confirmPassword" | "code" | undefined,
     }
   }
   const { currentPassword, newPassword } = parsed.data
@@ -48,6 +51,12 @@ export async function changeMyPassword(input: unknown): Promise<ChangePasswordRe
   }
   // Revoke only the check's own session, never the user's.
   await verifier.auth.signOut({ scope: "local" }).catch(() => {})
+
+  // With two-step sign-in on, a fresh authenticator code is needed too (factors from Supabase Auth).
+  if (hasVerifiedTotp(auth.user?.factors)) {
+    const check = await verifyMyTotpCode(supabase, auth.user?.factors, parsed.data.code)
+    if (!check.ok) return { ok: false, error: check.error, field: "code" }
+  }
 
   const { error } = await supabase.auth.updateUser({ password: newPassword })
   if (error) return { ok: false, error: error.message, field: "newPassword" }

@@ -9,6 +9,14 @@ export function cleanTotpCode(raw: string): string | null {
   return /^\d{6}$/.test(code) ? code : null
 }
 
+/** Ids of a Supabase user's verified authenticator apps (TOTP). */
+export function verifiedTotpIds(factors: unknown): string[] {
+  if (!Array.isArray(factors)) return []
+  return factors
+    .filter((f) => f && typeof f === "object" && f.factor_type === "totp" && f.status === "verified" && typeof f.id === "string")
+    .map((f) => f.id as string)
+}
+
 /** Where the console sends a signed-in user, from the portal's answer to /me. */
 export function mfaRoute(me: { ok: boolean; status?: number; code?: string }): "/" | "/login" | "/mfa" | "/mfa/setup" {
   if (me.ok) return "/"

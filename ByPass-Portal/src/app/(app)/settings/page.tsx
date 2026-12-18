@@ -209,7 +209,7 @@ export default async function SettingsPage() {
             <CardContent className="grid gap-4">
               <TwoStepSection on={mfa?.hasVerifiedFactor ?? false} required={isOwner} />
               <div className="flex flex-wrap items-center gap-2 border-t pt-4">
-                <ChangePasswordDialog />
+                <ChangePasswordDialog twoStepOn={mfa?.hasVerifiedFactor ?? false} />
                 <SettingsSignOutButton />
               </div>
             </CardContent>

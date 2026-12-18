@@ -30,6 +30,8 @@ export const changePasswordSchema = z
       .min(6, "Use at least 6 characters")
       .max(30, "Use 30 characters or fewer"),
     confirmPassword: z.string(),
+    /** Authenticator code; required by the action when two-step sign-in is on. */
+    code: z.string().trim().max(12).optional(),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
     path: ["confirmPassword"],

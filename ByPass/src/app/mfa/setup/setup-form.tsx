@@ -98,10 +98,10 @@ export function SetupForm() {
         <li>In the app, add an account and scan this QR code.</li>
         <li>Enter the 6-digit code the app shows.</li>
       </ol>
-      <div className="flex justify-center rounded-lg border border-line bg-white p-3">
+      <div className="flex justify-center">
         {/* Supabase returns the QR code as an SVG data URL: next/image adds nothing here. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={enrolment.qrCode} alt={`QR code to add ${ISSUER} to your authenticator app`} width={180} height={180} />
+        <img src={enrolment.qrCode} alt={`QR code to add ${ISSUER} to your authenticator app`} width={180} height={180} className="rounded-md" />
       </div>
       <details className="text-sm">
         <summary className="cursor-pointer text-muted">Can&apos;t scan? Enter this key instead</summary>

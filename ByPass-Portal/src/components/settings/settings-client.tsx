@@ -181,6 +181,7 @@ export function ProfileForm({
 }
 
 type PasswordField = "currentPassword" | "newPassword" | "confirmPassword"
+type ErrorField = PasswordField | "code"
 
 const PASSWORD_FIELDS: { id: PasswordField; label: string; autoComplete: string; hint?: string }[] = [
   { id: "currentPassword", label: "Current password", autoComplete: "current-password" },
@@ -190,17 +191,20 @@ const PASSWORD_FIELDS: { id: PasswordField; label: string; autoComplete: string;
 
 const EMPTY_PASSWORDS: Record<PasswordField, string> = { currentPassword: "", newPassword: "", confirmPassword: "" }
 
-export function ChangePasswordDialog() {
+/** Change your own password. With two-step sign-in on, a fresh authenticator code is asked for too. */
+export function ChangePasswordDialog({ twoStepOn = false }: { twoStepOn?: boolean }) {
   const [open, setOpen] = useState(false)
   const [values, setValues] = useState(EMPTY_PASSWORDS)
+  const [code, setCode] = useState("")
   const [show, setShow] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<{ message: string; field?: PasswordField } | null>(null)
+  const [error, setError] = useState<{ message: string; field?: ErrorField } | null>(null)
 
   function reset(next: boolean) {
     setOpen(next)
     if (!next) {
       setValues(EMPTY_PASSWORDS)
+      setCode("")
       setError(null)
       setShow(false)
     }
@@ -210,9 +214,10 @@ export function ChangePasswordDialog() {
     e.preventDefault()
     setSaving(true)
     setError(null)
-    const res = await guarded(changeMyPassword)(values)
+    const res = await guarded(changeMyPassword)(twoStepOn ? { ...values, code } : values)
     setSaving(false)
     if (!res.ok) {
+      if (res.field === "code") setCode("")
       setError({ message: res.error, field: res.field })
       return
     }
@@ -232,7 +237,9 @@ export function ChangePasswordDialog() {
         <DialogHeader>
           <DialogTitle>Change password</DialogTitle>
           <DialogDescription>
-            Enter your current password, then choose a new one.
+            {twoStepOn
+              ? "Enter your current password and a code from your authenticator app, then choose a new one."
+              : "Enter your current password, then choose a new one."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="grid gap-4">
@@ -260,6 +267,28 @@ export function ChangePasswordDialog() {
               </div>
             )
           })}
+          {twoStepOn ? (
+            <div className="grid gap-1.5">
+              <Label htmlFor="pw-code">Code from your authenticator app</Label>
+              <Input
+                id="pw-code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={7}
+                placeholder="123456"
+                className="font-mono tracking-[0.3em]"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                disabled={saving}
+                aria-invalid={error?.field === "code" || undefined}
+                aria-describedby={error?.field === "code" ? "pw-code-error" : undefined}
+                required
+              />
+              {error?.field === "code" ? (
+                <p id="pw-code-error" className="text-destructive text-xs font-medium">{error.message}</p>
+              ) : null}
+            </div>
+          ) : null}
           <label className="text-muted-foreground flex items-center gap-2 text-sm">
             <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="accent-primary size-4" />
             Show passwords
@@ -273,7 +302,7 @@ export function ChangePasswordDialog() {
             <Button type="button" variant="ghost" onClick={() => reset(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving || !values.currentPassword || !values.newPassword}>
+            <Button type="submit" disabled={saving || !values.currentPassword || !values.newPassword || (twoStepOn && !code.trim())}>
               {saving ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
