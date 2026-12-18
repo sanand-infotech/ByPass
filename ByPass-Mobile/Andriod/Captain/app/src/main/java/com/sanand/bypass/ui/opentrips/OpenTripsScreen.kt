@@ -310,13 +310,13 @@ private fun OpenTripCard(
                 .heightIn(min = 48.dp)
                 .alpha(if (isDisabled && !isAccepting) 0.5f else 1f)
                 .pressable(onClick = onAccept, enabled = !isDisabled)
-                .background(Brand.yellow, RoundedCornerShape(Radius.control))
+                .background(Brand.primary, RoundedCornerShape(Radius.pill))
                 .testTag("open-trip-accept-${item.id}"),
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                if (isAccepting) CircularProgressIndicator(Modifier.size(18.dp), color = Brand.onYellow, strokeWidth = 2.dp)
-                Text(if (isAccepting) "Accepting…" else "Accept trip", style = AppFont.semibold(16), color = Brand.onYellow)
+                if (isAccepting) CircularProgressIndicator(Modifier.size(18.dp), color = Brand.onPrimary, strokeWidth = 2.dp)
+                Text(if (isAccepting) "Accepting…" else "Accept trip", style = AppFont.semibold(16), color = Brand.onPrimary)
             }
         }
     }

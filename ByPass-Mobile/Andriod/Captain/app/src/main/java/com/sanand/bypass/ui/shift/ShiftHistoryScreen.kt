@@ -331,12 +331,12 @@ private fun Chip(
     clearable: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val content = if (selected) Brand.onYellow else Brand.slate
+    val content = if (selected) Brand.onPrimary else Brand.slate
     val shape = CircleShape
     Row(
         Modifier
             .heightIn(min = 36.dp)
-            .background(if (selected) Brand.yellow else Brand.surface, shape)
+            .background(if (selected) Brand.primary else Brand.surface, shape)
             .border(1.dp, if (selected) Color.Transparent else Brand.border, shape)
             .clip(shape)
             .pressable(onClick = onClick)

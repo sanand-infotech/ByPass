@@ -260,7 +260,7 @@ internal fun FormField(
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,
-            cursorColor = Brand.yellow,
+            cursorColor = Brand.primary,
             disabledTextColor = Brand.muted,
         ),
         modifier = modifier.fillMaxWidth(),

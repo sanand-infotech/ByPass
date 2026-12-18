@@ -340,7 +340,7 @@ internal fun PhotoInputSection(
         } else {
             if (hasCamera) {
                 CapsuleButton(
-                    "Take photo", Icons.Filled.CameraAlt, Brand.yellow, Brand.onYellow,
+                    "Take photo", Icons.Filled.CameraAlt, Brand.primary, Brand.onPrimary,
                     onClick = ::openCamera,
                     busy = loading,
                     modifier = Modifier.testTag("take-photo"),

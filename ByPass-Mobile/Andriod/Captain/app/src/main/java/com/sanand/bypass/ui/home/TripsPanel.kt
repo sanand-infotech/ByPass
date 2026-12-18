@@ -572,13 +572,13 @@ private fun NextTripCard(trip: Trip, onOpen: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp)
-                .background(Brand.yellow, RoundedCornerShape(Radius.control))
+                .background(Brand.primary, RoundedCornerShape(Radius.pill))
                 .pressable(onClick = onOpen),
             horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("View trip", style = AppFont.semibold(16), color = Brand.onYellow)
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = Brand.onYellow)
+            Text("View trip", style = AppFont.semibold(16), color = Brand.onPrimary)
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp), tint = Brand.onPrimary)
         }
     }
 }
@@ -678,14 +678,14 @@ private fun ShiftPill(title: String, filled: Boolean, hint: String, onClick: () 
     Box(
         Modifier
             .heightIn(min = 34.dp)
-            .background(if (filled) Brand.yellow else Brand.canvas, CircleShape)
+            .background(if (filled) Brand.primary else Brand.canvas, CircleShape)
             .border(1.dp, if (filled) Color.Transparent else Brand.border, CircleShape)
             .pressable(onClick = onClick)
             .semantics { contentDescription = "$title. $hint" }
             .padding(horizontal = Spacing.m + 2.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(title, style = AppFont.semibold(13), color = if (filled) Brand.onYellow else Brand.ink)
+        Text(title, style = AppFont.semibold(13), color = if (filled) Brand.onPrimary else Brand.ink)
     }
 }
 

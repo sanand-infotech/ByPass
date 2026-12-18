@@ -218,7 +218,7 @@ fun ProfileUpdateRequestSheet(support: SupportViewModel, user: DbUser, initialFi
                                     val shape = RoundedCornerShape(Radius.control)
                                     val stroke = when {
                                         problem != null -> Brand.danger
-                                        focused -> Brand.yellow
+                                        focused -> Brand.primary
                                         else -> Brand.border
                                     }
                                     Box(
@@ -233,7 +233,7 @@ fun ProfileUpdateRequestSheet(support: SupportViewModel, user: DbUser, initialFi
                                             value = value,
                                             onValueChange = { value = it },
                                             textStyle = AppFont.semibold(16).copy(color = Brand.ink),
-                                            cursorBrush = SolidColor(Brand.yellow),
+                                            cursorBrush = SolidColor(Brand.primary),
                                             singleLine = true,
                                             keyboardOptions = KeyboardOptions(
                                                 capitalization = if (field == ProfileField.Name) KeyboardCapitalization.Words else KeyboardCapitalization.None,
@@ -270,7 +270,7 @@ fun ProfileUpdateRequestSheet(support: SupportViewModel, user: DbUser, initialFi
                                         value = reason,
                                         onValueChange = { reason = it },
                                         textStyle = AppFont.regular(15).copy(color = Brand.ink),
-                                        cursorBrush = SolidColor(Brand.yellow),
+                                        cursorBrush = SolidColor(Brand.primary),
                                         minLines = 2,
                                         maxLines = 4,
                                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -320,13 +320,13 @@ private fun BloodGroupGrid(selected: String, onSelect: (String) -> Unit) {
                         Modifier
                             .weight(1f)
                             .defaultMinSize(minHeight = 44.dp)
-                            .background(if (on) Brand.yellow else Brand.surface, shape)
+                            .background(if (on) Brand.primary else Brand.surface, shape)
                             .then(if (on) Modifier else Modifier.border(1.dp, Brand.border, shape))
                             .pressable({ onSelect(group) })
                             .testTag("blood-$group"),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(group, style = AppFont.semibold(15), color = if (on) Brand.onYellow else Brand.ink)
+                        Text(group, style = AppFont.semibold(15), color = if (on) Brand.onPrimary else Brand.ink)
                     }
                 }
             }

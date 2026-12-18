@@ -340,7 +340,7 @@ private fun DocumentTile(
         ) {
             when {
                 image != null -> Image(image, title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                loading -> CircularProgressIndicator(Modifier.size(24.dp), color = Brand.yellow, strokeWidth = 2.dp)
+                loading -> CircularProgressIndicator(Modifier.size(24.dp), color = Brand.primary, strokeWidth = 2.dp)
                 else -> Placeholder(
                     if (onFile) Icons.Filled.Description else Icons.Filled.NoteAdd,
                     if (onFile) "Preview not available" else if (optional) "Optional" else "Not uploaded",

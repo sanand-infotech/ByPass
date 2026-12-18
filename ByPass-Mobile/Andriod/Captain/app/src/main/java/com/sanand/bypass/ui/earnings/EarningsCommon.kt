@@ -115,7 +115,7 @@ internal fun NoteField(
             unfocusedContainerColor = Brand.surface,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
-            cursorColor = Brand.yellow,
+            cursorColor = Brand.primary,
         ),
         modifier = modifier.fillMaxWidth(),
     )

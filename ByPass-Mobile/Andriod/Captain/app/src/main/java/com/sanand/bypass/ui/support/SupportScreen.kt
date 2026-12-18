@@ -160,7 +160,7 @@ fun SupportScreen() {
                     }
                 } else if (support != null && !support.isLoaded) {
                     Box(Modifier.fillMaxWidth().padding(top = Spacing.xl), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Brand.yellow)
+                        CircularProgressIndicator(color = Brand.primary)
                     }
                 }
 
@@ -296,10 +296,10 @@ internal fun relativeTime(instant: Instant): String {
 @Composable
 internal fun IconTile(icon: ImageVector, highlighted: Boolean, size: Dp) {
     Box(
-        Modifier.size(size).background(if (highlighted) Brand.yellow else Brand.canvas, RoundedCornerShape(10.dp)),
+        Modifier.size(size).background(if (highlighted) Brand.primary else Brand.canvas, RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, null, Modifier.size(size * 0.5f), tint = if (highlighted) Brand.onYellow else Brand.ink)
+        Icon(icon, null, Modifier.size(size * 0.5f), tint = if (highlighted) Brand.onPrimary else Brand.ink)
     }
 }
 

@@ -144,7 +144,7 @@ fun TripDetailScreen(tripId: Long) {
         if (trip == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (trips.state is TripsViewModel.State.Loading) {
-                    CircularProgressIndicator(color = Brand.yellow)
+                    CircularProgressIndicator(color = Brand.primary)
                 } else {
                     EmptyState(
                         title = "Trip unavailable",
@@ -357,7 +357,7 @@ private fun DetailRow(title: String, value: String) {
 @Composable
 private fun ActionBar(trip: Trip, onRun: () -> Unit) {
     val context = LocalContext.current
-    val controlShape = RoundedCornerShape(Radius.control)
+    val controlShape = RoundedCornerShape(Radius.pill)
     Column(Modifier.fillMaxWidth().background(Brand.surface)) {
         Hairline()
         Row(
@@ -379,16 +379,16 @@ private fun ActionBar(trip: Trip, onRun: () -> Unit) {
                     Modifier
                         .weight(1f)
                         .heightIn(min = 52.dp)
-                        .background(Brand.yellow, controlShape)
+                        .background(Brand.primary, controlShape)
                         .pressable(onClick = onRun),
                     horizontalArrangement = Arrangement.spacedBy(Spacing.s, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         if (status == TripStatus.Pending) Icons.Filled.PlayArrow else Icons.Filled.ArrowCircleRight,
-                        null, Modifier.size(20.dp), tint = Brand.onYellow,
+                        null, Modifier.size(20.dp), tint = Brand.onPrimary,
                     )
-                    Text(runTitle, style = AppFont.semibold(16), color = Brand.onYellow)
+                    Text(runTitle, style = AppFont.semibold(16), color = Brand.onPrimary)
                 }
                 trip.pickupDirections?.let { address ->
                     SquareButton(Icons.Filled.Map, "Open pickup in Maps") { openDirections(context, address) }

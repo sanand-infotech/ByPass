@@ -299,7 +299,7 @@ private fun TabsScaffold(tab: Tab, openCount: Int, hasOpenTrips: Boolean, accoun
                         label = { Text(item.title, style = AppFont.medium(12)) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Brand.ink, selectedTextColor = Brand.ink,
-                            indicatorColor = Brand.yellow.copy(alpha = 0.35f),
+                            indicatorColor = Brand.primary.copy(alpha = 0.35f),
                             unselectedIconColor = Brand.muted, unselectedTextColor = Brand.muted,
                         ),
                         modifier = Modifier.testTag("tab-${item.name}"),

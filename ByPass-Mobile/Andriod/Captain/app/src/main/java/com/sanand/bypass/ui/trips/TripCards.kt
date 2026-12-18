@@ -170,8 +170,8 @@ fun <F> TripsFilterBar(filters: List<F>, selected: F, title: (F) -> String, coun
     ) {
         filters.forEach { filter ->
             val isSelected = filter == selected
-            val container by animateColorAsState(if (isSelected) Brand.yellow else Color.Transparent, label = "filter")
-            val content = if (isSelected) Brand.onYellow else Brand.muted
+            val container by animateColorAsState(if (isSelected) Brand.primary else Color.Transparent, label = "filter")
+            val content = if (isSelected) Brand.onPrimary else Brand.muted
             Row(
                 Modifier
                     .weight(1f)
@@ -188,7 +188,7 @@ fun <F> TripsFilterBar(filters: List<F>, selected: F, title: (F) -> String, coun
                     style = AppFont.semibold(12),
                     color = content,
                     modifier = Modifier
-                        .background(if (isSelected) Brand.onYellow.copy(alpha = 0.12f) else Brand.border, CircleShape)
+                        .background(if (isSelected) Brand.onPrimary.copy(alpha = 0.12f) else Brand.border, CircleShape)
                         .padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
@@ -218,7 +218,7 @@ fun UpcomingTripCard(trip: Trip, isNext: Boolean, onOpen: () -> Unit, modifier: 
             Modifier
                 .fillMaxWidth()
                 .background(Brand.surface, CardShape)
-                .border(if (isNext) 1.5.dp else 1.dp, if (isNext) Brand.yellow else Brand.border, CardShape)
+                .border(if (isNext) 1.5.dp else 1.dp, if (isNext) Brand.primary else Brand.border, CardShape)
                 .pressable(onClick = onOpen)
                 .padding(Spacing.l)
                 .testTag("trip-${trip.id}"),

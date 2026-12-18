@@ -23,37 +23,50 @@ import androidx.compose.ui.unit.sp
 import com.sanand.bypass.R
 import com.sanand.bypass.data.model.TripStatus
 
-/** Brand palette, same values as iOS `Brand`. Colours follow light and dark mode. */
+/**
+ * Brand palette (2026 redesign, inspired by apple.com). Colours follow light and dark mode.
+ *
+ * - `primary` is the one action colour: buttons, selection, focus, links.
+ * - `yellow` is only for the trip in motion: pickup marker, pickup code, live step.
+ */
 @Immutable
 data class BrandColors(
-    val yellow: Color = Color(0xFFFBBF24),
-    val onYellow: Color = Color(0xFF141E32),
+    val primary: Color,
+    val onPrimary: Color = Color(0xFFFFFFFF),
+    val yellow: Color,
+    val onYellow: Color = Color(0xFF1D1D1F),
     val ink: Color,
     val slate: Color,
     val canvas: Color,
     val surface: Color,
     val border: Color,
     val muted: Color,
-    val success: Color = Color(0xFF16CB6A),
-    val danger: Color = Color(0xFFF05252),
-    val info: Color = Color(0xFF2347E8),
-    val warning: Color = Color(0xFFFFB020),
+    val success: Color,
+    val danger: Color,
+    val info: Color,
+    val warning: Color,
     val isDark: Boolean,
 )
 
 val LightBrand = BrandColors(
-    ink = Color(0xFF141E32), slate = Color(0xFF334155), canvas = Color(0xFFF4F5F8),
-    surface = Color(0xFFFFFFFF), border = Color(0xFFEDF0F4), muted = Color(0xFF64748B), isDark = false,
+    primary = Color(0xFF0071E3), yellow = Color(0xFFFFCC00),
+    ink = Color(0xFF1D1D1F), slate = Color(0xFF424245), canvas = Color(0xFFF5F5F7),
+    surface = Color(0xFFFFFFFF), border = Color(0xFFE5E5EA), muted = Color(0xFF6E6E73),
+    success = Color(0xFF248A3D), danger = Color(0xFFD70015), info = Color(0xFF0066CC), warning = Color(0xFFB25000),
+    isDark = false,
 )
 
 val DarkBrand = BrandColors(
-    ink = Color(0xFFF2F2F7), slate = Color(0xFFCBD5E1), canvas = Color(0xFF000000),
-    surface = Color(0xFF1C1C1E), border = Color(0xFF2C2C2E), muted = Color(0xFF94A3B8), isDark = true,
+    primary = Color(0xFF0A84FF), yellow = Color(0xFFFFD60A),
+    ink = Color(0xFFF5F5F7), slate = Color(0xFFD1D1D6), canvas = Color(0xFF000000),
+    surface = Color(0xFF1C1C1E), border = Color(0xFF2C2C2E), muted = Color(0xFFA1A1A6),
+    success = Color(0xFF30D158), danger = Color(0xFFFF6961), info = Color(0xFF2997FF), warning = Color(0xFFFFB340),
+    isDark = true,
 )
 
 val LocalBrand = staticCompositionLocalOf { LightBrand }
 
-/** Shortcut: `Brand.yellow` inside composables. */
+/** Shortcut: `Brand.primary` inside composables. */
 val Brand: BrandColors @Composable get() = LocalBrand.current
 
 /** Spacing and corner radii, same as iOS. */
@@ -66,23 +79,29 @@ object Spacing {
 }
 
 object Radius {
-    val card = 16.dp
-    val control = 12.dp
+    val card = 22.dp
+    val control = 14.dp
+    /** Buttons are pills: half of any height. */
+    val pill = 999.dp
 }
 
-val Poppins = FontFamily(
-    Font(R.font.poppins_regular, FontWeight.Normal),
-    Font(R.font.poppins_medium, FontWeight.Medium),
-    Font(R.font.poppins_semibold, FontWeight.SemiBold),
-    Font(R.font.poppins_bold, FontWeight.Bold),
+/** Inter (SIL Open Font License, see third_party/inter/LICENSE.txt). */
+val Inter = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
 )
 
-/** Poppins text styles by size, like iOS `AppFont.semibold(16)`. */
+/** Slightly tight tracking, more so for big text, like Apple's type. */
+private fun tracking(size: Int) = if (size >= 20) (-0.02 * size).sp else (-0.01 * size).sp
+
+/** Inter text styles by size, like iOS `AppFont.semibold(16)`. */
 object AppFont {
-    fun regular(size: Int) = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Normal, fontSize = size.sp)
-    fun medium(size: Int) = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Medium, fontSize = size.sp)
-    fun semibold(size: Int) = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.SemiBold, fontSize = size.sp)
-    fun bold(size: Int) = TextStyle(fontFamily = Poppins, fontWeight = FontWeight.Bold, fontSize = size.sp)
+    fun regular(size: Int) = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = size.sp, letterSpacing = tracking(size))
+    fun medium(size: Int) = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = size.sp, letterSpacing = tracking(size))
+    fun semibold(size: Int) = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = size.sp, letterSpacing = tracking(size))
+    fun bold(size: Int) = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Bold, fontSize = size.sp, letterSpacing = tracking(size))
 }
 
 /** Status colours, same mapping as iOS `TripStatus.color`. */
@@ -127,30 +146,30 @@ fun CaptainTheme(content: @Composable () -> Unit) {
     val brand = if (dark) DarkBrand else LightBrand
     val scheme = if (dark) {
         darkColorScheme(
-            primary = brand.yellow, onPrimary = brand.onYellow, background = brand.canvas, onBackground = brand.ink,
+            primary = brand.primary, onPrimary = brand.onPrimary, background = brand.canvas, onBackground = brand.ink,
             surface = brand.surface, onSurface = brand.ink, surfaceVariant = brand.surface, onSurfaceVariant = brand.muted,
             outline = brand.border, error = brand.danger, secondary = brand.info,
         )
     } else {
         lightColorScheme(
-            primary = brand.yellow, onPrimary = brand.onYellow, background = brand.canvas, onBackground = brand.ink,
+            primary = brand.primary, onPrimary = brand.onPrimary, background = brand.canvas, onBackground = brand.ink,
             surface = brand.surface, onSurface = brand.ink, surfaceVariant = brand.surface, onSurfaceVariant = brand.muted,
             outline = brand.border, error = brand.danger, secondary = brand.info,
         )
     }
     val base = Typography()
     val typography = Typography(
-        displayLarge = base.displayLarge.copy(fontFamily = Poppins),
-        headlineLarge = base.headlineLarge.copy(fontFamily = Poppins),
-        headlineMedium = base.headlineMedium.copy(fontFamily = Poppins),
-        titleLarge = base.titleLarge.copy(fontFamily = Poppins, fontWeight = FontWeight.SemiBold),
-        titleMedium = base.titleMedium.copy(fontFamily = Poppins, fontWeight = FontWeight.SemiBold),
-        bodyLarge = base.bodyLarge.copy(fontFamily = Poppins),
-        bodyMedium = base.bodyMedium.copy(fontFamily = Poppins),
-        bodySmall = base.bodySmall.copy(fontFamily = Poppins),
-        labelLarge = base.labelLarge.copy(fontFamily = Poppins, fontWeight = FontWeight.SemiBold),
-        labelMedium = base.labelMedium.copy(fontFamily = Poppins),
-        labelSmall = base.labelSmall.copy(fontFamily = Poppins),
+        displayLarge = base.displayLarge.copy(fontFamily = Inter),
+        headlineLarge = base.headlineLarge.copy(fontFamily = Inter),
+        headlineMedium = base.headlineMedium.copy(fontFamily = Inter),
+        titleLarge = base.titleLarge.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+        titleMedium = base.titleMedium.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+        bodyLarge = base.bodyLarge.copy(fontFamily = Inter),
+        bodyMedium = base.bodyMedium.copy(fontFamily = Inter),
+        bodySmall = base.bodySmall.copy(fontFamily = Inter),
+        labelLarge = base.labelLarge.copy(fontFamily = Inter, fontWeight = FontWeight.SemiBold),
+        labelMedium = base.labelMedium.copy(fontFamily = Inter),
+        labelSmall = base.labelSmall.copy(fontFamily = Inter),
     )
     CompositionLocalProvider(LocalBrand provides brand) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

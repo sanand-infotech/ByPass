@@ -197,8 +197,8 @@ private fun ProfileHeader(user: DbUser, modifier: Modifier = Modifier) {
     val active = user.isActive ?: true
     Card(modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.l), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(72.dp).background(Brand.yellow, CircleShape), contentAlignment = Alignment.Center) {
-                Text(initials(user.name), style = AppFont.bold(26), color = Brand.onYellow)
+            Box(Modifier.size(72.dp).background(Brand.primary, CircleShape), contentAlignment = Alignment.Center) {
+                Text(initials(user.name), style = AppFont.bold(26), color = Brand.onPrimary)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(user.name ?: "Driver", style = AppFont.bold(21), color = Brand.ink, maxLines = 2)
@@ -319,8 +319,8 @@ private fun VehicleCard(vehicle: DbVehicle, modifier: Modifier = Modifier) {
     Card(modifier.fillMaxWidth().testTag("vehicle-${vehicle.id}")) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.m), verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(44.dp).background(Brand.yellow, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.AirportShuttle, null, Modifier.size(22.dp), tint = Brand.onYellow)
+                Box(Modifier.size(44.dp).background(Brand.primary, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.AirportShuttle, null, Modifier.size(22.dp), tint = Brand.onPrimary)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(title, style = AppFont.semibold(16), color = Brand.ink)
@@ -409,8 +409,8 @@ private fun LinksCard(user: DbUser, onDocuments: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(34.dp).background(Brand.yellow, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Folder, null, Modifier.size(18.dp), tint = Brand.onYellow)
+            Box(Modifier.size(34.dp).background(Brand.primary, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Folder, null, Modifier.size(18.dp), tint = Brand.onPrimary)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("My Documents", style = AppFont.semibold(15), color = Brand.ink)

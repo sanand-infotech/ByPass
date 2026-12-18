@@ -55,7 +55,7 @@ fun RootScreen() {
                         Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
                     ) {
-                        CircularProgressIndicator(color = Brand.yellow)
+                        CircularProgressIndicator(color = Brand.primary)
                         Text("Loading your profile…", style = AppFont.regular(14), color = Brand.muted)
                     }
                 } else {

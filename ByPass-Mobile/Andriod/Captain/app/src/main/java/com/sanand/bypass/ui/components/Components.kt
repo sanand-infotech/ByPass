@@ -72,8 +72,8 @@ fun PrimaryButton(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val haptics = LocalHapticFeedback.current
-    val container = if (destructive) Brand.danger else Brand.yellow
-    val content = if (destructive) Color.White else Brand.onYellow
+    val container = if (destructive) Brand.danger else Brand.primary
+    val content = if (destructive) Color.White else Brand.onPrimary
     Button(
         onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -81,7 +81,7 @@ fun PrimaryButton(
         },
         enabled = enabled && !busy,
         interactionSource = interaction,
-        shape = RoundedCornerShape(Radius.control),
+        shape = RoundedCornerShape(Radius.pill),
         colors = ButtonDefaults.buttonColors(
             containerColor = container, contentColor = content,
             disabledContainerColor = container.copy(alpha = 0.45f), disabledContentColor = content.copy(alpha = 0.7f),
@@ -109,7 +109,7 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
         onClick = onClick,
         enabled = enabled,
         interactionSource = interaction,
-        shape = RoundedCornerShape(Radius.control),
+        shape = RoundedCornerShape(Radius.pill),
         border = BorderStroke(1.dp, Brand.border),
         colors = ButtonDefaults.outlinedButtonColors(containerColor = Brand.surface, contentColor = tint),
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).scale(if (pressed) 0.98f else 1f),
@@ -205,7 +205,7 @@ fun EmptyState(
     }
 }
 
-/** Standard top bar: centred title in Poppins, optional back arrow and actions, canvas background. */
+/** Standard top bar: centred title in Inter, optional back arrow and actions, canvas background. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaptainTopBar(
@@ -234,7 +234,7 @@ fun BusyOverlay(text: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Spacing.m),
         ) {
-            CircularProgressIndicator(color = Brand.yellow)
+            CircularProgressIndicator(color = Brand.primary)
             Text(text, style = AppFont.medium(14), color = Brand.ink)
         }
     }

@@ -113,8 +113,8 @@ internal fun ShiftDateRangeSheet(
                         shape = SegmentedButtonDefaults.itemShape(index, 2),
                         icon = {},
                         colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = Brand.yellow,
-                            activeContentColor = Brand.onYellow,
+                            activeContainerColor = Brand.primary,
+                            activeContentColor = Brand.onPrimary,
                             activeBorderColor = Brand.border,
                             inactiveContainerColor = Brand.surface,
                             inactiveContentColor = Brand.slate,

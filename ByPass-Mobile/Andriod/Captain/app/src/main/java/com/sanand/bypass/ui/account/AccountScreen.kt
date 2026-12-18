@@ -149,8 +149,8 @@ fun AccountScreen() {
 
             GroupSection(modifier = Modifier.appear(40)) {
                 ListRow(onClick = { navigator.openProfile() }, modifier = Modifier.testTag("account-profile-header")) {
-                    Box(Modifier.size(58.dp).background(Brand.yellow, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(initials(user.name), style = AppFont.bold(20), color = Brand.onYellow)
+                    Box(Modifier.size(58.dp).background(Brand.primary, CircleShape), contentAlignment = Alignment.Center) {
+                        Text(initials(user.name), style = AppFont.bold(20), color = Brand.onPrimary)
                     }
                     Column(Modifier.weight(1f).padding(vertical = Spacing.xs), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(user.name ?: "Driver", style = AppFont.semibold(17), color = Brand.ink)

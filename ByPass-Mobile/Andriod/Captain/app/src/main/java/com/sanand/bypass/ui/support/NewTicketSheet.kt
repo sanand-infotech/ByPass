@@ -438,7 +438,7 @@ private fun InputText(
             value = value,
             onValueChange = onChange,
             textStyle = style.copy(color = Brand.ink),
-            cursorBrush = SolidColor(Brand.yellow),
+            cursorBrush = SolidColor(Brand.primary),
             singleLine = singleLine,
             minLines = minLines,
             maxLines = if (singleLine) 1 else maxLines,

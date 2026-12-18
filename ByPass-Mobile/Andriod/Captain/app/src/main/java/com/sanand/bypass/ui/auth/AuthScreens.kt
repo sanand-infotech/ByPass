@@ -141,7 +141,7 @@ fun LoginScreen(message: String?) {
                 .height(340.dp)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Brand.yellow.copy(alpha = if (Brand.isDark) 0.18f else 0.28f), Color.Transparent)
+                        listOf(Brand.primary.copy(alpha = if (Brand.isDark) 0.18f else 0.28f), Color.Transparent)
                     )
                 )
         )
@@ -162,7 +162,7 @@ fun LoginScreen(message: String?) {
                 Box(
                     Modifier
                         .size(52.dp)
-                        .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = Brand.yellow.copy(alpha = 0.5f))
+                        .shadow(8.dp, RoundedCornerShape(16.dp), spotColor = Brand.primary.copy(alpha = 0.5f))
                         .clip(RoundedCornerShape(16.dp))
                         .background(Color.White),
                     contentAlignment = Alignment.Center,
@@ -217,7 +217,7 @@ fun LoginScreen(message: String?) {
                     Text(
                         "Forgot password?",
                         style = AppFont.medium(13),
-                        color = if (Brand.isDark) Brand.yellow else Brand.info,
+                        color = if (Brand.isDark) Brand.primary else Brand.info,
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .clickable(enabled = !busy, role = Role.Button) { focus.clearFocus(); resetting = true }
@@ -317,7 +317,7 @@ fun LoginScreen(message: String?) {
                         .testTag("explore-demo"),
                 ) {
                     Box(
-                        Modifier.size(40.dp).clip(CircleShape).background(Brand.yellow.copy(alpha = 0.18f)),
+                        Modifier.size(40.dp).clip(CircleShape).background(Brand.primary.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Filled.PlayArrow, null, tint = Brand.ink, modifier = Modifier.size(22.dp))
@@ -386,7 +386,7 @@ private fun LoginField(
         keyboardActions = keyboardActions,
         shape = RoundedCornerShape(Radius.control),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = Brand.yellow,
+            focusedBorderColor = Brand.primary,
             unfocusedBorderColor = Color.Transparent,
             focusedContainerColor = Brand.canvas,
             unfocusedContainerColor = Brand.canvas,

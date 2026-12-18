@@ -162,7 +162,7 @@ fun PasswordResetScreen(initialEmail: String, onClose: () -> Unit) {
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Brand.yellow, unfocusedBorderColor = Brand.border,
+        focusedBorderColor = Brand.primary, unfocusedBorderColor = Brand.border,
         focusedContainerColor = Brand.surface, unfocusedContainerColor = Brand.surface, cursorColor = Brand.ink,
         focusedLabelColor = Brand.ink, unfocusedLabelColor = Brand.muted,
     )

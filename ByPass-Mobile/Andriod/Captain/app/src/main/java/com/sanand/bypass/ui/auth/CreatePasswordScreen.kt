@@ -94,7 +94,7 @@ fun CreatePasswordScreen(user: DbUser) {
     }
 
     val colors = OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = Brand.yellow, unfocusedBorderColor = Brand.border,
+        focusedBorderColor = Brand.primary, unfocusedBorderColor = Brand.border,
         focusedContainerColor = Brand.surface, unfocusedContainerColor = Brand.surface, cursorColor = Brand.ink,
         focusedLabelColor = Brand.ink, unfocusedLabelColor = Brand.muted,
     )
@@ -118,7 +118,7 @@ fun CreatePasswordScreen(user: DbUser) {
             .testTag("create-password"),
         verticalArrangement = Arrangement.spacedBy(Spacing.l),
     ) {
-        Icon(Icons.Filled.Lock, null, Modifier.size(40.dp), tint = Brand.yellow)
+        Icon(Icons.Filled.Lock, null, Modifier.size(40.dp), tint = Brand.primary)
         Text("Create your password", style = AppFont.bold(24), color = Brand.ink)
         Text(
             "Welcome${user.name?.let { ", ${it.substringBefore(' ')}" } ?: ""}! You signed in with a temporary password. " +

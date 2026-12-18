@@ -64,8 +64,8 @@ fun OnlineBar(
     }
 
     val dot by animateColorAsState(if (isDriving) Brand.success else Brand.muted, Motion.snappy(), label = "dot")
-    val buttonFill by animateColorAsState(if (isDriving) Brand.canvas else Brand.yellow, Motion.snappy(), label = "fill")
-    val buttonText by animateColorAsState(if (isDriving) Brand.ink else Brand.onYellow, Motion.snappy(), label = "text")
+    val buttonFill by animateColorAsState(if (isDriving) Brand.canvas else Brand.primary, Motion.snappy(), label = "fill")
+    val buttonText by animateColorAsState(if (isDriving) Brand.ink else Brand.onPrimary, Motion.snappy(), label = "text")
 
     Column(
         modifier
@@ -133,11 +133,11 @@ fun LocationIssueBanner(driving: DrivingController, modifier: Modifier = Modifie
             Text(driving.message.orEmpty(), style = AppFont.medium(12), color = Brand.ink, modifier = Modifier.weight(1f))
             Box(
                 Modifier
-                    .background(Brand.yellow, CircleShape)
+                    .background(Brand.primary, CircleShape)
                     .pressable(onClick = { driving.clearMessage(); requestLocation { driving.startDriving() } })
                     .padding(horizontal = Spacing.m, vertical = Spacing.xs + 2.dp),
             ) {
-                Text("Retry", style = AppFont.semibold(13), color = Brand.onYellow)
+                Text("Retry", style = AppFont.semibold(13), color = Brand.onPrimary)
             }
         }
     }

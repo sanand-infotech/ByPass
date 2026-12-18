@@ -153,7 +153,7 @@ fun TripRunScreen(tripId: Long) {
     if (trip == null) {
         Box(Modifier.fillMaxSize().background(Brand.canvas), contentAlignment = Alignment.Center) {
             if (trips.state is TripsViewModel.State.Loading || trips.state is TripsViewModel.State.Loading) {
-                CircularProgressIndicator(color = Brand.yellow)
+                CircularProgressIndicator(color = Brand.primary)
             } else {
                 EmptyState(
                     title = "Trip not found",
@@ -540,7 +540,7 @@ private fun Header(model: TripRunModel) {
             Box(
                 Modifier
                     .size(48.dp)
-                    .background(Brand.yellow, CircleShape)
+                    .background(Brand.primary, CircleShape)
                     .pressable({
                         runCatching {
                             context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -549,7 +549,7 @@ private fun Header(model: TripRunModel) {
                     .semantics { contentDescription = "Call passenger" },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Phone, null, Modifier.size(20.dp), tint = Brand.onYellow)
+                Icon(Icons.Filled.Phone, null, Modifier.size(20.dp), tint = Brand.onPrimary)
             }
         }
     }
@@ -593,18 +593,18 @@ private fun StepRow(
         previous = state
     }
     val fill by animateColorAsState(
-        when (state) { StepState.Done -> Brand.success; StepState.Active -> Brand.yellow; StepState.Upcoming -> Brand.border },
+        when (state) { StepState.Done -> Brand.success; StepState.Active -> Brand.primary; StepState.Upcoming -> Brand.border },
         label = "marker",
     )
     val lineColor by animateColorAsState(if (state == StepState.Done) Brand.success else Brand.border, label = "line")
-    val strokeColor by animateColorAsState(if (state == StepState.Active) Brand.yellow else Brand.border, label = "stroke")
+    val strokeColor by animateColorAsState(if (state == StepState.Active) Brand.primary else Brand.border, label = "stroke")
     val rowAlpha by animateFloatAsState(if (state == StepState.Upcoming) 0.55f else 1f, label = "alpha")
 
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Column(Modifier.width(32.dp).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.padding(top = Spacing.l).size(32.dp), contentAlignment = Alignment.Center) {
                 if (state == StepState.Active) {
-                    PulseRings(Brand.yellow, Modifier.wrapContentSize(unbounded = true), size = 32.dp, count = 1, periodMs = 2200)
+                    PulseRings(Brand.primary, Modifier.wrapContentSize(unbounded = true), size = 32.dp, count = 1, periodMs = 2200)
                 }
                 Box(Modifier.size(32.dp).background(fill, CircleShape))
                 AnimatedContent(
@@ -614,7 +614,7 @@ private fun StepRow(
                 ) { s ->
                     when (s) {
                         StepState.Done -> Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Color.White)
-                        StepState.Active -> Text("$number", style = AppFont.bold(14), color = Brand.onYellow)
+                        StepState.Active -> Text("$number", style = AppFont.bold(14), color = Brand.onPrimary)
                         StepState.Upcoming -> Text("$number", style = AppFont.semibold(14), color = Brand.muted)
                     }
                 }
@@ -1013,7 +1013,7 @@ private fun Star(star: Int, rating: Int, onClick: () -> Unit) {
     Icon(
         if (selected) Icons.Filled.Star else Icons.Outlined.StarBorder,
         "$star star${if (star == 1) "" else "s"}",
-        tint = if (selected) Brand.yellow else Brand.border,
+        tint = if (selected) Brand.primary else Brand.border,
         modifier = Modifier.size(36.dp).scale(base * bounce.value).pressable(onClick),
     )
 }

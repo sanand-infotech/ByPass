@@ -295,9 +295,9 @@ private fun BubbleView(bubble: Bubble) {
             Text(
                 bubble.body,
                 style = AppFont.regular(15),
-                color = if (bubble.fromOffice) Brand.ink else Brand.onYellow,
+                color = if (bubble.fromOffice) Brand.ink else Brand.onPrimary,
                 modifier = Modifier
-                    .background(if (bubble.fromOffice) Brand.surface else Brand.yellow, shape)
+                    .background(if (bubble.fromOffice) Brand.surface else Brand.primary, shape)
                     .then(if (bubble.fromOffice) Modifier.border(1.dp, Brand.border, shape) else Modifier)
                     .padding(Spacing.m),
             )
@@ -338,7 +338,7 @@ private fun Composer(
                     value = reply,
                     onValueChange = onReplyChange,
                     textStyle = AppFont.regular(15).copy(color = Brand.ink),
-                    cursorBrush = SolidColor(Brand.yellow),
+                    cursorBrush = SolidColor(Brand.primary),
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth().testTag("ticket-reply-field"),
                 )
@@ -347,16 +347,16 @@ private fun Composer(
                 Modifier
                     .size(40.dp)
                     .alpha(if (canSend) 1f else 0.4f)
-                    .background(Brand.yellow, CircleShape)
+                    .background(Brand.primary, CircleShape)
                     .pressable(onSend, enabled = canSend)
                     .semantics { contentDescription = "Send reply" }
                     .testTag("ticket-send"),
                 contentAlignment = Alignment.Center,
             ) {
                 if (sending) {
-                    CircularProgressIndicator(Modifier.size(18.dp), color = Brand.onYellow, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(18.dp), color = Brand.onPrimary, strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Filled.ArrowUpward, null, Modifier.size(20.dp), tint = Brand.onYellow)
+                    Icon(Icons.Filled.ArrowUpward, null, Modifier.size(20.dp), tint = Brand.onPrimary)
                 }
             }
         }

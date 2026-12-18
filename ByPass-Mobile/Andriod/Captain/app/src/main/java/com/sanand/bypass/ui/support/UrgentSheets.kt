@@ -144,7 +144,7 @@ fun TripEmergencySheet(
                 Switch(
                     checked = needsReplacement,
                     onCheckedChange = { needsReplacement = it },
-                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.yellow, checkedThumbColor = Brand.onYellow),
+                    colors = SwitchDefaults.colors(checkedTrackColor = Brand.primary, checkedThumbColor = Brand.onPrimary),
                     modifier = Modifier.testTag("emergency-replacement"),
                 )
             }
@@ -280,7 +280,7 @@ private fun ChoiceRow(title: String, selected: Boolean, tag: String, onClick: ()
             if (selected) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
             null,
             Modifier.size(22.dp),
-            tint = if (selected) Brand.yellow else Brand.muted,
+            tint = if (selected) Brand.primary else Brand.muted,
         )
         Text(title, style = AppFont.regular(15), color = Brand.ink, modifier = Modifier.weight(1f))
     }

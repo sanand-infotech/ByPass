@@ -107,7 +107,7 @@ fun EarningsScreen(backend: EarningsSummaryBackend = remember { EarningsSummaryB
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(Spacing.m, Alignment.CenterVertically),
                 ) {
-                    CircularProgressIndicator(color = Brand.yellow)
+                    CircularProgressIndicator(color = Brand.primary)
                     Text("Loading earnings…", style = AppFont.regular(14), color = Brand.muted)
                 }
                 is EarningsLoad.Failed -> Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.Center) {

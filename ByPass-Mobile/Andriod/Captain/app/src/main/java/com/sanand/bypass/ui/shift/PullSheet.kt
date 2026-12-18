@@ -285,7 +285,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
                     SectionLabel("ODOMETER")
                     val borderColor = when {
                         odometerProblem != null -> Brand.danger
-                        odometerFocused -> Brand.yellow
+                        odometerFocused -> Brand.primary
                         else -> Color.Transparent
                     }
                     Row(
@@ -445,7 +445,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
 
             // Save bar.
             // Same style for pull-out and pull-in: readable in light and dark.
-            val onSave = Brand.onYellow
+            val onSave = Brand.onPrimary
             Box(Modifier.fillMaxWidth().background(Brand.surface).padding(horizontal = Spacing.l, vertical = Spacing.m)) {
                 Box(
                     Modifier
@@ -453,7 +453,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
                         .heightIn(min = 52.dp)
                         .alpha(if (canSave || isSaving) 1f else 0.45f)
                         .pressable(onClick = ::save, enabled = canSave)
-                        .background(Brand.yellow, RoundedCornerShape(Radius.control))
+                        .background(Brand.primary, RoundedCornerShape(Radius.pill))
                         .testTag("pull-save"),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -496,9 +496,9 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
                         state = pickerState,
                         colors = TimePickerDefaults.colors(
                             clockDialColor = Brand.canvas,
-                            selectorColor = Brand.yellow,
-                            timeSelectorSelectedContainerColor = Brand.yellow.copy(alpha = 0.35f),
-                            periodSelectorSelectedContainerColor = Brand.yellow.copy(alpha = 0.35f),
+                            selectorColor = Brand.primary,
+                            timeSelectorSelectedContainerColor = Brand.primary.copy(alpha = 0.35f),
+                            periodSelectorSelectedContainerColor = Brand.primary.copy(alpha = 0.35f),
                         ),
                     )
                     Text("Only change this if you forgot to record it on time.", style = AppFont.regular(12), color = Brand.muted)
