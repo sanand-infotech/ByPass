@@ -12,7 +12,7 @@ Android app (`../../Andriod/ByPass`). [`FEATURES.md`](FEATURES.md) maps every sc
 
 ```sh
 brew install xcodegen
-cd IOS/Caption
+cd IOS/ByPass
 cp Config/Secrets.example.xcconfig Config/Secrets.xcconfig   # then fill in SUPABASE_URL and SUPABASE_ANON_KEY
 xcodegen generate                                            # creates ByPass.xcodeproj
 open ByPass.xcodeproj

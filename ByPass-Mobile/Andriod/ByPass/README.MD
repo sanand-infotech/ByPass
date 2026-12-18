@@ -1,7 +1,7 @@
 # ByPass — Android
 
 Native Jetpack Compose driver app. It uses the same Supabase backend as the Flutter app (`routeme/user`) and
-the iOS app (`../../IOS/Caption`). Screens, wording and statuses match iOS; when in doubt, the iOS source is
+the iOS app (`../../IOS/ByPass`). Screens, wording and statuses match iOS; when in doubt, the iOS source is
 the reference.
 
 - Kotlin 2.5, Jetpack Compose (Material 3), Java 17
