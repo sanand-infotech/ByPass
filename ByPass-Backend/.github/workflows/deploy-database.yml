@@ -24,6 +24,22 @@ on:
           # Generated from supabase/migrations by `node scripts/sync-workflow-options.mjs`.
           # BEGIN GENERATED: migrations
           - latest
+          - 20261228000100_mobility_quick_dispatch
+          - 20261227000100_mobility_ride_search
+          - 20261226000100_mobility_admin_documents
+          - 20261225000400_mobility_functions
+          - 20261225000300_mobility_chat_support
+          - 20261225000200_mobility_trips
+          - 20261225000100_mobility_foundation
+          - 20261224000100_driver_earnings_approved_totals
+          - 20261223000100_closest_driver_pickup
+          - 20261222000100_push_preferences
+          - 20261221000100_fix_update_trip_route
+          - 20261220000100_platform_org_management
+          - 20261219000100_platform_admins
+          - 20261218000100_bypass_india_defaults
+          - 20261217000100_org_profile_access_and_source_billing
+          - 20261216000100_public_form_submissions
           - 20261215000100_org_metrics_and_revenue_share
           - 20261213000600_portal_email_exists
           - 20261213000500_notifications_tracking_shifts

@@ -293,10 +293,10 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** the same flow works on Android (done on the emulator against the local stack: offer, book, start, wrong and right code, drop, cancel and rebook, live tracking)
 
 ### Day 9: Quick Ride, backend
-- [ ] Fare estimate, request, PostGIS matching
-- [ ] Dispatch edge function + push, offers with expiry, first-accept-wins lock
-- [ ] Realtime status
-- **Done when:** simulated pilots receive and accept requests, with no double accepts under load
+- [x] Fare estimate, request, PostGIS matching (`/estimate`, `/requests`, `mobility.nearby_pilots`)
+- [x] Dispatch + push, offers with expiry, first-accept-wins lock (5 s cron in the database; `mobility-push` edge function sends FCM from an outbox)
+- [x] Realtime status (private channels `mobility:pilot:<id>` and `mobility:request:<id>`)
+- **Done when:** simulated pilots receive and accept requests, with no double accepts under load (done locally: 15 simulated pilots, 10 passengers; the race and a load run of 1,000+ accept calls gave exactly one winner per request; 47 API checks, 17 Realtime checks and the push pipeline all pass)
 
 ### Day 10: Quick Ride, mobile
 - [ ] Android pilot availability and incoming-request screen
