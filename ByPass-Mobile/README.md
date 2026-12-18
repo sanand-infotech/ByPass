@@ -6,8 +6,8 @@ Supabase project and the ByPass portal's `/api/v1` REST API, so users see the sa
 
 | Folder | Platform | Stack | Bundle / application ID |
 |---|---|---|---|
-| [`IOS/Caption`](IOS/Caption/README.md) | iOS 17+ | Swift 6, SwiftUI, XcodeGen | `com.sanand.bypass` |
-| [`Andriod/Captain`](Andriod/Captain/README.MD) | Android 8.0+ (API 26) | Kotlin, Jetpack Compose | `com.sanand.bypass` |
+| [`IOS/ByPass`](IOS/ByPass/README.md) | iOS 17+ | Swift 6, SwiftUI, XcodeGen | `com.sanand.bypass` |
+| [`Andriod/ByPass`](Andriod/ByPass/README.MD) | Android 8.0+ (API 26) | Kotlin, Jetpack Compose | `com.sanand.bypass` |
 | `Andriod/Ubtr` | Android | Separate app, not covered here | — |
 
 Both apps are built feature for feature, with the same screens, wording, statuses and backend calls.
@@ -48,8 +48,8 @@ When you change one, make the same change in the other.
 
 - Supabase project shared with `routeme/user` (Flutter) and `routeme/desktopadmin` (office console).
 - Keys live only in git-ignored files:
-  - iOS: `IOS/Caption/Config/Secrets.xcconfig`
-  - Android: `Andriod/Captain/local.properties`
+  - iOS: `IOS/ByPass/Config/Secrets.xcconfig`
+  - Android: `Andriod/ByPass/local.properties`
   - Never commit them.
 
 **Database migrations the apps need.** They are in `routeme/desktopadmin/` and are applied by hand in the Supabase SQL editor; try them on a test database first.
@@ -78,7 +78,7 @@ platform's README for the launch flags.
 
 - Create Firebase apps for `com.sanand.bypass` (iOS) and `com.sanand.bypass` (Android).
 - Download the config files:
-  - `GoogleService-Info.plist` → `IOS/Caption/Sources/App/`
-  - `google-services.json` → `Andriod/Captain/app/`
+  - `GoogleService-Info.plist` → `IOS/ByPass/Sources/App/`
+  - `google-services.json` → `Andriod/ByPass/app/`
 - Upload an APNs key to Firebase and enable the Push capability for the iOS app.
 - The FCM token is saved to `users."fcmToken"` and cleared when the driver signs out.
