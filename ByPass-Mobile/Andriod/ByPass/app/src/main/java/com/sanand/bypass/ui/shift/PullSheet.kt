@@ -1,5 +1,6 @@
 package com.sanand.bypass.ui.shift
 
+import com.sanand.bypass.core.Distance
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -177,7 +178,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
             if (type == PullType.PullIn) "Lower than your pull-out reading (${startOdometer.toLong()})."
             else "Lower than your last pull-in reading (${startOdometer.toLong()})."
         type == PullType.PullIn && startOdometer != null && odometerValue - startOdometer > 1_000 ->
-            "That is over 1,000 miles since pull-out. Please check it."
+            "That is over 1,000 km since pull-out. Please check it."
         else -> null
     }
     val canSave = shift != null && odometerValue != null && odometerProblem == null &&
@@ -327,7 +328,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
                                     .testTag("odometer-field"),
                             )
                         }
-                        Text("mi", style = AppFont.medium(15), color = Brand.muted)
+                        Text(Distance.UNIT, style = AppFont.medium(15), color = Brand.muted)
                     }
                     when {
                         odometerProblem != null ->
@@ -336,7 +337,7 @@ fun PullSheet(type: PullType, onDismiss: () -> Unit, onSaved: (PullType) -> Unit
                             Text("Your last pull-in reading was ${startOdometer.toLong()}.", style = AppFont.regular(12), color = Brand.muted)
                         type == PullType.PullIn && startOdometer != null && odometerValue != null ->
                             Text(
-                                "Shift distance: ${(odometerValue - startOdometer).toLong()} mi (pull-out reading ${startOdometer.toLong()})",
+                                "Shift distance: ${(odometerValue - startOdometer).toLong()} ${Distance.UNIT} (pull-out reading ${startOdometer.toLong()})",
                                 style = AppFont.medium(12), color = Brand.success,
                             )
                         type == PullType.PullIn && startOdometer != null ->

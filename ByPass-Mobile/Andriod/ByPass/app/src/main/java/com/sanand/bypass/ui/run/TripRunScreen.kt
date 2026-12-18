@@ -1,5 +1,6 @@
 package com.sanand.bypass.ui.run
 
+import com.sanand.bypass.core.Distance
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -263,7 +264,7 @@ private fun TripRunContent(model: TripRunModel) {
                     }
                 },
                 actions = {
-                    // Breakdown, accident or any emergency mid-trip: 911, or an urgent ticket with location.
+                    // Breakdown, accident or any emergency mid-trip: 112, or an urgent ticket with location.
                     if (support != null && model.outcome == null) {
                         IconButton(onClick = { showEmergency = true }, modifier = Modifier.testTag("run-emergency")) {
                             Icon(Icons.Filled.Sos, "Emergency or breakdown", tint = Brand.danger)
@@ -877,7 +878,7 @@ private fun SummaryStage(model: TripRunModel, png: ByteArray?, onComplete: () ->
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Pickup → drop-off", style = AppFont.medium(13), color = Brand.muted)
-                Text(String.format(Locale.US, "%.2f mi", model.measuredMiles ?: 0.0), style = AppFont.bold(34), color = Brand.ink)
+                Text(Distance.text(model.measuredMiles ?: 0.0, decimals = 2), style = AppFont.bold(34), color = Brand.ink)
                 Text(
                     when (model.distanceSource) {
                         TripRunModel.DistanceSource.Gps -> "Measured from your GPS route, from pickup to your drop-off location."
@@ -911,7 +912,7 @@ private fun SummaryStage(model: TripRunModel, png: ByteArray?, onComplete: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Icon(Icons.Filled.Warning, null, Modifier.size(18.dp), tint = Brand.warning)
             Text(
-                "No route or location was available for this leg, so 0 miles will be saved. Turn on Location for ByPass to record mileage.",
+                "No route or location was available for this leg, so 0 km will be saved. Turn on Location for ByPass to record the distance.",
                 style = AppFont.regular(13), color = Brand.warning,
             )
         }

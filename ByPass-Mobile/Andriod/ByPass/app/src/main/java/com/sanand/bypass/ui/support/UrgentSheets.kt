@@ -56,7 +56,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
- * Mid-trip help: call 911, or tell the office right away (breakdown, flat tyre, accident, medical, safety).
+ * Mid-trip help: call 112, or tell the office right away (breakdown, flat tyre, accident, medical, safety).
  * Sent as an urgent support ticket tied to the trip, with the driver's location and whether the passenger is on
  * board, so dispatch can send a replacement vehicle.
  */
@@ -92,7 +92,7 @@ fun TripEmergencySheet(
         ) {
             Text("Need help?", style = AppFont.bold(24), color = Brand.ink)
 
-            // 911 first: dials, the driver presses call (no accidental calls).
+            // 112 (India's emergency number) first: dials, the driver presses call (no accidental calls).
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -100,11 +100,11 @@ fun TripEmergencySheet(
                     .border(1.dp, Brand.danger.copy(alpha = 0.4f), RoundedCornerShape(Radius.control))
                     .clickable {
                         runCatching {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:911")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:112")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         }
                     }
                     .padding(Spacing.m)
-                    .testTag("emergency-call-911"),
+                    .testTag("emergency-call-112"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Spacing.m),
             ) {
@@ -112,7 +112,7 @@ fun TripEmergencySheet(
                     Icon(Icons.Filled.Call, null, Modifier.size(20.dp), tint = androidx.compose.ui.graphics.Color.White)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text("Call 911", style = AppFont.semibold(16), color = Brand.danger)
+                    Text("Call 112", style = AppFont.semibold(16), color = Brand.danger)
                     Text("Anyone hurt or in danger? Call first, then tell the office.", style = AppFont.regular(13), color = Brand.ink)
                 }
             }
