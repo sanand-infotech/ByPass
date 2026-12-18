@@ -31,12 +31,13 @@ This is planned as a 15-working-day MVP. The decisions below were settled on day
 ## Decisions
 
 Status as of 18 Dec 2026:
-- **Decided by Sanand:** 2, 3, 9 and 10.
-- **Going ahead with the recommendation:** 1 and 4 to 8, unless Sanand changes them.
+- **Decided by Sanand:** 1, 2, 3, 9 and 10.
+- **Going ahead with the recommendation:** 4 to 8, unless Sanand changes them.
 
-1. **Payments: Razorpay (UPI, cards, wallets) and cash.**
-   - PayPal no longer processes domestic INR payments inside India (since 2021).
-   - Keep PayPal only for international cards later.
+1. **Payments: cash and UPI QR for the MVP; Razorpay later.** *Decided by Sanand.*
+   - At drop-off the pilot's Collect screen shows a UPI QR (a sample QR for now) and the fare.
+   - When the passenger has scanned and paid, or paid cash, the pilot taps Collect and the trip is marked paid.
+   - Razorpay (UPI, cards, wallets) is on hold and comes after the MVP. PayPal no longer processes domestic INR payments inside India (since 2021).
 2. **Super Admin: in the root console** (`ByPass/`, deployed as `bypass-console`). *Decided by Sanand.*
    - All new admin features go there: pilot verification, fare rules, live rides, refunds and disputes, mobility users.
    - The console already calls the portal's platform API (`/api/v1/platform/*`). The new admin APIs are added there as `/api/v1/platform/mobility/*`.
@@ -85,7 +86,7 @@ This comes from a read-only review of:
 | Maps | Ola Maps server-side (directions, distance matrix, autocomplete, geocoding), Stadia tiles; osmdroid (Android), MapKit (iOS) | Traffic-aware ETA, fares and matching |
 | OTP / tracking | `trips.pick_up_otp`, `trip_tracking_links`, driver location history | Same ideas, rebuilt without org scoping |
 | Push / SMS / email | `trips_notifications` (FCM), `send_sms` (Twilio), GoDaddy SMTP | Reuse FCM and SMTP. Firebase for `com.sanand.bypass` still to be created |
-| Payments | Org pay engine only; no gateway | New: Razorpay |
+| Payments | Org pay engine only; no gateway | MVP: cash and UPI QR, confirmed by the pilot. Razorpay later |
 | Mobile | Org-driver app: sign-in, home with trips panel, pull out/in, trips, trip run (steps, no-show, passenger signature), open trips, documents, profile change requests, earnings, support tickets, emergency sheet, demo mode | Keep every feature, redesign it, add Passenger and Pilot modes |
 
 ## Findings that shape the design
@@ -126,7 +127,7 @@ Organization product (unchanged)   mobility module (new)
                   ├─ /api/v1/mobility/*   (new, role-checked on the server)
                   ├─ /api/v1/platform/*   (Super Admin, used by the root console; adds /mobility)
                   └─ edge function: quick-ride dispatch (PostGIS match + FCM)
-Shared: Ola Maps · FCM · GoDaddy SMTP · Supabase Storage · Realtime · Razorpay (new)
+Shared: Ola Maps · FCM · GoDaddy SMTP · Supabase Storage · Realtime · Razorpay (after the MVP)
 ```
 
 ## Database changes (all additive)
@@ -147,7 +148,7 @@ Every table has RLS. State changes are database functions, so seats can't be ove
 | `mobility.parcel_details` | Sender, receiver, phone, size, weight, notes, pickup/delivery photos | Requester and pilot; Super Admin |
 | `mobility.trip_positions` | Live positions during an active ride (kept 30 days) | Rider and pilot of that ride; Super Admin |
 | `mobility.fare_rules` | Per vehicle type and city: base, per km, per minute, minimum | Everyone reads; Super Admin edits |
-| `mobility.payments` | Amount, method (cash, UPI, card), Razorpay ids, status, refunds | Payer and pilot; Super Admin |
+| `mobility.payments` | Amount, method (cash, UPI QR; card later), collected by, status, refunds; Razorpay ids later | Payer and pilot; Super Admin |
 | `mobility.trip_messages` | Chat messages per trip (text, location, voice note), sender, read time | The people on that trip; Super Admin and support |
 | `mobility.audit_log` | Every status change, OTP check and admin action | Super Admin |
 
@@ -232,7 +233,8 @@ Each day ends with code on a feature branch and something to try. Database chang
 - [x] Settle the decisions (above) and record them in this plan
 - [x] Create the `bypass` branch from `main`; feature branches from `bypass`
 - [x] Android: new theme foundation (colours, Inter font, pill buttons, dark mode), with no change to behaviour
-- [ ] Sanand: open Razorpay (test mode), Firebase (Android) and an APNs key (iOS); Apple and Google sign-in keys
+- [ ] Sanand: Firebase project (Android and iOS apps) and an APNs key (iOS); Apple and Google sign-in keys
+- [x] Payments decided: cash and UPI QR for the MVP, Razorpay on hold
 - [ ] Sanand: request a legal review; confirm the launch city and vehicle types
 - **Done when:** decisions are recorded, external accounts are started and the Android app runs with the new theme
 
@@ -294,7 +296,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** a parcel runs end to end, wrong-OTP lockout works, and both sides can chat on a trip
 
 ### Day 12: payments
-- [ ] Cash and Razorpay (test mode): order, checkout on app and web, webhook
+- [ ] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid
 - [ ] Receipts, history, refunds from the root console; pilot earnings view
 - **Done when:** a test payment and a refund are recorded correctly
 
@@ -322,7 +324,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 | Legal (aggregator rules) | Private vehicles carrying paying riders may need permits or state approval | Legal review on day 1; one city first; cost-sharing framing if advised |
 | 15 days for web + Android + iOS | Tight for this scope | MVP scope below; anything at risk moves out instead of being rushed |
 | Push not delivered | Quick Ride offers missed | Firebase/APNs on day 1; the app also listens on Realtime while Quick Ride is on |
-| Payment gateway approval | Razorpay KYC can take days | Start day 1; build in test mode; cash works without it |
+| Payment gateway approval | Razorpay KYC can take days | Not needed for the MVP: cash and UPI QR only |
 | Map API cost | Ola calls on every estimate and match | Cache routes; straight-line pre-filter before the distance matrix; rate limits |
 | Location privacy | Live positions are sensitive | Shared only during an active ride with that rider; deleted after 30 days |
 | Regression in the org product | Existing clients affected | Separate schema; no existing table changed; existing tests before each merge |
@@ -340,10 +342,11 @@ Each day ends with code on a feature branch and something to try. Database chang
 - Quick Ride with nearby matching
 - Parcel delivery with OTP and photos
 - Live tracking and tracking links
-- Cash and Razorpay
+- Cash and UPI QR
 - Root console, portal APIs, Android and iOS
 
 **After the MVP**
+- Razorpay (in-app UPI, cards, wallets)
 - Ratings and reviews
 - Masked calling
 - SOS and trip sharing with trusted contacts
