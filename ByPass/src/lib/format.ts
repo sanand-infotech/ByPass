@@ -122,3 +122,37 @@ export function longDate(iso: string | null): string {
   if (Number.isNaN(d.getTime())) return iso
   return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
 }
+
+export const VERIFICATION_LABEL: Record<string, string> = {
+  draft: "Filling in",
+  submitted: "Waiting for review",
+  approved: "Approved",
+  rejected: "Sent back",
+}
+
+export function verificationTone(v: string): "neutral" | "amber" | "done" | "bad" {
+  return v === "submitted" ? "amber" : v === "approved" ? "done" : v === "rejected" ? "bad" : "neutral"
+}
+
+export const DOCUMENT_LABEL: Record<string, string> = {
+  driving_licence: "Driving licence",
+  photo: "Pilot's photo",
+  vehicle_rc: "Vehicle RC",
+  insurance: "Vehicle insurance",
+}
+
+export const VEHICLE_LABEL: Record<string, string> = { bike: "Bike", auto: "Auto", car: "Car" }
+
+/** 3500 paise → "₹35", 3550 → "₹35.50". */
+export function rupees(paise: number | null | undefined): string {
+  if (paise === null || paise === undefined) return "—"
+  const r = paise / 100
+  return `₹${r.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(r) ? 0 : 2, maximumFractionDigits: 2 })}`
+}
+
+/** "35", "35.5" (rupees, from a form) → 3550 paise; null if it isn't a non-negative amount with at most 2 decimals. */
+export function toPaise(raw: string): number | null {
+  const v = raw.trim()
+  if (!/^\d{1,6}(\.\d{1,2})?$/.test(v)) return null
+  return Math.round(Number(v) * 100)
+}

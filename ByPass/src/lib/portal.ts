@@ -203,3 +203,97 @@ export type TicketDetail = TicketSummary & {
   resolutionNote: string | null
   messages: { id: number; author: "driver" | "office" | "org" | "platform"; authorName: string | null; body: string; createdAt: string }[]
 }
+
+// ---- pilots, passengers and fares (ByPass-Portal src/lib/platform/mobility.ts)
+
+export type Verification = "draft" | "submitted" | "approved" | "rejected"
+export type DocumentKind = "driving_licence" | "photo" | "vehicle_rc" | "insurance"
+export type MobilityRoleState = { role: "pilot" | "passenger"; status: "pending" | "active" | "suspended"; suspendedReason: string | null }
+export type MobilityHistory = { id: number; at: string; action: string; actorKind: string; detail: Record<string, unknown> }
+
+export type PilotListItem = {
+  id: string
+  name: string
+  mobile: string
+  email: string | null
+  city: string | null
+  verification: Verification
+  accountStatus: string
+  vehicle: { type: string; registration: string; make: string; model: string } | null
+  updatedAt: string
+  reviewedAt: string | null
+}
+
+export type PilotDocument = {
+  id: number
+  kind: DocumentKind
+  vehicleId: number | null
+  status: "pending" | "approved" | "rejected"
+  reviewNote: string | null
+  expiresOn: string | null
+  uploadedAt: string
+  reviewedAt: string | null
+  fileType: "image" | "pdf"
+  url: string | null
+}
+
+export type PilotDetail = PilotListItem & {
+  rejectionReason: string | null
+  licenceNumber: string | null
+  licenceExpiry: string | null
+  emergencyName: string | null
+  emergencyPhone: string | null
+  joinedAt: string
+  roles: MobilityRoleState[]
+  vehicleDetail: {
+    id: number
+    type: string
+    make: string
+    model: string
+    colour: string
+    registration: string
+    seats: number
+    parcelCapable: boolean
+    status: string
+  } | null
+  documents: PilotDocument[]
+  approvalBlocker: string | null
+  history: MobilityHistory[]
+}
+
+export type MobilityAccount = {
+  id: string
+  name: string
+  email: string | null
+  mobile: string
+  city: string | null
+  status: "active" | "suspended" | "deleted"
+  suspendedReason: string | null
+  createdAt: string
+  roles: MobilityRoleState[]
+  pilotVerification: Verification | null
+}
+
+export type FareService = "ride" | "parcel" | "shared"
+export type VehicleType = "bike" | "auto" | "car"
+
+export type FareRule = {
+  id: number
+  createdAt: string
+  cityId: number
+  vehicleType: VehicleType
+  service: FareService
+  basePaise: number
+  perKmPaise: number
+  perMinPaise: number
+  minimumPaise: number
+  freeWaitMin: number
+  waitPerMinPaise: number
+  parcelMediumPaise: number
+  parcelLargePaise: number
+  parcelMaxKg: number | null
+  sharedMaxPerKmPaise: number | null
+  commissionPct: number
+}
+
+export type MobilityCity = { id: number; name: string; state: string | null; active: boolean }
