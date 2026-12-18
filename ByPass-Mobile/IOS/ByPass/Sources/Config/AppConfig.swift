@@ -39,7 +39,7 @@ enum AppConfig {
         guard let rawBase = try? value(for: "PORTAL_BASE_URL"),
               let apiKey = try? value(for: "PORTAL_API_KEY"),
               let base = URL(string: rawBase.trimmingCharacters(in: CharacterSet(charactersIn: "/"))),
-              base.scheme == "https", base.host != nil
+              base.scheme == "https" || isLocalDebugURL(base), base.host != nil
         else { return nil }
         let rawPrefix = (Bundle.main.object(forInfoDictionaryKey: "PORTAL_API_PREFIX") as? String)?
             .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -54,6 +54,15 @@ enum AppConfig {
         }
         let supabaseURL = try supabaseURL()
         return (supabaseURL.appendingPathComponent("functions/v1/trips_notifications"), false)
+    }
+
+    /// Debug builds may use the local portal (http://localhost) for testing against the local Supabase stack.
+    private static func isLocalDebugURL(_ url: URL) -> Bool {
+        #if DEBUG
+        return url.scheme == "http" && ["localhost", "127.0.0.1"].contains(url.host ?? "")
+        #else
+        return false
+        #endif
     }
 
     // MARK: Links and store-review switches

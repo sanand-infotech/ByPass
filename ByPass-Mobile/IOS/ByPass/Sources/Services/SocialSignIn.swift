@@ -2,8 +2,8 @@ import CryptoKit
 import Foundation
 
 /// Rules for "Sign in with Apple" / "Continue with Google", kept free of UI types so they can be unit-tested.
-/// Drivers are created by their office, so an Apple or Google account only gets in when its email is the one the
-/// office registered (Supabase links the two by verified email).
+/// An office driver's Apple or Google account opens the office app when its email is the one the office registered
+/// (Supabase links the two by verified email); any other account goes to pilot/passenger onboarding.
 enum SocialSignIn {
     enum Provider: String, Sendable {
         case apple, google
@@ -33,10 +33,6 @@ enum SocialSignIn {
         "This \(provider.title) account isn't linked to a driver. Sign in with the email your office registered, "
             + "or ask your dispatcher to add it."
     }
-
-    /// Shown under the buttons: Apple's "Hide My Email" gives a relay address the office doesn't know.
-    static let hint = "Use the Apple or Google account with the email your office registered. "
-        + "If you hide your email with Apple, the account can't be matched to your driver record."
 
     /// What to tell the driver when the sign-in failed. Nil means the driver closed the sheet: say nothing.
     static func failureMessage(_ provider: Provider, error: Error) -> String? {

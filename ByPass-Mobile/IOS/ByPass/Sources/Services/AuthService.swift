@@ -2,8 +2,10 @@ import Foundation
 import Observation
 import Supabase
 
-/// Signs drivers in and decides where they go next. Mirrors the Flutter flow:
-/// sign in with email/password, load the `users` row, and allow only drivers.
+/// Signs people in and decides where they go next.
+/// - Office drivers: email/password (or Apple/Google with the same email), load the `users` row.
+/// - Pilots and passengers: Sign in with Apple or Google, then onboarding the first time (portal `mobility` routes).
+/// A login with several roles opens the last one used on this phone; the role switcher changes it.
 @MainActor
 @Observable
 final class AuthService {
@@ -17,9 +19,19 @@ final class AuthService {
         case notFound
         case configError(String)
         case failed(String)
+        /// First sign-in with Apple or Google: asks for mobile, city, emergency contact and roles.
+        /// `fromOrganization`: started from the office driver app, so "Cancel" goes back there.
+        case onboarding(MobilityMe, suggestedName: String?, email: String?, fromOrganization: Bool)
+        /// Passenger or Pilot mode.
+        case mobility(MobilityMe, AppMode)
+        /// Every public role on this login is suspended, and it is not an office driver.
+        case suspended(String?)
 
         static func == (lhs: Phase, rhs: Phase) -> Bool {
             switch (lhs, rhs) {
+            case let (.onboarding(a, n1, e1, o1), .onboarding(b, n2, e2, o2)): return a == b && n1 == n2 && e1 == e2 && o1 == o2
+            case let (.mobility(a, m1), .mobility(b, m2)): return a == b && m1 == m2
+            case let (.suspended(a), .suspended(b)): return a == b
             case (.loading, .loading), (.notDriver, .notDriver), (.notFound, .notFound):
                 return true
             case let (.signedOut(a), .signedOut(b)): return a == b
@@ -33,6 +45,10 @@ final class AuthService {
     }
 
     private(set) var phase: Phase = .loading
+    /// The pilot/passenger side of this login; nil before it loads, in the demo, or when the server lacks it.
+    private(set) var mobility: MobilityMe?
+    /// Name Apple gives only on the very first Sign in with Apple; used to fill in onboarding.
+    private var pendingName: String?
     /// Auth user ID that had no matching `users` row, when `phase` is `.notFound`.
     private(set) var missingDriverUserId: UUID?
     private var client: SupabaseClient?
@@ -80,7 +96,7 @@ final class AuthService {
         do {
             let client = try ensureClient()
             let session = try await client.auth.session
-            await loadDriver(userId: session.user.id)
+            await loadAccount(userId: session.user.id)
         } catch {
             phase = mapStartupError(error)
         }
@@ -95,7 +111,7 @@ final class AuthService {
                 password: trimmed
             )
             signInPassword = trimmed
-            await loadDriver(userId: session.user.id)
+            await loadAccount(userId: session.user.id)
             if case .mustChangePassword = phase {} else { signInPassword = nil }
         } catch {
             signInPassword = nil
@@ -206,9 +222,10 @@ final class AuthService {
 
     // MARK: Sign in with Apple / Google
 
-    /// Signs in with an Apple or Google ID token. Driver accounts are created by the office: an account that is not
-    /// linked to an active driver is signed straight back out with an explanation.
-    func signIn(with provider: SocialSignIn.Provider, idToken: String, rawNonce: String) async {
+    /// Signs in with an Apple or Google ID token. An office driver's account opens the office app; any other account
+    /// goes to pilot/passenger onboarding. Only when the server can't answer for those accounts is an account without
+    /// a driver record signed back out, as before.
+    func signIn(with provider: SocialSignIn.Provider, idToken: String, rawNonce: String, fullName: String? = nil) async {
         do {
             let client = try ensureClient()
             let session = try await client.auth.signInWithIdToken(credentials: OpenIDConnectCredentials(
@@ -216,22 +233,15 @@ final class AuthService {
                 idToken: idToken,
                 nonce: rawNonce
             ))
-            if let portal = PortalAPIClient.make(supabase: client) {
-                do {
-                    _ = try await portal.get("me", as: IgnoredResponse.self)
-                } catch let error as PortalAPIError where error.status == 403 {
+            pendingName = fullName
+            await loadAccount(userId: session.user.id)
+            if mobility == nil {
+                switch phase {
+                case .notFound, .notDriver:
                     await rejectUnlinked(provider)
-                    return
-                } catch {
-                    // Other failures are checked by the driver lookup below.
+                default:
+                    break
                 }
-            }
-            await loadDriver(userId: session.user.id)
-            switch phase {
-            case .notFound, .notDriver:
-                await rejectUnlinked(provider)
-            default:
-                break
             }
         } catch {
             #if DEBUG
@@ -269,12 +279,133 @@ final class AuthService {
             // Signing out locally still matters even if the network call fails.
         }
         signInPassword = nil
+        mobility = nil
+        pendingName = nil
+        ModeStore.clear()
         documents = DriverDocumentsSnapshot()
         documentsLoaded = false
         skippedSteps = []
         documentsKnown = false
         setupThisSession = false
         phase = .signedOut(message: nil)
+    }
+
+    // MARK: Pilot and passenger accounts
+
+    /// Nil when the portal is not configured.
+    func mobilityAPI() -> MobilityAPI? {
+        (try? ensureClient()).flatMap { PortalAPIClient.make(supabase: $0) }.map(MobilityAPI.init(portal:))
+    }
+
+    /// Where a signed-in login goes: the office driver app, Passenger or Pilot mode, or onboarding. If the server
+    /// can't answer for pilot/passenger accounts (an older portal, or it failed), the office flow runs exactly as
+    /// before, so office drivers are never blocked by it.
+    func loadAccount(userId: UUID) async {
+        guard let api = mobilityAPI() else {
+            mobility = nil
+            await loadDriver(userId: userId)
+            return
+        }
+        do {
+            let me = try await api.me()
+            mobility = me
+            await route(me, userId: userId)
+        } catch let error as PortalAPIError where error.isAuthFailure {
+            mobility = nil
+            phase = .signedOut(message: "Your session expired. Please sign in again.")
+        } catch {
+            #if DEBUG
+            print("[mobility] lookup failed: \(error)")
+            #endif
+            mobility = nil
+            await loadDriver(userId: userId)
+        }
+    }
+
+    private func route(_ me: MobilityMe, userId: UUID) async {
+        let mode = me.startMode(saved: ModeStore.load())
+        if mode == .organization {
+            await loadDriver(userId: userId)
+        } else if let mode {
+            phase = .mobility(me, mode)
+        } else if me.onboardingRequired {
+            let user = try? await client?.auth.user()
+            let metaName: String? = ["full_name", "name"].lazy.compactMap { key -> String? in
+                if case .string(let s) = user?.userMetadata[key], !s.isEmpty { return s }
+                return nil
+            }.first
+            phase = .onboarding(me, suggestedName: pendingName ?? metaName, email: user?.email, fromOrganization: false)
+        } else {
+            phase = .suspended(me.suspendedReason)
+        }
+    }
+
+    /// An office driver adding Passenger or Pilot for the first time: the account is created by onboarding.
+    func startOnboarding(name: String?, email: String?) {
+        guard let me = mobility, me.onboardingRequired else { return }
+        phase = .onboarding(me, suggestedName: name, email: email, fromOrganization: true)
+    }
+
+    /// Sends the onboarding form; on success opens the first chosen role. Errors are thrown for the form to show.
+    func completeOnboarding(_ draft: OnboardingDraft) async throws {
+        guard let api = mobilityAPI() else { throw PortalAPIError(status: 0, code: "unconfigured", message: "Could not reach the app service.") }
+        let me = try await api.onboard(draft)
+        mobility = me
+        pendingName = nil
+        if let first = MobilityRole.allCases.first(where: draft.roles.contains)?.mode, me.modes.contains(first) {
+            ModeStore.save(first)
+        }
+        guard let id = me.account.flatMap({ UUID(uuidString: $0.id) }) else { return }
+        await route(me, userId: id)
+    }
+
+    /// Adds Passenger or Pilot to this login and switches to it.
+    func addRole(_ role: MobilityRole) async throws {
+        guard let api = mobilityAPI() else { return }
+        let me = try await api.addRole(role)
+        mobility = me
+        if me.modes.contains(role.mode) {
+            ModeStore.save(role.mode)
+            phase = .mobility(me, role.mode)
+        }
+    }
+
+    /// Saves profile changes and keeps the current mode.
+    func updateProfile(_ changes: MobilityAPI.ProfileChanges) async throws {
+        guard let api = mobilityAPI() else { return }
+        await apply(try await api.updateProfile(changes))
+    }
+
+    /// Re-reads the account, e.g. on pull to refresh (a pilot may have been approved meanwhile).
+    func refreshMobility() async throws {
+        guard mobility != nil, let api = mobilityAPI() else { return }
+        await apply(try await api.me())
+    }
+
+    /// Keeps the current mode if it is still allowed (a role can be suspended meanwhile), else re-routes.
+    private func apply(_ me: MobilityMe) async {
+        mobility = me
+        guard case .mobility(_, let mode) = phase else { return }
+        if me.modes.contains(mode) {
+            phase = .mobility(me, mode)
+        } else if let id = me.account.flatMap({ UUID(uuidString: $0.id) }) {
+            ModeStore.clear()
+            await route(me, userId: id)
+        }
+    }
+
+    /// Role switcher. Office mode reloads the driver record; the others open straight away.
+    func switchMode(_ mode: AppMode) async {
+        guard let me = mobility, me.modes.contains(mode) else { return }
+        ModeStore.save(mode)
+        if mode == .organization {
+            guard let userId = client?.auth.currentSession?.user.id else { return }
+            resetSessionState()
+            phase = .loading
+            await loadDriver(userId: userId)
+        } else {
+            phase = .mobility(me, mode)
+        }
     }
 
     /// Startup watchdog. If the session check is still running after `seconds`, stop the spinner and offer a retry

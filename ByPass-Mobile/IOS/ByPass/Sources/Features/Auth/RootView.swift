@@ -40,6 +40,16 @@ struct RootView: View {
                         + (auth.missingDriverUserId.map { "\n\nAccount ID: \($0.uuidString.lowercased())" } ?? ""),
                     action: "Switch Account"
                 )
+            case .onboarding(_, let name, let email, let fromOrganization):
+                OnboardingView(suggestedName: name, email: email, fromOrganization: fromOrganization)
+            case .mobility(let me, let mode):
+                MobilityHomeView(me: me, mode: mode)
+            case .suspended(let reason):
+                BlockedView(
+                    title: "Account on hold",
+                    message: (reason.map { "\($0)\n\n" } ?? "") + "Your ByPass account can't be used right now. Contact support for help.",
+                    action: "Switch Account"
+                )
             case .configError(let message):
                 BlockedView(title: "Setup needed", message: message, action: nil)
             case .failed(let message):

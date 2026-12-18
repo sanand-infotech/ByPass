@@ -43,6 +43,9 @@ targets:
           - Poppins-SemiBold.ttf
           - Poppins-Bold.ttf
         UIApplicationSupportsIndirectInputEvents: true
+        # Lets debug builds reach the local portal and Supabase stack (http://localhost); remote hosts still need HTTPS.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         NSLocationWhenInUseUsageDescription: "ByPass uses your location while the app is open to show your position on the map and to navigate to pickup points."

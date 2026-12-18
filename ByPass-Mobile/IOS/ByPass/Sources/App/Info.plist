@@ -30,6 +30,11 @@
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>HELP_URL</key>
 	<string>$(HELP_URL)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Take photos of your profile, driving licence, ID and vehicle papers for your driver record.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

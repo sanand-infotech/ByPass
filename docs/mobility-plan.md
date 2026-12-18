@@ -261,6 +261,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 - [x] Add-role and profile editing API: `POST /api/v1/mobility/roles`, `PATCH /profile`
 - [x] Role switcher in the app (also in the office driver's Account tab)
 - [x] Android: welcome, onboarding (mobile, city, emergency contact), choose roles, role switcher, profile editing
+- [x] iOS: the same sign-up screens with Sign in with Apple and Google (Apple and the iOS Google client still need setting up)
 - **Done when:** a new person can sign up in the app as passenger and pilot
 
 ### Day 5: Super Admin in the root console
