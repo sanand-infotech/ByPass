@@ -453,6 +453,8 @@
     "send_sms": { "enabled": true, "verify_jwt": true },
     "assign-trip-drriver": { "enabled": true, "verify_jwt": true },
     "super-responder": { "enabled": true, "verify_jwt": true },
+    // Called by pg_cron through pg_net with the x-push-secret header (MOBILITY_PUSH_SECRET); there's no user JWT.
+    "mobility-push": { "enabled": true, "verify_jwt": false },
     // Not deployed under this slug; the live geocoder uses super-responder.
     "get_location_from_address": { "enabled": true, "verify_jwt": true }
   },

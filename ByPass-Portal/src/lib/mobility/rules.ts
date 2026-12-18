@@ -99,6 +99,7 @@ const FUNCTION_ERRORS: Record<string, [number, string]> = {
   chat_closed: [409, "This chat has closed."],
   rate_limited: [429, "Too many requests. Try again later."],
   not_found: [404, "Not found."],
+  invalid_input: [422, "Some details are not valid."],
 }
 
 export type MobilityErrorDescription = { status: number; code: string; message: string }

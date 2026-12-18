@@ -436,12 +436,16 @@ These are private broadcast channels. Database triggers send to them with `realt
 
 | Channel | Who joins | Events |
 |---|---|---|
-| `pilot:{account_id}` | That pilot | New offer, offer withdrawn |
-| `request:{id}` | Requester and assigned pilot | Status changes, pilot position while active |
+| `mobility:pilot:{account_id}` | That pilot | `offer` `{ request_id, status, expires_at }`: new (`pending`), `withdrawn` (someone else took it, or the passenger cancelled), `expired` |
+| `mobility:request:{id}` | Requester and assigned pilot (not offered pilots) | `status` on every status change; `position` `{ lat, lng, heading, speed_kmh, updated_at }` when the pilot moves while active |
 | `ride:{id}` | Pilot and booked passengers | Ride status, bookings, pilot position after start |
 | `thread:{id}` | Chat participants | New message, read receipts |
 
+Joining needs `{ config: { private: true } }` and the user's token (`supabase.realtime.setAuth`). The `mobility_channels_listen` policy on `realtime.messages` allows reading only (`mobility.can_listen(topic)`); there is no insert policy, so clients can't send on these channels. Day 9 built and tested the first two; `ride:` and `thread:` come later (chat is Day 11).
+
 The app also refreshes on push and when it opens, so a missed broadcast is not lost.
+
+**Push (Day 9).** Triggers write to `mobility.push_outbox` (new offer → pilot; accepted, pilot arrived, no pilot found, cancelled → the other side). Offer pushes expire with the offer, others after 10 minutes. The `mobility-dispatch` cron runs every 5 s: `dispatch_tick()` (expire offers, next batch, expire searches), then `push_kick()`, which calls the `mobility-push` edge function through `pg_net` only when unsent rows exist. The function claims rows (`claim_pushes`, `skip locked`), sends FCM v1 (Android channels `mobility_offers` and `mobility_trips`; APNs priority 10 for offers) and records the result (`finish_pushes`: sent, the error, or `no_device`; dead tokens are deleted). The function URL and its shared secret live in Vault (`mobility_push_url`, `mobility_push_secret`); without them nothing is sent and dispatch still runs. Apps register tokens with `POST /push-token`.
 
 ## 10. API contract
 
@@ -497,9 +501,10 @@ The server builds a Supabase client with that token, so RLS and `auth.uid()` app
 | `POST /pilot/documents/upload` | `{ kind, contentType }` (JPG, PNG or PDF) | `{ path, uploadUrl }`: a one-time signed upload to `mobility-documents/<account id>/…`, 10 MB max |
 | `POST /pilot/documents` | `{ kind, path, expiresOn? }` | The application. Records an upload once the file is really there; RC and insurance attach to the active vehicle |
 | `POST /pilot/submit` | | Moves `draft` or `rejected` → `submitted`. Refused with the list of what's missing |
-| `PATCH /pilot/availability` | `{ online?, quickRide?, parcels?, vehicleId? }` | `{ presence }`. Refused unless approved |
-| RPC `mobility.ping(lat, lng, heading, speed, accuracy)` | | Straight to Supabase (section 2). Max 1 call per 3 s. Also adds a `trip_positions` row while on a trip |
-| `GET /pilot/offers` | | Pending offers (backup for missed push) |
+| `PATCH /pilot/availability` | `{ online?, quickRide?, parcels? }` | `{ state, quickRide, parcels }`. Refused unless approved; going offline is refused during a trip |
+| RPC `mobility.ping(lat, lng, heading, speed, accuracy)` | | Straight to Supabase (section 2). Fixes closer than 2 s apart are ignored. Also adds a `trip_positions` row while on a trip |
+| `GET /pilot/offers` | | `{ offers: [{ requestId, kind, vehicleType, pickup, dropName, distanceM, estKm, estMin, farePaise, paymentMethod, expiresAt }] }` (backup for a missed push; no passenger name before accepting) |
+| `POST /push-token` · `DELETE /push-token` | `{ token, platform: "android" \| "ios" }` | Saves or removes this device's FCM token (any signed-in user) |
 | `GET /pilot/earnings?from&to` | | Totals and per-trip lines (fare, wait, commission) |
 
 ### Shared rides
@@ -534,16 +539,16 @@ Built on Day 7. A ride is a `Ride`: `id`, `status`, `from`/`to` (`{ name, lat, l
 
 | Method and path | Who | Body | Returns / notes |
 |---|---|---|---|
-| `POST /estimate` | Passenger | `{ pickup, drop, kind, parcel?: { size, weightKg } }` | `[{ vehicleType, farePaise, etaPickupMin, routeKm, routeMin }]`, plus a `quoteId` valid for 5 min |
-| `POST /requests` | Passenger | `{ quoteId, vehicleType, paymentMethod, pickupName, dropName, parcel?: { receiverName, receiverPhone, receiverEmail?, size, weightKg, contents, notes? } }` | `{ request, pickupOtp }` |
+| `POST /estimate` | Passenger | `{ pickup: { lat, lng, name }, drop: { lat, lng, name } }` (parcel fields: Day 11) | `{ quoteId, expiresAt, routeKm, routeMin, polyline, options: [{ vehicleType, farePaise, pilotsNearby, etaPickupMin }] }`. The quote is valid for 5 min. `409 not_priced` when the city has no fares |
+| `POST /requests` | Passenger | `{ quoteId, vehicleType, paymentMethod: "cash" \| "upi_qr" }` (names come from the quote; parcel: Day 11) | `201 { request, pickupOtp, offered }`: the first batch is offered at once. `409 request_open` if one is already open |
 | `GET /requests/{id}` | Party | | Request, pilot and vehicle subset, pilot position if active |
-| `GET /requests/active` | Passenger or pilot | | The caller's open request, if any |
-| `POST /requests/{id}/accept` · `/reject` | Offered pilot | `{ reason? }` on reject | `409 already_taken` if another pilot won |
-| `POST /requests/{id}/arrived` | Assigned pilot | | Checks the 150 m radius |
-| `POST /requests/{id}/start` | Assigned pilot | `{ otp, photoPath? }` | Parcel needs the pickup photo |
+| `GET /requests/active` | Passenger or pilot | | `{ request }`: the caller's open request, or `null` |
+| `POST /requests/{id}/accept` · `/reject` | Offered pilot | `{ reason? }` on reject | `409 already_taken` if another pilot won, `409 offer_expired` |
+| `POST /requests/{id}/arrived` | Assigned pilot | | Checks the 150 m radius: `422 too_far` |
+| `POST /requests/{id}/start` | Assigned pilot | `{ otp, photoPath? }` | `422 otp_incorrect` with `attemptsLeft`, `423 otp_locked`. Parcel needs the pickup photo |
 | `POST /requests/{id}/arrived-drop` | Assigned pilot | | Parcel |
 | `POST /requests/{id}/complete` | Assigned pilot | `{ otp?, photoPath? }` | Parcel needs the receiver's code and a photo. Creates the payment as `due` |
-| `POST /requests/{id}/cancel` | Party | `{ reason }` | |
+| `POST /requests/{id}/cancel` | Party | `{ reason? }` | Passenger: no reason, not once on board. Pilot: `422 reason_required` |
 | `POST /requests/{id}/otp` | Requester | | New pickup code (or delivery code for the receiver link) |
 | `POST /requests/{id}/media` | Party | `{ kind: "pickup_photo" \| "delivery_photo" }` | Signed upload URL |
 | `GET /track/{token}` | Anyone with the link | | Parcel status, pilot position while active, and the delivery code for the receiver. Rate-limited |
