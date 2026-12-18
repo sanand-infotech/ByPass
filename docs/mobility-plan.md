@@ -248,9 +248,10 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** the design is approved
 
 ### Day 3: database
-- [ ] Migrations: PostGIS, `account_roles`, `mobility` schema, RLS, state-change functions, plus rollbacks
-- [ ] Rehearse locally, then on production in a transaction; apply with approval
-- [ ] RLS tests for every role
+- [x] Migrations: PostGIS, `account_roles`, `mobility` schema, RLS, state-change functions, plus rollbacks (`20261225000100` to `000400`)
+- [x] Rehearse locally: all four apply on the e2e stack, and the rollbacks leave `public` unchanged
+- [ ] Rehearse on production in a transaction; apply with approval
+- [x] RLS tests for every role: `tests/e2e/supabase/tests/mobility_rls.test.sql` (71 checks pass)
 - **Done when:** the schema is live and the RLS tests pass
 
 ### Day 4: registration and accounts

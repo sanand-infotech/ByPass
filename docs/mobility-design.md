@@ -28,7 +28,10 @@ These refine the approved plan. Each is open for Sanand's approval.
 2. **Money is stored in paise (whole numbers).** ₹131.40 is `13140`. This avoids rounding errors.
 3. **Chat uses threads with a participant list.** Access is then one simple rule: you can read a thread you're in.
 4. **Small support tickets for pilots and passengers** (`mobility.support_tickets`). The passenger design has a Support screen, and the existing tickets are org-only.
-5. **Two high-volume calls go straight to the database**: the pilot's location ping and chat read receipts. They're database functions that check the caller. Sending every ping through Vercel would cost money and add delay.
+5. **Codes and quotes are locked away (found while building day 3).**
+   - OTP hashes and parcel tracking tokens live in `mobility.trip_secrets`, which signed-in users can't read at all. A 4-digit code's hash in a readable row could be cracked in seconds.
+   - Prices come from `mobility.fare_quotes`, which only the portal server writes after asking Ola Maps. A caller can't set their own fare by calling the database directly.
+6. **Two high-volume calls go straight to the database**: the pilot's location ping and chat read receipts. They're database functions that check the caller. Sending every ping through Vercel would cost money and add delay.
 
 ## 3. Identity and roles
 
@@ -47,15 +50,15 @@ auth.users (Supabase login: Apple, Google, or email + password for org staff)
 
 ## 4. Setup (day 3, one migration each, with approval)
 
-1. `create extension postgis with schema extensions;` plus `pg_cron` and `pg_net`.
+1. `create extension postgis with schema extensions;` plus `pg_cron`. `pg_net` comes on day 9 with the dispatch job.
 2. `create schema mobility;`
    - Revoke everything from `anon` and `public`.
    - Grant `usage` to `authenticated` and `service_role`.
 3. Tables, enums, indexes, RLS, then functions (the rest of this document).
-4. **Project settings** (not SQL; also needs approval):
-   - add `mobility` to the Data API's exposed schemas;
-   - add the realtime authorization policies (section 9).
-5. Storage buckets, both private:
+4. **Project settings** (not SQL; also needs approval, on day 4 when the API needs it):
+   - add `mobility` to the Data API's exposed schemas.
+5. Realtime triggers and policies (section 9) come with the apps that use them (days 9 to 11).
+6. Storage buckets (day 4 and 6), both private, used only through signed URLs from the portal:
    - `mobility-documents`: pilot documents;
    - `mobility-media`: parcel photos and chat voice notes.
 
@@ -264,7 +267,7 @@ How the rules are written:
   - `mobility.is_participant(thread_id)`: the caller is in that chat.
   - Admin checks reuse `public.is_platform_admin()`, and also require `auth.jwt()->>'aal' = 'aal2'`.
 - **Writes:** `authenticated` gets no direct insert, update or delete except on `saved_places`. Every state change is a `security definer` function that checks `auth.uid()`, locks the row, checks the current state and writes `audit_log`.
-- **Public subsets:** read through `security_invoker` views (`mobility.pilot_public`, `mobility.vehicle_public`). The other party never sees a phone number, email or document.
+- **Public subsets:** read through two filtered views, `mobility.account_public` (name, photo) and `mobility.vehicle_public` (type, make, model, colour, registration, seats). A row is visible only to people who share a trip with that person, or when the pilot has an open public ride. The other party never sees a phone number, email or document.
 
 ## 7. State diagrams
 
