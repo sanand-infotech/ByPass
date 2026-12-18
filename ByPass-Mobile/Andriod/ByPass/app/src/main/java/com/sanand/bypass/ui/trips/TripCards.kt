@@ -1,5 +1,6 @@
 package com.sanand.bypass.ui.trips
 
+import com.sanand.bypass.core.Distance
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -96,7 +97,7 @@ data class TripDistance(
             return TripDistance(actual.takeIf { it > 0 }, planned.takeIf { it > 0 })
         }
 
-        fun text(miles: Double?): String = miles?.let { String.format(Locale.US, "%.1f mi", it) } ?: "—"
+        fun text(miles: Double?): String = Distance.text(miles)
     }
 }
 
@@ -430,7 +431,7 @@ fun TripFiguresStrip(
             cancelled && distance.actualMiles == null -> "Not driven"
             difference == null -> if (distance.actualMiles == null) "No GPS route" else "GPS route"
             abs(difference) < 0.05 -> "As planned"
-            else -> (if (difference > 0) "+" else "−") + String.format(Locale.US, "%.1f mi", abs(difference))
+            else -> (if (difference > 0) "+" else "−") + Distance.text(abs(difference))
         }
         val actualColor = when {
             difference == null || abs(difference) < 0.05 -> Brand.muted

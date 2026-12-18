@@ -1,5 +1,6 @@
 package com.sanand.bypass.ui.shift
 
+import com.sanand.bypass.core.Distance
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,7 +99,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * Past pull-outs and pull-ins, one card per day, with times, places, hours and miles.
+ * Past pull-outs and pull-ins, one card per day, with times, places, hours and odometer distance (km).
  * Newest first; a date filter narrows it to a quick range, one day or a span of days.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -361,7 +362,7 @@ private fun Summary(label: String, shifts: Int, hours: Double, miles: Double?, s
         val tile = Modifier.weight(1f).fillMaxHeight()
         Stat("$shifts", if (shifts == 1) "shift" else "shifts", label, loading, tile)
         Stat(String.format(Locale.US, "%.1f", hours), "hours", label, loading, tile)
-        if (showMiles) Stat(miles?.let { "${it.toLong()}" } ?: "—", "mi", "Odometer", loading, tile)
+        if (showMiles) Stat(miles?.let { "${it.toLong()}" } ?: "—", Distance.UNIT, "Odometer", loading, tile)
     }
 }
 
@@ -455,7 +456,7 @@ private fun ShiftDayCard(day: ShiftViewModel.Day, modifier: Modifier = Modifier)
             Hairline()
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Icon(Icons.Outlined.Speed, null, Modifier.size(16.dp), tint = Brand.slate)
-                Text("${miles.toLong()} mi on the odometer", style = AppFont.medium(13), color = Brand.slate)
+                Text("${miles.toLong()} ${Distance.UNIT} on the odometer", style = AppFont.medium(13), color = Brand.slate)
             }
         }
     }
@@ -500,7 +501,7 @@ private fun PullRow(type: PullType, event: PullEvent?, isLast: Boolean) {
                 )
                 val odometer = event?.odometer
                 if (!odometer.isNullOrEmpty()) {
-                    Text("$odometer mi", style = AppFont.medium(12).copy(fontFeatureSettings = "tnum"), color = Brand.muted)
+                    Text("$odometer ${Distance.UNIT}", style = AppFont.medium(12).copy(fontFeatureSettings = "tnum"), color = Brand.muted)
                 }
             }
             if (event != null) {

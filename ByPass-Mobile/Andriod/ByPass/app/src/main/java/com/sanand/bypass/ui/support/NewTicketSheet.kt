@@ -320,7 +320,7 @@ fun NewTicketSheet(
                                     if (incident == PassengerIncident.Safety) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Filled.GppMaybe, null, Modifier.size(18.dp), tint = Brand.danger)
-                                            Text("In an emergency, call 911 first.", style = AppFont.semibold(13), color = Brand.danger)
+                                            Text("In an emergency, call 112 first.", style = AppFont.semibold(13), color = Brand.danger)
                                         }
                                     }
                                 }
