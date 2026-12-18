@@ -21,13 +21,18 @@ import com.sanand.bypass.ui.auth.CreatePasswordScreen
 import com.sanand.bypass.ui.auth.LoginScreen
 import com.sanand.bypass.ui.auth.SplashScreen
 import com.sanand.bypass.ui.main.MainGraph
+import com.sanand.bypass.ui.mobility.MobilityHomeScreen
+import com.sanand.bypass.ui.mobility.OnboardingScreen
 import com.sanand.bypass.ui.state.DriverSession
 import com.sanand.bypass.ui.theme.AppFont
 import com.sanand.bypass.ui.theme.Brand
 import com.sanand.bypass.ui.theme.Spacing
 import kotlinx.coroutines.launch
 
-/** Launch gate: splash, sign-in, mandatory first password, blocked states, first-login setup, then the main tabs. Port of iOS RootView. */
+/**
+ * Launch gate: splash, sign-in, then either the office driver app (mandatory first password, first-login setup,
+ * main tabs; port of iOS RootView) or pilot/passenger onboarding and their home. Blocked states in between.
+ */
 @Composable
 fun RootScreen() {
     val auth = ByPassApp.instance.auth
@@ -69,6 +74,13 @@ fun RootScreen() {
                     }
                 }
             }
+            is Phase.Onboarding -> OnboardingScreen(p.suggestedName, p.email, p.fromOrganization)
+            is Phase.Mobility -> MobilityHomeScreen(p.me, p.mode)
+            is Phase.Suspended -> BlockedScreen(
+                "Account on hold",
+                (p.reason?.let { "$it\n\n" } ?: "") + "Your ByPass account can't be used right now. Contact support for help.",
+                "Switch Account",
+            )
             Phase.NotDriver -> BlockedScreen(
                 "Only for drivers", "This app is only for drivers. Please use the app for your role.", "Switch Account",
             )

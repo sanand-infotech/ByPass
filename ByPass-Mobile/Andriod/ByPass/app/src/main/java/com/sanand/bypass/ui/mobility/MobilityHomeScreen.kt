@@ -1,0 +1,373 @@
+package com.sanand.bypass.ui.mobility
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.HourglassTop
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.ReportProblem
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.sanand.bypass.ByPassApp
+import com.sanand.bypass.BuildConfig
+import com.sanand.bypass.core.AppConfig
+import com.sanand.bypass.data.api.PortalApiException
+import com.sanand.bypass.data.api.PortalApiFunctions
+import com.sanand.bypass.data.mobility.AppMode
+import com.sanand.bypass.data.mobility.City
+import com.sanand.bypass.data.mobility.IndianMobile
+import com.sanand.bypass.data.mobility.MobilityAccount
+import com.sanand.bypass.data.mobility.MobilityMe
+import com.sanand.bypass.data.mobility.MobilityRole
+import com.sanand.bypass.data.mobility.OnboardingRules
+import com.sanand.bypass.ui.account.AccountSheet
+import com.sanand.bypass.ui.account.ErrorText
+import com.sanand.bypass.ui.account.FieldRow
+import com.sanand.bypass.ui.account.GroupSection
+import com.sanand.bypass.ui.account.IconRow
+import com.sanand.bypass.ui.account.LabeledRow
+import com.sanand.bypass.ui.account.ListRow
+import com.sanand.bypass.ui.account.RowDivider
+import com.sanand.bypass.ui.account.SectionButtonRow
+import com.sanand.bypass.ui.account.initials
+import com.sanand.bypass.ui.components.PrimaryButton
+import com.sanand.bypass.ui.components.PullRefresh
+import com.sanand.bypass.ui.components.StatusBadge
+import com.sanand.bypass.ui.components.appear
+import com.sanand.bypass.ui.theme.AppFont
+import com.sanand.bypass.ui.theme.Brand
+import com.sanand.bypass.ui.theme.Radius
+import com.sanand.bypass.ui.theme.Spacing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import java.time.LocalTime
+
+/**
+ * Passenger and Pilot home. Booking, offering rides and pilot setup arrive in the next days of the plan; for now
+ * this shows the account, the role status and the role switcher.
+ */
+@Composable
+fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
+    val auth = ByPassApp.instance.auth
+    val scope = rememberCoroutineScope()
+    val uriHandler = LocalUriHandler.current
+    val account = me.account
+    var showSwitcher by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var confirmSignOut by remember { mutableStateOf(false) }
+    var cities by remember { mutableStateOf<List<City>>(emptyList()) }
+    LaunchedEffect(Unit) { cities = runCatching { PortalApiFunctions.getMobilityCities() }.getOrDefault(emptyList()) }
+    val cityName = cities.firstOrNull { it.id == account?.cityId }?.label
+
+    PullRefresh(
+        onRefresh = { runCatching { auth.refreshMobility() }.onFailure { auth.handleAuthFailure(it) } },
+        modifier = Modifier.fillMaxSize().background(Brand.canvas).statusBarsPadding(),
+    ) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+        ) {
+            // Header: greeting and the role chip that opens the switcher.
+            Column(Modifier.padding(start = Spacing.l + Spacing.xs, end = Spacing.l, top = Spacing.l)) {
+                RoleChip(mode, onClick = { showSwitcher = true })
+                Text(
+                    "${greeting()}, ${account?.name?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: "there"}",
+                    style = AppFont.bold(30),
+                    color = Brand.ink,
+                    modifier = Modifier.padding(top = Spacing.m).appear().semantics { heading() },
+                )
+            }
+
+            when (mode) {
+                AppMode.Pilot -> PilotStatusCard(me)
+                else -> InfoCard(
+                    icon = Icons.Outlined.Info,
+                    tint = Brand.info,
+                    title = "Booking opens soon",
+                    body = "Shared rides, quick rides and parcels are being switched on${cityName?.let { " in $it" } ?: ""}. " +
+                        "Your account is ready for when they go live.",
+                    tag = "passenger-coming-soon",
+                )
+            }
+
+            if (account != null) {
+                GroupSection("Profile", modifier = Modifier.appear(60)) {
+                    ListRow(onClick = { editing = true }, modifier = Modifier.testTag("mobility-profile")) {
+                        Box(Modifier.size(52.dp).background(Brand.primary, CircleShape), contentAlignment = Alignment.Center) {
+                            Text(initials(account.name), style = AppFont.bold(18), color = Brand.onPrimary)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(account.name, style = AppFont.semibold(17), color = Brand.ink)
+                            Text(account.email ?: "", style = AppFont.regular(13), color = Brand.muted)
+                        }
+                    }
+                    RowDivider()
+                    FieldRow("Mobile", IndianMobile.format(account.mobile))
+                    RowDivider()
+                    FieldRow("City", cityName)
+                    RowDivider()
+                    FieldRow(
+                        "Emergency contact",
+                        account.emergencyName?.let { n -> listOfNotNull(n, IndianMobile.format(account.emergencyPhone)).joinToString(" · ") },
+                    )
+                    RowDivider()
+                    IconRow(Icons.Outlined.Edit, "Edit profile", { editing = true }, Modifier.testTag("mobility-edit-profile"))
+                }
+            }
+
+            GroupSection("Roles", footer = "One account for every role. Switch any time.", modifier = Modifier.appear(100)) {
+                me.modes.forEachIndexed { i, m ->
+                    if (i > 0) RowDivider()
+                    LabeledRow(m.title) {
+                        val status = roleStatusText(me, m)
+                        if (m == mode) StatusBadge("Current", Brand.success)
+                        else if (status != null) StatusBadge(status, Brand.warning)
+                    }
+                }
+                RowDivider()
+                IconRow(Icons.Filled.KeyboardArrowDown, if (me.addableRoles.isEmpty()) "Switch role" else "Switch or add a role", { showSwitcher = true }, Modifier.testTag("mobility-switch-role"))
+            }
+
+            GroupSection(modifier = Modifier.appear(140)) {
+                IconRow(Icons.Outlined.Info, "Privacy policy", { runCatching { uriHandler.openUri(AppConfig.privacyUrl) } }, chevron = false)
+                RowDivider()
+                IconRow(Icons.Outlined.Info, "Terms of service", { runCatching { uriHandler.openUri(AppConfig.termsUrl) } }, chevron = false)
+                RowDivider()
+                LabeledRow("Version") { Text(BuildConfig.VERSION_NAME, style = AppFont.regular(15), color = Brand.muted) }
+            }
+
+            GroupSection(modifier = Modifier.appear(180)) {
+                SectionButtonRow("Sign out", onClick = { confirmSignOut = true }, color = Brand.danger, modifier = Modifier.testTag("mobility-sign-out"))
+            }
+        }
+    }
+
+    if (showSwitcher) RoleSwitcherSheet(me, mode, onDismiss = { showSwitcher = false })
+
+    if (editing && account != null) {
+        EditProfileSheet(account, cities, onDismiss = { editing = false })
+    }
+
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text("Sign out?", style = AppFont.semibold(17)) },
+            text = { Text("You can sign in again with the same Google account.", style = AppFont.regular(14)) },
+            confirmButton = {
+                TextButton(onClick = { confirmSignOut = false; scope.launch { auth.signOut() } }, modifier = Modifier.testTag("mobility-sign-out-confirm")) {
+                    Text("Sign out", style = AppFont.semibold(15), color = Brand.danger)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel", style = AppFont.semibold(15), color = Brand.ink) } },
+            containerColor = Brand.surface,
+        )
+    }
+}
+
+private fun greeting(): String = when (LocalTime.now().hour) {
+    in 5..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+/** "Passenger ▾": shows the current role and opens the switcher. */
+@Composable
+private fun RoleChip(mode: AppMode, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(Radius.pill))
+            .background(Brand.surface)
+            .border(1.dp, Brand.border, RoundedCornerShape(Radius.pill))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.m, vertical = Spacing.s)
+            .testTag("role-chip"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.s),
+    ) {
+        Icon(mode.icon, null, tint = Brand.primary, modifier = Modifier.size(18.dp))
+        Text(mode.title, style = AppFont.semibold(14), color = Brand.ink)
+        Icon(Icons.Filled.KeyboardArrowDown, "Switch role", tint = Brand.muted, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
+private fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String, tag: String) {
+    Row(
+        Modifier
+            .padding(horizontal = Spacing.l)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(Radius.card))
+            .background(Brand.surface)
+            .padding(Spacing.l)
+            .appear(30)
+            .testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.m),
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = tint, modifier = Modifier.size(22.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(title, style = AppFont.semibold(16), color = Brand.ink)
+            Text(body, style = AppFont.regular(14), color = Brand.slate)
+        }
+    }
+}
+
+/** Where the pilot is in verification. The setup screens themselves come on Day 6. */
+@Composable
+private fun PilotStatusCard(me: MobilityMe) {
+    val role = me.role(MobilityRole.Pilot)
+    val pilot = me.pilot
+    when {
+        role?.isActive == true && pilot?.verification == "approved" -> InfoCard(
+            Icons.Outlined.Verified, Brand.success, "You're an approved pilot",
+            "Offering rides and taking requests opens in the next update.", "pilot-approved",
+        )
+        pilot?.verification == "submitted" -> InfoCard(
+            Icons.Outlined.HourglassTop, Brand.info, "Documents under review",
+            "ByPass is checking your licence, vehicle and documents. We'll let you know when you're approved.", "pilot-submitted",
+        )
+        pilot?.verification == "rejected" -> InfoCard(
+            Icons.Outlined.ReportProblem, Brand.danger, "Changes needed",
+            pilot.rejectionReason ?: "Some details or documents need to be fixed before you can drive.", "pilot-rejected",
+        )
+        else -> InfoCard(
+            Icons.Outlined.HourglassTop, Brand.warning, "Finish your pilot setup",
+            "Next you'll add your driving licence, vehicle, RC, insurance and a photo. Pilot setup opens in the next app update.",
+            "pilot-draft",
+        )
+    }
+}
+
+/** Edit name, mobile, city and emergency contact. Sends only what changed. */
+@Composable
+private fun EditProfileSheet(account: MobilityAccount, cities: List<City>, onDismiss: () -> Unit) {
+    val auth = ByPassApp.instance.auth
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf(account.name) }
+    var mobile by remember { mutableStateOf(account.mobile?.removePrefix("+91").orEmpty()) }
+    var cityId by remember { mutableStateOf(account.cityId) }
+    var emergencyName by remember { mutableStateOf(account.emergencyName.orEmpty()) }
+    var emergencyPhone by remember { mutableStateOf(account.emergencyPhone?.removePrefix("+91").orEmpty()) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AccountSheet(onDismiss = onDismiss) { close ->
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.xl).padding(bottom = Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.s),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Edit profile", style = AppFont.bold(22), color = Brand.ink, modifier = Modifier.weight(1f).semantics { heading() })
+                TextButton(onClick = close, enabled = !saving) { Text("Cancel", style = AppFont.semibold(15), color = Brand.muted) }
+            }
+            FieldTitle("Full name")
+            MobilityField(name, { if (it.length <= OnboardingRules.NAME_MAX) name = it }, "Your name", modifier = Modifier.testTag("edit-name"))
+            FieldTitle("Mobile number", Modifier.padding(top = Spacing.s))
+            MobilityField(mobile, { v -> mobile = v.filter { it.isDigit() || it == ' ' }.take(12) }, "98765 43210", prefix = "+91", keyboardType = KeyboardType.Phone, modifier = Modifier.testTag("edit-mobile"))
+            if (cities.size > 1) {
+                FieldTitle("City", Modifier.padding(top = Spacing.s))
+                cities.forEach { c ->
+                    ChoiceCard(c.name, c.state, selected = c.id == cityId, onClick = { cityId = c.id }, modifier = Modifier.testTag("edit-city-${c.id}"))
+                }
+            }
+            FieldTitle("Emergency contact name", Modifier.padding(top = Spacing.s))
+            MobilityField(emergencyName, { if (it.length <= 120) emergencyName = it }, "e.g. Priya Shah", modifier = Modifier.testTag("edit-emergency-name"))
+            FieldTitle("Emergency contact number", Modifier.padding(top = Spacing.s))
+            MobilityField(emergencyPhone, { v -> emergencyPhone = v.filter { it.isDigit() || it == ' ' }.take(12) }, "98765 43210", prefix = "+91", keyboardType = KeyboardType.Phone, modifier = Modifier.testTag("edit-emergency-phone"))
+            ErrorText(error, Modifier.padding(top = Spacing.s).testTag("edit-error"))
+            PrimaryButton(
+                "Save",
+                onClick = {
+                    val problem = OnboardingRules.about(name, mobile, cityId)
+                        ?: OnboardingRules.emergency(mobile, emergencyName, emergencyPhone)
+                        ?: if (account.emergencyPhone != null && emergencyPhone.isBlank()) "An emergency contact can be changed but not removed." else null
+                    if (problem != null) {
+                        error = problem
+                        return@PrimaryButton
+                    }
+                    val newMobile = IndianMobile.normalize(mobile)
+                    val newEmergency = emergencyPhone.takeIf { it.isNotBlank() }?.let { IndianMobile.normalize(it) }
+                    val changes = ProfileChanges(
+                        name = name.trim().takeIf { it != account.name },
+                        mobile = newMobile?.takeIf { it != account.mobile },
+                        cityId = cityId?.takeIf { it != account.cityId },
+                        emergencyName = emergencyName.trim().takeIf { it.isNotEmpty() && it != account.emergencyName },
+                        emergencyPhone = newEmergency?.takeIf { it != account.emergencyPhone },
+                    )
+                    if (changes.isEmpty) {
+                        close()
+                        return@PrimaryButton
+                    }
+                    saving = true
+                    error = null
+                    scope.launch {
+                        try {
+                            auth.updateProfile(changes.name, changes.mobile, changes.cityId, changes.emergencyName, changes.emergencyPhone)
+                            close()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            if (!auth.handleAuthFailure(e)) {
+                                error = (e as? PortalApiException)?.message ?: "We couldn't save your changes. Please try again."
+                            }
+                        } finally {
+                            saving = false
+                        }
+                    }
+                },
+                busy = saving,
+                modifier = Modifier.padding(top = Spacing.m).testTag("edit-save"),
+            )
+        }
+    }
+}
+
+private data class ProfileChanges(
+    val name: String?,
+    val mobile: String?,
+    val cityId: Long?,
+    val emergencyName: String?,
+    val emergencyPhone: String?,
+) {
+    val isEmpty: Boolean get() = listOf(name, mobile, cityId, emergencyName, emergencyPhone).all { it == null }
+}

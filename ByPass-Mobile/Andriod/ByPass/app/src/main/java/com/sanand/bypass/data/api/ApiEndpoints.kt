@@ -51,6 +51,13 @@ object ApiEndpoints {
     val tripNotifications: String get() = "$prefix/notifications/trip"
     val storageSignatures: String get() = "$prefix/storage/signatures"
 
+    // Pilot and passenger accounts (mobility schema)
+    val mobilityMe: String get() = "$prefix/mobility/me"
+    val mobilityOnboarding: String get() = "$prefix/mobility/onboarding"
+    val mobilityRoles: String get() = "$prefix/mobility/roles"
+    val mobilityProfile: String get() = "$prefix/mobility/profile"
+    val mobilityCities: String get() = "$prefix/mobility/cities"
+
     // Maps (server-side Ola Maps proxy)
     val mapsGeocode: String get() = "$prefix/maps/geocode"
     val mapsReverseGeocode: String get() = "$prefix/maps/reverse-geocode"

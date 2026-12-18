@@ -56,6 +56,10 @@ import com.sanand.bypass.BuildConfig
 import com.sanand.bypass.ByPassApp
 import com.sanand.bypass.core.AppConfig
 import com.sanand.bypass.data.DriverRequirement
+import com.sanand.bypass.data.mobility.AppMode
+import com.sanand.bypass.ui.mobility.RoleSwitcherSheet
+import com.sanand.bypass.ui.state.ShiftViewModel
+import androidx.compose.runtime.collectAsState
 import com.sanand.bypass.ui.components.Card
 import com.sanand.bypass.ui.components.StatusBadge
 import com.sanand.bypass.ui.components.appear
@@ -89,6 +93,9 @@ fun AccountScreen() {
     var showReport by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
     val isDemo = ByPassApp.instance.auth.isDemo
+    // Pilot/passenger side of this login; null in the demo or when the server doesn't offer it.
+    val mobility by ByPassApp.instance.auth.mobility.collectAsState()
+    var showSwitcher by remember { mutableStateOf(false) }
     fun open(url: String) { runCatching { uriHandler.openUri(url) } }
     var signingOut by remember { mutableStateOf(false) }
     val missing = DriverSession.missingRequirements(user)
@@ -192,6 +199,27 @@ fun AccountScreen() {
                 IconRow(Icons.Filled.LockReset, "Change password", { navigator.openChangePassword() }, Modifier.testTag("account-change-password"))
             }
 
+            mobility?.takeIf { !isDemo }?.let { me ->
+                GroupSection(
+                    "Roles",
+                    footer = if (me.modes.size > 1) "Use the same account as a passenger or pilot." else "Ride or drive with ByPass using this same account.",
+                    modifier = Modifier.appear(140),
+                ) {
+                    IconRow(
+                        Icons.Filled.UnfoldMore,
+                        if (me.modes.size > 1) "Switch role" else "Become a passenger or pilot",
+                        {
+                            when {
+                                shift?.status is ShiftViewModel.Status.OnShift -> showSwitcher = true
+                                me.onboardingRequired -> ByPassApp.instance.auth.startOnboarding()
+                                else -> showSwitcher = true
+                            }
+                        },
+                        Modifier.testTag("account-switch-role"),
+                    )
+                }
+            }
+
             GroupSection("Settings", modifier = Modifier.appear(160)) {
                 AppearanceRow(
                     current = AppearanceMode.current,
@@ -266,6 +294,16 @@ fun AccountScreen() {
                 )
             }
         }
+    }
+
+    val me = mobility
+    if (showSwitcher && me != null) {
+        RoleSwitcherSheet(
+            me = me,
+            current = AppMode.Organization,
+            onDismiss = { showSwitcher = false },
+            leaveBlockedReason = if (shift?.status is ShiftViewModel.Status.OnShift) "Pull in to end your shift before switching role." else null,
+        )
     }
 
     activeSetup?.let { requirement ->

@@ -20,8 +20,6 @@ class MainActivity : ComponentActivity() {
         DebugFlags.read(intent)
         // Opened from a push notification (cold start): the main screen opens the trip once signed in.
         if (savedInstanceState == null) handlePush(intent)
-        // Opened by Apple sign-in returning from the browser.
-        if (savedInstanceState == null) ByPassApp.instance.auth.completeBrowserSignIn(intent)
         AppearanceMode.load(this)
         enableEdgeToEdge()
         setContent {
@@ -34,7 +32,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handlePush(intent)
-        ByPassApp.instance.auth.completeBrowserSignIn(intent)
     }
 
     private fun handlePush(intent: Intent?) {

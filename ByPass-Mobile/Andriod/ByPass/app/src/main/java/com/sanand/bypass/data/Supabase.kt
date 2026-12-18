@@ -28,11 +28,7 @@ object SupabaseProvider {
         get() = instance ?: synchronized(this) {
             instance ?: createSupabaseClient(AppConfig.supabaseUrl, AppConfig.supabaseAnonKey) {
                 install(Auth) {
-                    // Apple sign-in returns to the app through this link; PKCE keeps the code useless to
-                    // any other app that registers the same scheme.
                     flowType = FlowType.PKCE
-                    scheme = AppConfig.AUTH_CALLBACK_SCHEME
-                    host = AppConfig.AUTH_CALLBACK_HOST
                 }
                 install(Postgrest)
             }.also { instance = it }

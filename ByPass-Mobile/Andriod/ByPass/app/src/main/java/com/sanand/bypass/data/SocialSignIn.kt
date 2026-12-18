@@ -4,12 +4,12 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 
 /**
- * Rules for "Continue with Google" / "Continue with Apple", kept free of Android types so they can be
- * unit-tested. Drivers are created by their office, so a Google or Apple account only gets in when its
- * email is the one the office registered (Supabase links the two by verified email).
+ * Rules for "Continue with Google" (Android has no Apple sign-in), kept free of Android types so they can be
+ * unit-tested. An office driver's Google account opens the office app when its email is the one the office
+ * registered (Supabase links the two by verified email); any other account goes to pilot/passenger onboarding.
  */
 object SocialSignIn {
-    enum class Provider(val title: String) { Google("Google"), Apple("Apple") }
+    enum class Provider(val title: String) { Google("Google") }
 
     /** A fresh random nonce. Google gets [hash] of it inside the ID token; Supabase gets the raw value to compare. */
     fun newNonce(): String {

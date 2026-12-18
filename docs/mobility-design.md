@@ -36,7 +36,7 @@ These refine the approved plan. Each is open for Sanand's approval.
 ## 3. Identity and roles
 
 ```
-auth.users (Supabase login: Apple, Google, or email + password for org staff)
+auth.users (Supabase login: Google on Android, Apple or Google on iOS, or email + password for org staff)
    │
    ├── public.users          (org profile, unchanged) ──► role "organization"
    ├── public.platform_admins                          ──► role "super_admin"
