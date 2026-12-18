@@ -1,0 +1,359 @@
+# ByPass mobility plan: pilots, passengers, rides and parcels
+
+**Status:** approved to start on 18 Dec 2026. Day 1 in progress.
+**Date:** 18 Dec 2026 (updated the same day).
+**Scope:**
+- **Root console** (`ByPass/`): every new Super Admin feature.
+- **Web portal** (`ByPass-Portal/`): new APIs and server logic only. Its look stays as it is.
+- **Android and iOS:** a full redesign plus the pilot and passenger modes.
+- **Backend:** additive database changes.
+
+## How we branch
+
+- `bypass` is the working branch. It was created from `main` on 18 Dec 2026.
+- Every piece of work goes on a feature branch made from `bypass` (for example `feature/day-01`), and merges back into `bypass` through a pull request.
+- `bypass` merges into `main` only when a milestone is signed off.
+- Nothing is pushed straight to `main` or `bypass`.
+
+## Summary
+
+One ByPass login serves three account types: organization, pilot (driver) and passenger.
+
+- **Pilots** publish scheduled trips (ride sharing) and take Quick Rides and parcel deliveries.
+- **Passengers** book seats, request rides and parcels, and track them.
+- **Super Admin** stays in the root console, which gets all the new admin features.
+- **The mobile apps are redesigned** with one look for every role. The web portal and the root console keep their current look.
+
+All of this is a **new, separate module** next to the organization product, which stays exactly as it is.
+
+This is planned as a 15-working-day MVP. The decisions below were settled on day 1. The external accounts (payments, Firebase, legal) also start on day 1.
+
+## Decisions
+
+Status as of 18 Dec 2026:
+- **Decided by Sanand:** 1, 2, 3, 9 and 10.
+- **Going ahead with the recommendation:** 4 to 8, unless Sanand changes them.
+
+1. **Payments: cash and UPI QR for the MVP; Razorpay later.** *Decided by Sanand.*
+   - At drop-off the pilot's Collect screen shows a UPI QR (a sample QR for now) and the fare.
+   - When the passenger has scanned and paid, or paid cash, the pilot taps Collect and the trip is marked paid.
+   - Razorpay (UPI, cards, wallets) is on hold and comes after the MVP. PayPal no longer processes domestic INR payments inside India (since 2021).
+2. **Super Admin: in the root console** (`ByPass/`, deployed as `bypass-console`). *Decided by Sanand.*
+   - All new admin features go there: pilot verification, fare rules, live rides, refunds and disputes, mobility users.
+   - The console already calls the portal's platform API (`/api/v1/platform/*`). The new admin APIs are added there as `/api/v1/platform/mobility/*`.
+   - The organization portal gets no admin pages.
+3. **Sign-in: Apple or Google for pilots and passengers.** *Decided by Sanand.*
+   - Public sign-up is Pilot and Passenger only, using Apple or Google. There is no password and no SMS code.
+   - After the first sign-in the app asks for a mobile number, city and emergency contact.
+   - Organizations are still created from the backend, as today. Org drivers keep the email and password their office gives them, and can also use Apple or Google with that same email (the app already supports this).
+   - An org user sees "Organization" in the role switcher only if their office created them.
+4. **Pilots are verified before going live.**
+   - Pilots upload licence, vehicle RC, insurance and a photo, and Super Admin approves them.
+5. **One ByPass app (`com.sanand.bypass`) with a role switcher**, not a separate passenger app.
+6. **Database additions only, each with approval:**
+   - enable PostGIS;
+   - add a `mobility` schema;
+   - add `public.account_roles`.
+   - No existing table is altered or dropped.
+7. **Launch:** bike, auto and car, in one city.
+8. **Start on day 1:**
+   - Firebase (Android) and an APNs key (iOS), needed for Quick Ride push;
+   - legal review: the MoRTH Motor Vehicle Aggregator Guidelines and state rules apply to public rides.
+9. **In-app chat between driver or pilot and passenger is part of the MVP.** *Decided by Sanand.*
+   - It's on every trip: org trips, quick rides, parcels (pilot with sender and receiver) and shared trips (group chat).
+   - Chats are stored with the trip and visible to support. Phone numbers are never shown.
+10. **The mobile apps are redesigned; the web is not.** *Decided by Sanand.*
+    - Android first, then iOS, with one look for org drivers, pilots and passengers.
+    - The style is inspired by apple.com: white and light grey, near-black text, one blue for actions, yellow only for the live trip. It uses the Inter font, pill buttons, frosted bars over the map, and automatic dark mode.
+    - Design canvas: https://claude.ai/artifact/9RQKFx8FbiSCPo7xYZiHqN
+    - The portal and the root console keep their current look.
+
+## What exists today (audit)
+
+This comes from a read-only review of:
+- ByPass-Portal;
+- the root console (`ByPass/`);
+- ByPass-Backend: 26 migrations and 8 edge functions;
+- the Android and iOS apps;
+- the live ByPass database: 44 tables, currently 1 org, 1 user, and no drivers, passengers or trips.
+
+| Area | Today | Reuse |
+|---|---|---|
+| Login | Supabase Auth: email/password, forgot password, MFA. Google and Apple sign-in are wired in the app (off until configured) | One login for every role. Pilots and passengers sign up with Apple or Google |
+| Profiles | `users`: one row per login (`uuid` unique), one `user_type`, one `org_id` | Keep as the shared profile. Roles move to `account_roles` |
+| Organizations | Staff, drivers, passengers, trips and billing, isolated per org by RLS (`rls_is_org_staff` and similar) | Unchanged |
+| Super Admin | `platform_admins` + root console + platform API (MFA required). Only sanand.infotech@gmail.com today | Same table, API and console; new mobility admin pages are added to the console |
+| Maps | Ola Maps server-side (directions, distance matrix, autocomplete, geocoding), Stadia tiles; osmdroid (Android), MapKit (iOS) | Traffic-aware ETA, fares and matching |
+| OTP / tracking | `trips.pick_up_otp`, `trip_tracking_links`, driver location history | Same ideas, rebuilt without org scoping |
+| Push / SMS / email | `trips_notifications` (FCM), `send_sms` (Twilio), GoDaddy SMTP | Reuse FCM and SMTP. Firebase for `com.sanand.bypass` still to be created |
+| Payments | Org pay engine only; no gateway | MVP: cash and UPI QR, confirmed by the pilot. Razorpay later |
+| Mobile | Org-driver app: sign-in, home with trips panel, pull out/in, trips, trip run (steps, no-show, passenger signature), open trips, documents, profile change requests, earnings, support tickets, emergency sheet, demo mode | Keep every feature, redesign it, add Passenger and Pilot modes |
+
+## Findings that shape the design
+
+- **One login holds one role today.** `users.uuid` is unique, so a login has a single `user_type` and a single org. A new `account_roles` table lists each login's roles instead of changing `users` and every RLS rule.
+- **Everything existing is org-scoped.** Public rides have no org, so they live in their own `mobility` schema, with access based on rider or pilot identity.
+- **There is no geographic search.** Nearest-pilot matching needs PostGIS and an index on the pilot's live position.
+- **Super Admin is a separate app (the root console).** It stays that way. Its pages call the portal's platform API, so new admin features are new API routes plus new console pages. Access is decided on the server by `platform_admins` + MFA.
+- **The Android app still shows US units in places:** miles on the odometer, "Call 911" and "$" in some texts. The redesign switches to km, 112 and ₹.
+- **Ride OTPs are shown in the app.** SMS in India needs DLT registration, so the passenger's app shows a 4-digit code and the pilot enters it.
+- **Push is a hard dependency for Quick Ride.**
+
+## Reference products
+
+Read from uber.com/in, olacabs.com and rapido.bike on 18 Dec 2026. blablacar.in refuses automated reading, so its row is from widely known behaviour.
+
+| Product | What their site says | In ByPass |
+|---|---|---|
+| Uber | Pickup now with prices first; Reserve up to 90 days ahead; same-day item delivery; GPS-tracked rides; emergency button, Share My Trip, anonymous calls, insurance; driver screening | Quick Ride, parcels, tracking, pilot verification. Reserve, SOS, trip sharing and masked calls come after the MVP |
+| Ola | Bikes, autos, sedans, SUVs; Daily, Outstation, Rental; Ola Money, Postpaid+; driver partner sign-up | Vehicle types with a fare per type. Outstation/rental later |
+| BlaBlaCar | (Not readable.) Drivers publish trips with seats and a price per seat; passengers search and book | Scheduled rides and seat booking |
+| Rapido | Bike taxi, auto and cab; separate Customer and Captain apps; Safety section | Pilot and passenger modes in one app |
+
+## Architecture
+
+```
+Supabase Auth (one login, MFA, Apple, Google)
+        │
+public.account_roles  (organization | pilot | passenger | super_admin)
+        │
+ ┌──────┴──────────────────────────┐
+Organization product (unchanged)   mobility module (new)
+ org staff, drivers, passengers,    pilots, vehicles, scheduled rides,
+ trips, billing                     bookings, quick ride + parcel requests,
+                                    OTP, tracking, payments
+        │                                   │
+        └──────── Portal API /api/v1 ───────┘
+                  ├─ /api/v1/mobility/*   (new, role-checked on the server)
+                  ├─ /api/v1/platform/*   (Super Admin, used by the root console; adds /mobility)
+                  └─ edge function: quick-ride dispatch (PostGIS match + FCM)
+Shared: Ola Maps · FCM · GoDaddy SMTP · Supabase Storage · Realtime · Razorpay (after the MVP)
+```
+
+## Database changes (all additive)
+
+Every table has RLS. State changes are database functions, so seats can't be oversold and two pilots can't accept the same request. These functions are: book a seat, accept a request, check an OTP, complete.
+
+| Table | Holds | Who can see it |
+|---|---|---|
+| `public.account_roles` | Login → role, status (pending, active, suspended) | Self; Super Admin |
+| `mobility.pilot_profiles` | Verification, licence, quick ride / parcel on, online, live position (PostGIS), rating | Self; Super Admin; riders see a public subset |
+| `mobility.pilot_vehicles` | Type (bike, auto, car), registration, seats, colour | Self; Super Admin; booked riders |
+| `mobility.pilot_documents` | Licence, RC, insurance, photo (Storage), review result | Self; Super Admin |
+| `mobility.passenger_profiles` | Saved places, emergency contact, rating | Self; Super Admin |
+| `mobility.scheduled_rides` | From, to, departure, ETA (Ola, traffic), route, seats, price per seat, status | Public while open; pilot; Super Admin |
+| `mobility.ride_bookings` | Ride, passenger, seats, pickup/drop points, fare, status, OTP hash | That passenger and pilot; Super Admin |
+| `mobility.ride_requests` | Quick ride or parcel: pickup, drop, estimate, status, pilot, OTP hashes | Requester and assigned pilot; Super Admin |
+| `mobility.request_offers` | Pilots offered a request and their answer | Offered pilot; Super Admin |
+| `mobility.parcel_details` | Sender, receiver, phone, size, weight, notes, pickup/delivery photos | Requester and pilot; Super Admin |
+| `mobility.trip_positions` | Live positions during an active ride (kept 30 days) | Rider and pilot of that ride; Super Admin |
+| `mobility.fare_rules` | Per vehicle type and city: base, per km, per minute, minimum | Everyone reads; Super Admin edits |
+| `mobility.payments` | Amount, method (cash, UPI QR; card later), collected by, status, refunds; Razorpay ids later | Payer and pilot; Super Admin |
+| `mobility.trip_messages` | Chat messages per trip (text, location, voice note), sender, read time | The people on that trip; Super Admin and support |
+| `mobility.audit_log` | Every status change, OTP check and admin action | Super Admin |
+
+Migrations follow the existing routine:
+1. Write the migration with a rollback.
+2. Rehearse it in a transaction.
+3. Apply it only with approval.
+4. Verify.
+
+## Workflows
+
+**Sign-up and roles**
+1. Sign up in the app with Apple or Google, then add a mobile number, city and emergency contact. Choose Pilot and/or Passenger.
+2. Apple and Google have already verified the email, so there is no code step.
+3. A passenger is active at once. A pilot completes licence, vehicle and documents, then waits for Super Admin approval.
+4. The other role can be added later with the same login. The switcher appears once there are two roles.
+
+**Scheduled ride / ride sharing**
+1. The pilot enters from, to, departure time, seats and price per seat.
+2. The server gets Ola's route and traffic-aware duration, and stores the ETA.
+3. Passengers search by route and date, book seats (atomic) and pay.
+4. On the day, the pilot picks up each passenger with their OTP and drops them off. Both sides track live.
+
+**Quick Ride**
+1. The pilot turns Quick Ride on. While it's on, the app sends its position every few seconds.
+2. The passenger enters pickup and drop, and sees a fare estimate per vehicle type.
+3. The server finds the nearest online verified pilots (PostGIS, about 3 km, widening if needed). It pushes the offer to a few pilots at a time, for about 20 seconds each.
+4. The first pilot to accept wins. With no pilot after about 2 minutes, the passenger is told.
+5. The ride then runs: arrive, OTP, ride, complete, pay, receipt.
+
+**Parcel delivery**
+1. Inside Quick Ride, the passenger chooses Parcel and enters the receiver's name and phone, size, weight, notes and an optional photo.
+2. Only pilots with parcels turned on (and an eligible vehicle) get the offer.
+3. At pickup: the sender's OTP and a photo. At delivery: the receiver's OTP and a photo. The receiver gets the OTP by email/SMS or a tracking link.
+4. The sender and receiver can both follow a tracking link.
+
+**OTP rules**
+- 4 digits per pickup and per drop, stored only as a hash.
+- Checked on the server, with 5 tries before the code locks.
+- Every check is written to `audit_log`.
+
+**Chat**
+1. A Chat button sits next to Call on every trip, for both sides.
+2. It has quick replies ("I've arrived", "Running 5 min late"), location sharing and voice notes.
+3. Messages are delivered with Supabase Realtime and push. They're stored with the trip, visible to support, and never show phone numbers.
+
+**Super Admin (root console)**
+1. Sign in to the root console, then the required MFA (as today).
+2. The server checks `platform_admins` on every request.
+3. New console sections:
+   - pilot verification queue;
+   - fare rules;
+   - live rides and requests;
+   - refunds and disputes;
+   - pilot and passenger accounts (suspend, restore).
+   These sit next to the existing organizations, trips, billing and tickets pages.
+4. Admins:
+   - `bypass@sanandinfotech.com` and `sushil.chandra@sanandinfotech.com`: new logins with a temporary password and MFA.
+   - `sanand.infotech@gmail.com`: already an admin.
+
+## APIs (`/api/v1/mobility`, same API key + session check as today)
+
+| Group | Routes |
+|---|---|
+| Account | `POST /onboarding` (mobile, city, emergency contact, roles) · `GET /me` · `POST /roles` · `PATCH /profile` |
+| Pilot | `POST /pilot/onboarding` · `POST /pilot/documents` · `PATCH /pilot/availability` · `POST /pilot/location` |
+| Scheduled | `POST /rides` · `GET /rides/search` · `POST /rides/{id}/book` · `POST /rides/{id}/start` · `POST /bookings/{id}/cancel` |
+| Quick ride / parcel | `POST /estimate` · `POST /requests` · `POST /requests/{id}/accept` · `/reject` · `/arrived` · `/verify-otp` · `/complete` · `/cancel` |
+| Payments | `POST /payments/order` · `POST /payments/webhook` · `GET /payments/history` |
+| Chat | `GET /trips/{id}/messages` · `POST /trips/{id}/messages` · `POST /trips/{id}/messages/read` |
+| Super Admin (root console) | existing `/platform/*` plus `/platform/mobility/*` (pilot reviews, fare rules, rides, refunds, accounts) |
+
+Live status and pilot positions use Supabase Realtime.
+
+## 15-day plan
+
+Each day ends with code on a feature branch and something to try. Database changes reach production only with approval.
+
+### Day 1: decisions, branches, app redesign foundation
+- [x] Explore the existing Android app (every org-driver screen, in demo mode)
+- [x] Redesign every screen for org driver, pilot and passenger on the design canvas
+- [x] Settle the decisions (above) and record them in this plan
+- [x] Create the `bypass` branch from `main`; feature branches from `bypass`
+- [x] Android: new theme foundation (colours, Inter font, pill buttons, dark mode), with no change to behaviour
+- [ ] Sanand: Firebase project (Android and iOS apps) and an APNs key (iOS); Apple and Google sign-in keys
+- [x] Payments decided: cash and UPI QR for the MVP, Razorpay on hold
+- [ ] Sanand: request a legal review; confirm the launch city and vehicle types
+- **Done when:** decisions are recorded, external accounts are started and the Android app runs with the new theme
+
+### Day 2: architecture, data design, org screens restyled
+- [ ] Android: restyle the org-driver screens to the new design (home, trips, trip run, account), fix the units (km, 112, ₹)
+- [ ] Final table design and an RLS matrix per role
+- [ ] State diagrams: booking, quick ride request, parcel
+- [ ] API contract, fare formula, matching settings
+- **Done when:** the design is approved
+
+### Day 3: database
+- [ ] Migrations: PostGIS, `account_roles`, `mobility` schema, RLS, state-change functions, plus rollbacks
+- [ ] Rehearse locally, then on production in a transaction; apply with approval
+- [ ] RLS tests for every role
+- **Done when:** the schema is live and the RLS tests pass
+
+### Day 4: registration and accounts
+- [ ] Apple and Google sign-in for new users; onboarding API (mobile, city, emergency contact, roles)
+- [ ] Add-role and role switcher, profile editing
+- [ ] Android: welcome, onboarding, choose roles, role switcher
+- **Done when:** a new person can sign up in the app as passenger and pilot
+
+### Day 5: Super Admin in the root console
+- [ ] `/api/v1/platform/mobility/*` routes in the portal API
+- [ ] Root console: pilot verification queue, fare rules editor, pilot and passenger accounts
+- [ ] Set up the 3 admin logins
+- **Done when:** all 3 addresses can use the new console pages after MFA, and nobody else can
+
+### Day 6: pilot onboarding
+- [ ] Pilot profile, vehicles, document upload and review (API and web)
+- [ ] Android: sign-up, role switcher, pilot onboarding
+- **Done when:** a pilot can apply on Android and be approved in the root console
+
+### Day 7: scheduled rides, backend and web
+- [ ] Publish with the Ola ETA, search, atomic seat booking, cancel
+- [ ] Booking emails; web pages for pilot and passenger
+- **Done when:** publish and book work end to end on the web
+
+### Day 8: scheduled rides, mobile
+- [ ] Android pilot: publish, my rides, start, OTP
+- [ ] Android passenger: search, book, my bookings, live track
+- **Done when:** the same flow works on Android
+
+### Day 9: Quick Ride, backend
+- [ ] Fare estimate, request, PostGIS matching
+- [ ] Dispatch edge function + push, offers with expiry, first-accept-wins lock
+- [ ] Realtime status
+- **Done when:** simulated pilots receive and accept requests, with no double accepts under load
+
+### Day 10: Quick Ride, mobile
+- [ ] Android pilot availability and incoming-request screen
+- [ ] Passenger: request, searching, pilot on the map, OTP, complete
+- **Done when:** a full quick ride runs between two emulators
+
+### Day 11: parcel delivery and OTP
+- [ ] Parcel details, eligible-pilot filter
+- [ ] Pickup and delivery OTP and photos, receiver tracking link, audit log
+- [ ] Trip chat: messages table, API, Realtime and push; chat screens on Android (org, pilot, passenger)
+- **Done when:** a parcel runs end to end, wrong-OTP lockout works, and both sides can chat on a trip
+
+### Day 12: payments
+- [ ] Cash and UPI QR: pilot Collect screen (sample QR for now), Collect marks the fare paid, passenger sees it paid
+- [ ] Receipts, history, refunds from the root console; pilot earnings view
+- **Done when:** a test payment and a refund are recorded correctly
+
+### Day 13: iOS and web parity
+- [ ] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments
+- **Done when:** the same flows pass on the iOS simulator
+
+### Day 14: testing and security
+- [ ] Unit tests: state changes, OTP, fares, matching
+- [ ] RLS tests per role; API authorization tests
+- [ ] Two-device runs; dispatch load test
+- [ ] Security review: OTP brute force, location privacy, webhook signatures
+- **Done when:** all tests are green and the security findings are fixed
+
+### Day 15: validation and handover
+- [ ] Testing with Sanand on test accounts; fixes
+- [ ] Guide and help articles
+- [ ] Release builds for Android and iOS; go/no-go list
+- **Done when:** sign-off is given and the builds are ready for internal testing
+
+## Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Legal (aggregator rules) | Private vehicles carrying paying riders may need permits or state approval | Legal review on day 1; one city first; cost-sharing framing if advised |
+| 15 days for web + Android + iOS | Tight for this scope | MVP scope below; anything at risk moves out instead of being rushed |
+| Push not delivered | Quick Ride offers missed | Firebase/APNs on day 1; the app also listens on Realtime while Quick Ride is on |
+| Payment gateway approval | Razorpay KYC can take days | Not needed for the MVP: cash and UPI QR only |
+| Map API cost | Ola calls on every estimate and match | Cache routes; straight-line pre-filter before the distance matrix; rate limits |
+| Location privacy | Live positions are sensitive | Shared only during an active ride with that rider; deleted after 30 days |
+| Regression in the org product | Existing clients affected | Separate schema; no existing table changed; existing tests before each merge |
+| Fake pilots or fraud | Safety and trust | Verification before going live; OTPs; audit log; suspend from the root console |
+
+## Scope
+
+**In the MVP**
+- Sign-up with Pilot and Passenger roles through Apple or Google, and the role switcher
+- Super Admin features in the root console for the 3 addresses
+- Redesigned Android and iOS apps for every role
+- In-app chat on every trip
+- Pilot verification
+- Scheduled rides with seat booking
+- Quick Ride with nearby matching
+- Parcel delivery with OTP and photos
+- Live tracking and tracking links
+- Cash and UPI QR
+- Root console, portal APIs, Android and iOS
+
+**After the MVP**
+- Razorpay (in-app UPI, cards, wallets)
+- Ratings and reviews
+- Masked calling
+- SOS and trip sharing with trusted contacts
+- Reserving a quick ride ahead of time
+- Outstation and rental packages
+- Surge pricing
+- Automatic pilot payouts
+- SMS OTP (after DLT registration)
+- Promo codes and referrals
+- More cities

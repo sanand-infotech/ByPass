@@ -18,7 +18,7 @@ the tracked production functions, but refuses to proceed until migration history
 | `create_user` | yes | Creates an Auth user and corresponding role-specific database rows | `SB_URL`, `SB_SERVICE_ROLE_KEY` |
 | `send_sms` | yes | Sends an SMS through Twilio | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILLIO_SID`, `TWILLIO_PHONE` |
 | `super-responder` | yes | Geocodes an address using the configured geocoding provider | `GEOCODE_API_KEY`, `GEOCODE_API_ENDPOINT` |
-| `trips_notifications` | yes | Sends FCM notifications to one user or a user group | `SB_URL`, `SB_SERVICE_ROLE_KEY`, `FCM_SERVICE_ACCOUNT_JSON_BASE64` |
+| `trips_notifications` | yes | Sends FCM notifications to one user or a user group | `FCM_SERVICE_ACCOUNT_JSON_BASE64`; `SB_URL` and `SB_SERVICE_ROLE_KEY` optional (falls back to the built-in `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`) |
 | `get_location_from_address` | no | Legacy geocoding alias; excluded from production deploys | `GEOCODE_API_KEY`, `GEOCODE_API_ENDPOINT` |
 
 Supabase injects `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, but the recovered functions use the

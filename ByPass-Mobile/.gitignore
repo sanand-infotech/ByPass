@@ -2,6 +2,9 @@
 Secrets.xcconfig
 *.p8
 AuthKey_*.p8
+# Firebase app config (downloaded from the Firebase console)
+GoogleService-Info.plist
+google-services.json
 api-keys.json
 .env
 .env.*

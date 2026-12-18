@@ -19,7 +19,7 @@
       "status": "Pushed. NOT merged: 9 commits ahead of main, no pull request yet. Its SQL is already applied to production (see database)."
     },
     "urbanroutes-mobile": {
-      "what": "Android driver app (Andriod/Captain, Kotlin + Compose) and iOS driver app (IOS/Caption, Swift).",
+      "what": "Android driver app (Andriod/ByPass, Kotlin + Compose) and iOS driver app (IOS/ByPass, Swift).",
       "github": "urbanroutes-mobile (private)",
       "branch": "feature/mediroutes-inspired-features",
       "branch_head": "7ebb59b",
@@ -30,7 +30,7 @@
   "rules_to_keep": [
     "Keep the architecture: Vercel (portal) has the APIs and business logic; Supabase has database, auth, storage. Do not move logic into Supabase or add duplicate APIs.",
     "Push only to feature branches, never to main. Do not deploy without local testing and review.",
-    "Android may be changed when asked. iOS code is not changed; only docs in IOS/Caption.",
+    "Android may be changed when asked. iOS code is not changed; only docs in IOS/ByPass.",
     "Never write to the production database without the user's explicit approval. Read-only checks are fine.",
     "Do not use the credentials or live API-docs URL from the original brief. Test on localhost only.",
     "Never copy MediRoutes data, wording, code or design. Never store its credentials.",
@@ -66,11 +66,11 @@
       "  - Report button (flag icon) on the active trip screen; trip details already had 'Report a problem with this trip'.",
       "  - No 'coming soon' text anywhere in the Android app.",
       "  - New unit tests: auth/SocialSignInTest.kt, support/AccountDeletionTest.kt (plus earlier PasswordResetTest, NoShowTest, TripTimesTest, VehiclePaperworkContextTest).",
-      "  - New settings documented in Andriod/Captain/env.properties.example: auth.googleWebClientId, auth.appleEnabled, app.demoEnabled, links.privacyUrl, links.termsUrl, links.supportEmail."
+      "  - New settings documented in Andriod/ByPass/env.properties.example: auth.googleWebClientId, auth.appleEnabled, app.demoEnabled, links.privacyUrl, links.termsUrl, links.supportEmail."
     ],
     "ios": [
       "No iOS code was changed.",
-      "IOS/Caption/ANDROID_PARITY_TODO.md lists everything Android has that iOS lacks, with APIs, messages and rules: 1 forgot password, 2 no-show, 3 trip times, 4 open trips via the portal, 5 vehicle paperwork, 6 tests, 7 App Store items (Sign in with Apple/Google, account deletion, demo, privacy and support, report button, no 'coming soon').",
+      "IOS/ByPass/ANDROID_PARITY_TODO.md lists everything Android has that iOS lacks, with APIs, messages and rules: 1 forgot password, 2 no-show, 3 trip times, 4 open trips via the portal, 5 vehicle paperwork, 6 tests, 7 App Store items (Sign in with Apple/Google, account deletion, demo, privacy and support, report button, no 'coming soon').",
       "Bigger gap noted there: iOS still writes trips, open trips and the trip run directly to Supabase instead of through the portal API."
     ]
   },
@@ -87,7 +87,7 @@
       "what": "Build and test Android",
       "how": [
         "git clone or pull urbanroutes-mobile; git checkout feature/mediroutes-inspired-features",
-        "cd Andriod/Captain; cp env.properties.example env.properties and fill in portal.baseUrl (https://www.urbroute.com), portal.apiKey, supabase.url, supabase.anonKey",
+        "cd Andriod/ByPass; cp env.properties.example env.properties and fill in portal.baseUrl (https://www.urbroute.com), portal.apiKey, supabase.url, supabase.anonKey",
         "Accept Android SDK licences (sdkmanager --licenses), then ./gradlew :app:testDebugUnitTest :app:assembleDebug",
         "Fix any compile errors. The newest code most likely to need small fixes: GoogleSignIn.kt and the Google/Apple parts of AuthRepository.kt (supabase-kt 3.9.0 names: FlowType, handleDeeplinks, providers.Apple/Google, providers.builtin.IDToken), the credentials/googleid library versions in libs.versions.toml, and TripRunScreen.kt (imports both Icons.Filled.Flag and Icons.Outlined.Flag).",
         "Test on a phone: sign in, forgot password, no-show, report from an active trip, delete account request (check it appears on the portal's Support tickets page), demo enter and exit, privacy and terms links."
@@ -143,7 +143,7 @@
       "step": 9,
       "who": "iOS developer",
       "what": "Bring iOS up to Android",
-      "how": "Follow IOS/Caption/ANDROID_PARITY_TODO.md. For App Store: if Google sign-in is offered on iOS, Sign in with Apple must be offered too (guideline 4.8); account deletion must start in the app (5.1.1(v)). Also remove or finish the iOS payout-details stub (the backend driver_payout_methods is live now)."
+      "how": "Follow IOS/ByPass/ANDROID_PARITY_TODO.md. For App Store: if Google sign-in is offered on iOS, Sign in with Apple must be offered too (guideline 4.8); account deletion must start in the app (5.1.1(v)). Also remove or finish the iOS payout-details stub (the backend driver_payout_methods is live now)."
     }
   ],
 
