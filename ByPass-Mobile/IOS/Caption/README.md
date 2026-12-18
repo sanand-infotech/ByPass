@@ -1,7 +1,7 @@
 # ByPass — iOS
 
 Native SwiftUI driver app. It uses the same Supabase backend as the Flutter app (`routeme/user`) and the
-Android app (`../../Andriod/Captain`). [`FEATURES.md`](FEATURES.md) maps every screen to its Flutter source.
+Android app (`../../Andriod/ByPass`). [`FEATURES.md`](FEATURES.md) maps every screen to its Flutter source.
 
 - iOS 17+, Swift 6, SwiftUI with `@Observable` view models
 - The Xcode project is **generated** by [XcodeGen](https://github.com/yonaskolb/XcodeGen) from `project.yml`

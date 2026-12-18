@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import ByPass
 
-// Cases ported from the Android unit tests (Andriod/Captain/app/src/test): PasswordResetTest, NoShowTest,
+// Cases ported from the Android unit tests (Andriod/ByPass/app/src/test): PasswordResetTest, NoShowTest,
 // TripTimesTest, VehiclePaperworkContextTest, AccountDeletionTest and SocialSignInTest.
 
 private struct MessageError: LocalizedError {

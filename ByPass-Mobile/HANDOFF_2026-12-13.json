@@ -19,7 +19,7 @@
       "status": "Pushed. NOT merged: 9 commits ahead of main, no pull request yet. Its SQL is already applied to production (see database)."
     },
     "urbanroutes-mobile": {
-      "what": "Android driver app (Andriod/Captain, Kotlin + Compose) and iOS driver app (IOS/Caption, Swift).",
+      "what": "Android driver app (Andriod/ByPass, Kotlin + Compose) and iOS driver app (IOS/Caption, Swift).",
       "github": "urbanroutes-mobile (private)",
       "branch": "feature/mediroutes-inspired-features",
       "branch_head": "7ebb59b",
@@ -66,7 +66,7 @@
       "  - Report button (flag icon) on the active trip screen; trip details already had 'Report a problem with this trip'.",
       "  - No 'coming soon' text anywhere in the Android app.",
       "  - New unit tests: auth/SocialSignInTest.kt, support/AccountDeletionTest.kt (plus earlier PasswordResetTest, NoShowTest, TripTimesTest, VehiclePaperworkContextTest).",
-      "  - New settings documented in Andriod/Captain/env.properties.example: auth.googleWebClientId, auth.appleEnabled, app.demoEnabled, links.privacyUrl, links.termsUrl, links.supportEmail."
+      "  - New settings documented in Andriod/ByPass/env.properties.example: auth.googleWebClientId, auth.appleEnabled, app.demoEnabled, links.privacyUrl, links.termsUrl, links.supportEmail."
     ],
     "ios": [
       "No iOS code was changed.",
@@ -87,7 +87,7 @@
       "what": "Build and test Android",
       "how": [
         "git clone or pull urbanroutes-mobile; git checkout feature/mediroutes-inspired-features",
-        "cd Andriod/Captain; cp env.properties.example env.properties and fill in portal.baseUrl (https://www.urbroute.com), portal.apiKey, supabase.url, supabase.anonKey",
+        "cd Andriod/ByPass; cp env.properties.example env.properties and fill in portal.baseUrl (https://www.urbroute.com), portal.apiKey, supabase.url, supabase.anonKey",
         "Accept Android SDK licences (sdkmanager --licenses), then ./gradlew :app:testDebugUnitTest :app:assembleDebug",
         "Fix any compile errors. The newest code most likely to need small fixes: GoogleSignIn.kt and the Google/Apple parts of AuthRepository.kt (supabase-kt 3.9.0 names: FlowType, handleDeeplinks, providers.Apple/Google, providers.builtin.IDToken), the credentials/googleid library versions in libs.versions.toml, and TripRunScreen.kt (imports both Icons.Filled.Flag and Icons.Outlined.Flag).",
         "Test on a phone: sign in, forgot password, no-show, report from an active trip, delete account request (check it appears on the portal's Support tickets page), demo enter and exit, privacy and terms links."

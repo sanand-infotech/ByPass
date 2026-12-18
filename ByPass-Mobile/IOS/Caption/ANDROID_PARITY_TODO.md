@@ -6,7 +6,7 @@
 > payout-methods endpoint is live yet). The Sign in with Apple entitlement is in `project.yml` and
 > the App ID capability is enabled (2026-12-14); set APPLE_SIGN_IN_ENABLED = YES once Supabase's Apple provider is on. The trip run still writes to Supabase directly (larger gap, section 4).
 
-Updated 2026-12-13 (store-review items added). The Android driver app (`Andriod/Captain`, branch `feature/mediroutes-inspired-features`)
+Updated 2026-12-13 (store-review items added). The Android driver app (`Andriod/ByPass`, branch `feature/mediroutes-inspired-features`)
 gained the features below. The portal and database they rely on are live in production (portal PR #8;
 database migrations up to `20261213000600`). The iOS app has none of them yet.
 
