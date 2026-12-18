@@ -40,6 +40,8 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 class TripLocationService : Service() {
     private var client: FusedLocationProviderClient? = null
+    private var title = "Trip in progress"
+    private var text = "Your route is recorded for mileage."
 
     private val callback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -64,6 +66,8 @@ class TripLocationService : Service() {
             return START_NOT_STICKY
         }
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
+        intent?.getStringExtra(EXTRA_TITLE)?.let { title = it }
+        intent?.getStringExtra(EXTRA_TEXT)?.let { text = it }
         runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(), type) }
             .onFailure { stopSelf(); return START_NOT_STICKY }
         startUpdates()
@@ -112,8 +116,8 @@ class TripLocationService : Service() {
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle("Trip in progress")
-            .setContentText("Your route is recorded for mileage.")
+            .setContentTitle(title)
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
@@ -127,6 +131,8 @@ class TripLocationService : Service() {
         private const val CHANNEL_ID = "trip_tracking"
         private const val NOTIFICATION_ID = 4107
         private const val ACTION_STOP = "com.sanand.bypass.location.STOP_TRIP_TRACKING"
+        private const val EXTRA_TITLE = "title"
+        private const val EXTRA_TEXT = "text"
 
         private val _locations = MutableSharedFlow<Location>(extraBufferCapacity = 64)
         /** Every fix received while the service runs. */
@@ -140,11 +146,12 @@ class TripLocationService : Service() {
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
         /** Starts recording. Call from the foreground, after location permission was granted. */
-        fun start(context: Context): Boolean {
+        fun start(context: Context, title: String? = null, text: String? = null): Boolean {
             if (!Geo.hasPermission(context)) return false
-            return runCatching {
-                ContextCompat.startForegroundService(context, Intent(context, TripLocationService::class.java))
-            }.isSuccess
+            val intent = Intent(context, TripLocationService::class.java)
+            title?.let { intent.putExtra(EXTRA_TITLE, it) }
+            text?.let { intent.putExtra(EXTRA_TEXT, it) }
+            return runCatching { ContextCompat.startForegroundService(context, intent) }.isSuccess
         }
 
         fun stop(context: Context) {

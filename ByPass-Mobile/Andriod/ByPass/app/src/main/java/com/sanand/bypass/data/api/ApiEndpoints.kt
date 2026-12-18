@@ -63,6 +63,17 @@ object ApiEndpoints {
     val mobilityPilotDocuments: String get() = "$prefix/mobility/pilot/documents"
     val mobilityPilotSubmit: String get() = "$prefix/mobility/pilot/submit"
 
+    // Shared rides
+    val mobilityRideQuote: String get() = "$prefix/mobility/rides/quote"
+    val mobilityRides: String get() = "$prefix/mobility/rides"
+    val mobilityRideSearch: String get() = "$prefix/mobility/rides/search"
+    val mobilityMyRides: String get() = "$prefix/mobility/rides/mine"
+    val mobilityMyBookings: String get() = "$prefix/mobility/bookings/mine"
+    val mobilityPlaceSearch: String get() = "$prefix/mobility/places/search"
+    val mobilityPlaceReverse: String get() = "$prefix/mobility/places/reverse"
+    fun mobilityRide(id: Long, action: String? = null): String = "$prefix/mobility/rides/$id" + (action?.let { "/$it" } ?: "")
+    fun mobilityBooking(id: Long, action: String): String = "$prefix/mobility/bookings/$id/$action"
+
     // Maps (server-side Ola Maps proxy)
     val mapsGeocode: String get() = "$prefix/maps/geocode"
     val mapsReverseGeocode: String get() = "$prefix/maps/reverse-geocode"

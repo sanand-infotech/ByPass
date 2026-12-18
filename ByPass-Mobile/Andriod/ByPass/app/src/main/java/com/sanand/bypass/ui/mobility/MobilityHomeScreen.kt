@@ -59,6 +59,10 @@ import com.sanand.bypass.data.mobility.MobilityAccount
 import com.sanand.bypass.data.mobility.MobilityMe
 import com.sanand.bypass.data.mobility.MobilityRole
 import com.sanand.bypass.data.mobility.OnboardingRules
+import com.sanand.bypass.data.mobility.Ride
+import com.sanand.bypass.data.mobility.RideApi
+import com.sanand.bypass.location.RidePinger
+import androidx.compose.ui.platform.LocalContext
 import com.sanand.bypass.ui.account.AccountSheet
 import com.sanand.bypass.ui.account.ErrorText
 import com.sanand.bypass.ui.account.FieldRow
@@ -81,9 +85,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
+/** Where the home screen has navigated to (a small stack: Find a ride → a ride → back to the results). */
+private sealed interface RideNav {
+    data object Offer : RideNav
+    data class PilotRide(val ride: Ride) : RideNav
+    data object Find : RideNav
+    data class PassengerRide(val ride: Ride) : RideNav
+}
+
 /**
- * Passenger and Pilot home. Booking and offering rides arrive in the next days of the plan; for now this shows the
- * account, the role status, pilot setup and the role switcher.
+ * Passenger and Pilot home: shared rides (offer, find, book, the trip), the account, the role status, pilot setup
+ * and the role switcher. Quick rides and parcels arrive in later days of the plan.
  */
 @Composable
 fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
@@ -104,8 +116,59 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
         return
     }
 
+    val context = LocalContext.current
+    val approvedPilot = mode == AppMode.Pilot && me.role(MobilityRole.Pilot)?.isActive == true && me.pilot?.verification == "approved"
+    val passenger = mode == AppMode.Passenger
+    var stack by remember(mode) { mutableStateOf(listOf<RideNav>()) }
+    val searchState = remember { RideSearchState() }
+    var rides by remember(mode) { mutableStateOf<List<Ride>?>(null) }
+    var ridesError by remember(mode) { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+    suspend fun loadRides() {
+        if (!approvedPilot && !passenger) return
+        try {
+            val list = if (approvedPilot) RideApi.myRides() else RideApi.myBookings()
+            rides = list
+            ridesError = null
+            if (approvedPilot) {
+                // Keep sharing the position of a ride that's under way (e.g. after the app was closed); stop otherwise.
+                val started = list.firstOrNull { it.status == "started" }
+                if (started != null) RidePinger.start(context, started.id) else RidePinger.stop(context)
+            }
+        } catch (e: Exception) {
+            ridesError = rideError(e)
+        }
+    }
+    LaunchedEffect(mode, approvedPilot, reload) { loadRides() }
+    fun push(n: RideNav) { stack = stack + n }
+    fun pop() { stack = stack.dropLast(1) }
+    val changed: () -> Unit = { reload++ }
+
+    when (val top = stack.lastOrNull()) {
+        RideNav.Offer -> {
+            OfferRideScreen(onClose = ::pop, onPublished = { r -> reload++; stack = listOf(RideNav.PilotRide(r)) })
+            return
+        }
+        is RideNav.PilotRide -> {
+            PilotRideScreen(top.ride, onClose = ::pop, onChanged = changed)
+            return
+        }
+        RideNav.Find -> {
+            FindRideScreen(searchState, onClose = ::pop, onOpen = { push(RideNav.PassengerRide(it)) })
+            return
+        }
+        is RideNav.PassengerRide -> {
+            PassengerRideScreen(top.ride, searchState.seats, onClose = ::pop, onChanged = changed)
+            return
+        }
+        null -> Unit
+    }
+
     PullRefresh(
-        onRefresh = { runCatching { auth.refreshMobility() }.onFailure { auth.handleAuthFailure(it) } },
+        onRefresh = {
+            runCatching { auth.refreshMobility() }.onFailure { auth.handleAuthFailure(it) }
+            loadRides()
+        },
         modifier = Modifier.fillMaxSize().background(Brand.canvas).statusBarsPadding(),
     ) {
         Column(
@@ -123,16 +186,37 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
                 )
             }
 
-            when (mode) {
-                AppMode.Pilot -> PilotStatusCard(me, onOpenSetup = { pilotSetup = true })
-                else -> InfoCard(
-                    icon = Icons.Outlined.Info,
-                    tint = Brand.info,
-                    title = "Booking opens soon",
-                    body = "Shared rides, quick rides and parcels are being switched on${cityName?.let { " in $it" } ?: ""}. " +
-                        "Your account is ready for when they go live.",
-                    tag = "passenger-coming-soon",
+            when {
+                approvedPilot -> RidesSection(
+                    title = "Your rides",
+                    action = "Offer a ride",
+                    actionTag = "offer-ride",
+                    onAction = { push(RideNav.Offer) },
+                    intro = "Going somewhere? Offer the empty seats. Passengers going your way book and pay you directly.",
+                    empty = "You haven't offered a ride yet.",
+                    rides = rides,
+                    error = ridesError,
+                    forPassenger = false,
+                    onOpen = { push(RideNav.PilotRide(it)) },
                 )
+                mode == AppMode.Pilot -> PilotStatusCard(me, onOpenSetup = { pilotSetup = true })
+                else -> RidesSection(
+                    title = "Your bookings",
+                    action = "Find a ride",
+                    actionTag = "find-ride",
+                    onAction = { push(RideNav.Find) },
+                    intro = "Share a ride with a pilot going your way${cityName?.let { " in $it" } ?: ""}. Pay in cash or by UPI.",
+                    empty = "No bookings yet.",
+                    rides = rides,
+                    error = ridesError,
+                    forPassenger = true,
+                    onOpen = { push(RideNav.PassengerRide(it)) },
+                )
+            }
+            if (approvedPilot) {
+                TextButton(onClick = { pilotSetup = true }, modifier = Modifier.padding(horizontal = Spacing.l).testTag("pilot-open-setup")) {
+                    Text("View pilot application", style = AppFont.semibold(15), color = Brand.primary)
+                }
             }
 
             if (account != null) {
@@ -209,6 +293,37 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
     }
 }
 
+/** "Offer a ride" / "Find a ride", then the live rides first and the rest after. */
+@Composable
+private fun RidesSection(
+    title: String,
+    action: String,
+    actionTag: String,
+    onAction: () -> Unit,
+    intro: String,
+    empty: String,
+    rides: List<Ride>?,
+    error: String?,
+    forPassenger: Boolean,
+    onOpen: (Ride) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        Column(Modifier.padding(horizontal = Spacing.l).appear(30), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+            Text(intro, style = AppFont.regular(15), color = Brand.slate)
+            PrimaryButton(action, onAction, modifier = Modifier.testTag(actionTag))
+        }
+        Text(title, style = AppFont.semibold(17), color = Brand.ink, modifier = Modifier.padding(horizontal = Spacing.l + Spacing.xs).padding(top = Spacing.s))
+        when {
+            error != null && rides == null -> ErrorText(error, Modifier.padding(horizontal = Spacing.l))
+            rides == null -> Text("Loading…", style = AppFont.regular(14), color = Brand.muted, modifier = Modifier.padding(horizontal = Spacing.l + Spacing.xs))
+            rides.isEmpty() -> Text(empty, style = AppFont.regular(14), color = Brand.muted, modifier = Modifier.padding(horizontal = Spacing.l + Spacing.xs).testTag("rides-empty"))
+            else -> rides.forEachIndexed { i, r ->
+                RideCard(r, onClick = { onOpen(r) }, forPassenger = forPassenger, modifier = Modifier.testTag("my-ride-$i"))
+            }
+        }
+    }
+}
+
 private fun greeting(): String = when (LocalTime.now().hour) {
     in 5..11 -> "Good morning"
     in 12..16 -> "Good afternoon"
@@ -236,10 +351,10 @@ private fun RoleChip(mode: AppMode, onClick: () -> Unit) {
 }
 
 @Composable
-internal fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String, tag: String) {
+internal fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String, tag: String, inset: Boolean = true) {
     Row(
         Modifier
-            .padding(horizontal = Spacing.l)
+            .padding(horizontal = if (inset) Spacing.l else 0.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(Radius.card))
             .background(Brand.surface)

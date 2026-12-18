@@ -190,6 +190,8 @@ class AuthRepository {
         signInPassword = null
         _mobility.value = null
         ModeStore.clear()
+        com.sanand.bypass.data.mobility.RideCodeStore.clear()
+        com.sanand.bypass.location.RidePinger.stop(com.sanand.bypass.ByPassApp.instance)
         com.sanand.bypass.ui.state.DriverSession.reset()
         _phase.value = Phase.SignedOut()
     }

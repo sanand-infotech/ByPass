@@ -286,9 +286,11 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** publish, book, pick up and drop work end to end through the API (done locally: 45 API calls plus live-tracking and email checks, all passing)
 
 ### Day 8: scheduled rides, mobile
-- [ ] Android pilot: publish, my rides, start, OTP
-- [ ] Android passenger: search, book, my bookings, live track
-- **Done when:** the same flow works on Android
+- [x] Android pilot: offer a ride (place search or current location, day, time, route and price check, seats, price within the cap), my rides, start, pickup code, drop, no-show, cancel
+- [x] Android pilot: position shared with booked passengers while a ride is under way (foreground location service, `mobility.ping` every 5 s; stops at the last drop)
+- [x] Android passenger: find a ride, book (cash or UPI), my bookings, pickup code kept on the phone with "Get a new code", cancel, live map of the pilot
+- [ ] iOS: the same screens (not started)
+- **Done when:** the same flow works on Android (done on the emulator against the local stack: offer, book, start, wrong and right code, drop, cancel and rebook, live tracking)
 
 ### Day 9: Quick Ride, backend
 - [ ] Fare estimate, request, PostGIS matching
