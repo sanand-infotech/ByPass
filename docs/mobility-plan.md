@@ -132,6 +132,8 @@ Shared: Ola Maps · FCM · GoDaddy SMTP · Supabase Storage · Realtime · Razor
 
 ## Database changes (all additive)
 
+The final design, with columns, access rules per role, state diagrams and the API contract, is in [mobility-design.md](mobility-design.md). Its section 2 lists where it refines this plan.
+
 Every table has RLS. State changes are database functions, so seats can't be oversold and two pilots can't accept the same request. These functions are: book a seat, accept a request, check an OTP, complete.
 
 | Table | Holds | Who can see it |
@@ -240,9 +242,9 @@ Each day ends with code on a feature branch and something to try. Database chang
 
 ### Day 2: architecture, data design, org screens restyled
 - [ ] Android: restyle the org-driver screens to the new design (home, trips, trip run, account), fix the units (km, 112, ₹)
-- [ ] Final table design and an RLS matrix per role
-- [ ] State diagrams: booking, quick ride request, parcel
-- [ ] API contract, fare formula, matching settings
+- [x] Final table design and an RLS matrix per role: [mobility-design.md](mobility-design.md)
+- [x] State diagrams: booking, quick ride request, parcel
+- [x] API contract, fare formula, matching settings
 - **Done when:** the design is approved
 
 ### Day 3: database
