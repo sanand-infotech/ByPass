@@ -250,13 +250,15 @@ Each day ends with code on a feature branch and something to try. Database chang
 ### Day 3: database
 - [x] Migrations: PostGIS, `account_roles`, `mobility` schema, RLS, state-change functions, plus rollbacks (`20261225000100` to `000400`)
 - [x] Rehearse locally: all four apply on the e2e stack, and the rollbacks leave `public` unchanged
-- [ ] Rehearse on production in a transaction; apply with approval
+- [x] Rehearse on production in a transaction; apply with approval (applied 2026-12-18; the Data API exposes `mobility`, anon is refused)
 - [x] RLS tests for every role: `tests/e2e/supabase/tests/mobility_rls.test.sql` (71 checks pass)
 - **Done when:** the schema is live and the RLS tests pass
 
 ### Day 4: registration and accounts
-- [ ] Apple and Google sign-in for new users; onboarding API (mobile, city, emergency contact, roles)
-- [ ] Add-role and role switcher, profile editing
+- [ ] Apple and Google sign-in for new users (provider setup in Google Cloud, Apple and Supabase)
+- [x] Onboarding API: `GET /api/v1/mobility/me`, `POST /onboarding` (mobile, city, emergency contact, roles), `GET /cities`
+- [x] Add-role and profile editing API: `POST /api/v1/mobility/roles`, `PATCH /profile`
+- [ ] Role switcher in the app
 - [ ] Android: welcome, onboarding, choose roles, role switcher
 - **Done when:** a new person can sign up in the app as passenger and pilot
 
