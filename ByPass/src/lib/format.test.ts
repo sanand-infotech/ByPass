@@ -68,3 +68,16 @@ test("ticket and org status labels", () => {
   assert.equal(orgStatusLabel("deleted"), "Deleted")
   assert.equal(invoiceStatusLabel("issued"), "Unpaid")
 })
+
+test("fare amounts: paise shown in rupees, rupees typed in become paise", async () => {
+  const { rupees, toPaise } = await import("./format.ts")
+  assert.equal(rupees(3500), "₹35")
+  assert.equal(rupees(3550), "₹35.50")
+  assert.equal(rupees(null), "—")
+  assert.equal(toPaise("35"), 3500)
+  assert.equal(toPaise("35.5"), 3550)
+  assert.equal(toPaise("0.07"), 7)
+  assert.equal(toPaise("-1"), null)
+  assert.equal(toPaise("1.234"), null)
+  assert.equal(toPaise("abc"), null)
+})

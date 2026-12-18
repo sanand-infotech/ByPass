@@ -70,7 +70,7 @@ export async function loadMe(ctx: MobilityCtx) {
   const [account, roles, pilot, orgUser, admin] = await Promise.all([
     ctx.db
       .from("accounts")
-      .select("id, name, email, mobile, city_id, emergency_name, emergency_phone, photo_path, status")
+      .select("id, name, email, mobile, city_id, emergency_name, emergency_phone, photo_path, status, suspended_reason")
       .eq("id", ctx.authUserId)
       .maybeSingle(),
     ctx.db.from("account_roles").select("role, status, suspended_reason").eq("account_id", ctx.authUserId),
@@ -103,6 +103,7 @@ export async function loadMe(ctx: MobilityCtx) {
             emergencyPhone: a.emergency_phone,
             photoPath: a.photo_path,
             status: a.status,
+            suspendedReason: a.suspended_reason,
           }
         : null,
       roles: (roles.data ?? []).map((r) => ({ role: r.role, status: r.status, suspendedReason: r.suspended_reason })),

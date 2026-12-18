@@ -82,8 +82,8 @@ import kotlinx.coroutines.launch
 import java.time.LocalTime
 
 /**
- * Passenger and Pilot home. Booking, offering rides and pilot setup arrive in the next days of the plan; for now
- * this shows the account, the role status and the role switcher.
+ * Passenger and Pilot home. Booking and offering rides arrive in the next days of the plan; for now this shows the
+ * account, the role status, pilot setup and the role switcher.
  */
 @Composable
 fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
@@ -94,9 +94,15 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
     var showSwitcher by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
+    var pilotSetup by remember { mutableStateOf(false) }
     var cities by remember { mutableStateOf<List<City>>(emptyList()) }
     LaunchedEffect(Unit) { cities = runCatching { PortalApiFunctions.getMobilityCities() }.getOrDefault(emptyList()) }
     val cityName = cities.firstOrNull { it.id == account?.cityId }?.label
+
+    if (pilotSetup && mode == AppMode.Pilot) {
+        PilotSetupScreen(onClose = { pilotSetup = false })
+        return
+    }
 
     PullRefresh(
         onRefresh = { runCatching { auth.refreshMobility() }.onFailure { auth.handleAuthFailure(it) } },
@@ -118,7 +124,7 @@ fun MobilityHomeScreen(me: MobilityMe, mode: AppMode) {
             }
 
             when (mode) {
-                AppMode.Pilot -> PilotStatusCard(me)
+                AppMode.Pilot -> PilotStatusCard(me, onOpenSetup = { pilotSetup = true })
                 else -> InfoCard(
                     icon = Icons.Outlined.Info,
                     tint = Brand.info,
@@ -230,7 +236,7 @@ private fun RoleChip(mode: AppMode, onClick: () -> Unit) {
 }
 
 @Composable
-private fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String, tag: String) {
+internal fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String, tag: String) {
     Row(
         Modifier
             .padding(horizontal = Spacing.l)
@@ -252,29 +258,44 @@ private fun InfoCard(icon: ImageVector, tint: Color, title: String, body: String
     }
 }
 
-/** Where the pilot is in verification. The setup screens themselves come on Day 6. */
+/** Where the pilot is in verification, with the way into pilot setup. */
 @Composable
-private fun PilotStatusCard(me: MobilityMe) {
+private fun PilotStatusCard(me: MobilityMe, onOpenSetup: () -> Unit) {
     val role = me.role(MobilityRole.Pilot)
     val pilot = me.pilot
-    when {
-        role?.isActive == true && pilot?.verification == "approved" -> InfoCard(
-            Icons.Outlined.Verified, Brand.success, "You're an approved pilot",
-            "Offering rides and taking requests opens in the next update.", "pilot-approved",
-        )
-        pilot?.verification == "submitted" -> InfoCard(
-            Icons.Outlined.HourglassTop, Brand.info, "Documents under review",
-            "ByPass is checking your licence, vehicle and documents. We'll let you know when you're approved.", "pilot-submitted",
-        )
-        pilot?.verification == "rejected" -> InfoCard(
-            Icons.Outlined.ReportProblem, Brand.danger, "Changes needed",
-            pilot.rejectionReason ?: "Some details or documents need to be fixed before you can drive.", "pilot-rejected",
-        )
-        else -> InfoCard(
-            Icons.Outlined.HourglassTop, Brand.warning, "Finish your pilot setup",
-            "Next you'll add your driving licence, vehicle, RC, insurance and a photo. Pilot setup opens in the next app update.",
-            "pilot-draft",
-        )
+    val verification = pilot?.verification
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
+        when {
+            role?.isActive == true && verification == "approved" -> InfoCard(
+                Icons.Outlined.Verified, Brand.success, "You're an approved pilot",
+                "Offering rides and taking requests opens in the next update.", "pilot-approved",
+            )
+            verification == "submitted" -> InfoCard(
+                Icons.Outlined.HourglassTop, Brand.info, "Documents under review",
+                "ByPass is checking your licence, vehicle and documents. We'll let you know when you're approved.", "pilot-submitted",
+            )
+            verification == "rejected" -> InfoCard(
+                Icons.Outlined.ReportProblem, Brand.danger, "Changes needed",
+                pilot.rejectionReason ?: "Some details or documents need to be fixed before you can drive.", "pilot-rejected",
+            )
+            else -> InfoCard(
+                Icons.Outlined.HourglassTop, Brand.warning, "Finish your pilot setup",
+                "Add your driving licence, vehicle, RC, insurance and a photo. Our team checks them, usually within a day.",
+                "pilot-draft",
+            )
+        }
+        val action = when (verification) {
+            "submitted", "approved" -> "View application"
+            "rejected" -> "Fix and send again"
+            else -> "Continue setup"
+        }
+        if (verification == "submitted" || verification == "approved") {
+            TextButton(onClick = onOpenSetup, modifier = Modifier.padding(horizontal = Spacing.l).testTag("pilot-open-setup")) {
+                Text(action, style = AppFont.semibold(15), color = Brand.primary)
+            }
+        } else {
+            PrimaryButton(action, onOpenSetup, modifier = Modifier.padding(horizontal = Spacing.l).testTag("pilot-open-setup"))
+        }
     }
 }
 

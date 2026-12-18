@@ -24,8 +24,9 @@ struct LoginView: View {
 
     private var canSubmit: Bool { !isSigningIn && !email.isEmpty && !password.isEmpty }
 
-    /// Brand header, greeting, the form card ("Forgot password?" beside the password label, inline error,
-    /// Sign in), optional Apple / Google, the demo entry and a footer. Same structure as the Android LoginScreen.
+    /// Brand header, greeting, Apple / Google (the way in for passengers and pilots; first sign-in opens onboarding),
+    /// the office drivers' email form ("Forgot password?" beside the password label, inline error, Sign in), the demo
+    /// entry and a footer. Android has the same layout with Google only.
     var body: some View {
         NavigationStack {
             ZStack(alignment: .top) {
@@ -41,8 +42,8 @@ struct LoginView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         brandHeader
                         greeting
-                        formCard.padding(.top, Spacing.xl)
                         if appleEnabled { socialSection.padding(.top, Spacing.xl) }
+                        formCard.padding(.top, appleEnabled ? Spacing.l : Spacing.xl)
                         if AppConfig.demoEnabled { demoCard.padding(.top, Spacing.xl) }
                         footer.padding(.top, 32)
                     }
@@ -78,11 +79,13 @@ struct LoginView: View {
 
     private var greeting: some View {
         VStack(alignment: .leading, spacing: Spacing.xs) {
-            Text("Welcome back")
+            Text("Welcome to ByPass")
                 .font(AppFont.bold(30))
                 .foregroundStyle(Brand.ink)
                 .accessibilityAddTraits(.isHeader)
-            Text("Sign in with the account your office set up to start your shift.")
+            Text(appleEnabled
+                 ? "Ride, drive or send a parcel. Continue with Apple or Google to sign up or sign in."
+                 : "Sign in with the account your office set up to start your shift.")
                 .font(AppFont.regular(15))
                 .foregroundStyle(Brand.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -207,12 +210,7 @@ struct LoginView: View {
     // MARK: Apple / Google
 
     private var socialSection: some View {
-        VStack(spacing: Spacing.l) {
-            HStack(spacing: Spacing.m) {
-                Rectangle().fill(Brand.border).frame(height: 1)
-                Text("or continue with").font(AppFont.regular(13)).foregroundStyle(Brand.muted).fixedSize()
-                Rectangle().fill(Brand.border).frame(height: 1)
-            }
+        VStack(spacing: Spacing.m) {
             SignInWithAppleButton(.continue) { request in
                 appleNonce = SocialSignIn.newNonce()
                 request.requestedScopes = [.email, .fullName]
@@ -244,11 +242,12 @@ struct LoginView: View {
                 .accessibilityIdentifier("sign-in-google")
             }
 
-            Text(SocialSignIn.hint)
-                .font(AppFont.regular(12))
-                .foregroundStyle(Brand.muted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            HStack(spacing: Spacing.m) {
+                Rectangle().fill(Brand.border).frame(height: 1)
+                Text("office drivers").font(AppFont.regular(13)).foregroundStyle(Brand.muted).fixedSize()
+                Rectangle().fill(Brand.border).frame(height: 1)
+            }
+            .padding(.top, Spacing.m)
         }
     }
 
@@ -291,10 +290,13 @@ struct LoginView: View {
                 return
             }
             let nonce = appleNonce
+            // Apple sends the name only on the very first sign-in; it pre-fills onboarding.
+            let fullName = credential.fullName.flatMap { PersonNameComponentsFormatter().string(from: $0) }
+                .flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
             Task {
                 isSigningIn = true
                 defer { isSigningIn = false }
-                await auth.signIn(with: .apple, idToken: idToken, rawNonce: nonce)
+                await auth.signIn(with: .apple, idToken: idToken, rawNonce: nonce, fullName: fullName)
             }
         case .failure(let error):
             auth.reportSocialSignInFailure(.apple, error: error)
@@ -325,7 +327,7 @@ struct LoginView: View {
 
     private var footer: some View {
         VStack(spacing: Spacing.s) {
-            Text("New driver? Your office creates your account and sends you the sign-in email.")
+            Text("Office drivers: your office creates your account and sends you the sign-in email.")
                 .font(AppFont.regular(13))
                 .foregroundStyle(Brand.muted)
                 .multilineTextAlignment(.center)

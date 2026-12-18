@@ -49,6 +49,8 @@ data class MobilityAccount(
     val emergencyPhone: String?,
     val photoPath: String?,
     val status: String?,
+    /** Set by Super Admin when the whole account is suspended. */
+    val suspendedReason: String? = null,
 )
 
 data class PilotSummary(
@@ -86,7 +88,7 @@ data class MobilityMe(
         }
 
     /** Why the public roles can't be used, for the blocked screen. */
-    val suspendedReason: String? get() = roles.firstNotNullOfOrNull { it.suspendedReason }
+    val suspendedReason: String? get() = account?.suspendedReason ?: roles.firstNotNullOfOrNull { it.suspendedReason }
 
     /** Roles this login can still add. Only after onboarding, since a role needs an account. */
     val addableRoles: List<MobilityRole>
@@ -109,6 +111,7 @@ data class MobilityMe(
                     emergencyPhone = a.str("emergencyPhone"),
                     photoPath = a.str("photoPath"),
                     status = a.str("status"),
+                    suspendedReason = a.str("suspendedReason"),
                 )
             },
             roles = o.array("roles").orEmpty().mapNotNull { el ->

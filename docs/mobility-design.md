@@ -492,9 +492,11 @@ The server builds a Supabase client with that token, so RLS and `auth.uid()` app
 
 | Method and path | Body | Returns / notes |
 |---|---|---|
-| `POST /pilot/onboarding` | `{ licenceNumber, licenceExpiry, vehicle: { type, make, model, colour, registration, seats } }` | Profile in `draft` |
-| `POST /pilot/documents` | `{ kind, vehicleId?, expiresOn? }` | `{ documentId, uploadUrl }` (signed upload to `mobility-documents`) |
-| `POST /pilot/submit` | | Moves `draft` or `rejected` → `submitted` |
+| `GET /pilot` | | The application: `verification`, `rejectionReason`, `canEdit`, licence, `vehicle`, `documents` (with `status`, `reviewNote`), `missing` |
+| `POST /pilot/onboarding` | `{ licenceNumber, licenceExpiry, vehicle: { type, make, model, colour, registration, seats } }` | The application. Allowed in `draft` or `rejected` |
+| `POST /pilot/documents/upload` | `{ kind, contentType }` (JPG, PNG or PDF) | `{ path, uploadUrl }`: a one-time signed upload to `mobility-documents/<account id>/…`, 10 MB max |
+| `POST /pilot/documents` | `{ kind, path, expiresOn? }` | The application. Records an upload once the file is really there; RC and insurance attach to the active vehicle |
+| `POST /pilot/submit` | | Moves `draft` or `rejected` → `submitted`. Refused with the list of what's missing |
 | `PATCH /pilot/availability` | `{ online?, quickRide?, parcels?, vehicleId? }` | `{ presence }`. Refused unless approved |
 | RPC `mobility.ping(lat, lng, heading, speed, accuracy)` | | Straight to Supabase (section 2). Max 1 call per 3 s. Also adds a `trip_positions` row while on a trip |
 | `GET /pilot/offers` | | Pending offers (backup for missed push) |

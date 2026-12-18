@@ -12,6 +12,10 @@ import com.sanand.bypass.data.mobility.City
 import com.sanand.bypass.data.mobility.MobilityMe
 import com.sanand.bypass.data.mobility.MobilityRole
 import com.sanand.bypass.data.mobility.OnboardingDraft
+import com.sanand.bypass.data.mobility.DocumentKind
+import com.sanand.bypass.data.mobility.PilotApplication
+import com.sanand.bypass.data.mobility.PilotDetailsDraft
+import com.sanand.bypass.data.mobility.PilotRules
 import com.sanand.bypass.data.model.DbDriver
 import com.sanand.bypass.data.model.DbUser
 import com.sanand.bypass.data.model.LatLon
@@ -129,6 +133,56 @@ object PortalApiFunctions {
             },
         ),
     )
+
+    // Pilot application (/api/v1/mobility/pilot/*)
+
+    suspend fun getPilotApplication(): PilotApplication = pilotApplication(PortalApiClient.get(ApiEndpoints.mobilityPilot))
+
+    suspend fun savePilotDetails(d: PilotDetailsDraft): PilotApplication = pilotApplication(
+        PortalApiClient.post(
+            ApiEndpoints.mobilityPilotOnboarding,
+            buildJsonObject {
+                put("licenceNumber", PilotRules.normalizeLicence(d.licenceNumber))
+                put("licenceExpiry", PilotRules.parseDate(d.licenceExpiry) ?: d.licenceExpiry)
+                put("vehicle", buildJsonObject {
+                    put("type", d.type.key)
+                    put("make", d.make.trim())
+                    put("model", d.model.trim())
+                    put("colour", d.colour.trim())
+                    put("registration", PilotRules.normalizeRegistration(d.registration))
+                    put("seats", d.seats)
+                })
+            },
+        )
+    )
+
+    /** Asks for a signed upload URL, uploads the PNG there, then records it on the application. */
+    suspend fun uploadPilotDocument(kind: DocumentKind, png: ByteArray): PilotApplication {
+        val slot = PortalApiClient.post(
+            ApiEndpoints.mobilityPilotUpload,
+            buildJsonObject {
+                put("kind", kind.key)
+                put("contentType", "image/png")
+            },
+        ) as? JsonObject ?: throw PortalApiException(500, "invalid_response", "Could not prepare the upload.")
+        val url = slot.str("uploadUrl") ?: throw PortalApiException(500, "invalid_response", "Could not prepare the upload.")
+        val path = slot.str("path") ?: throw PortalApiException(500, "invalid_response", "Could not prepare the upload.")
+        PortalApiClient.uploadToSignedUrl(url, png, "image/png")
+        return pilotApplication(
+            PortalApiClient.post(
+                ApiEndpoints.mobilityPilotDocuments,
+                buildJsonObject {
+                    put("kind", kind.key)
+                    put("path", path)
+                },
+            )
+        )
+    }
+
+    suspend fun submitPilotApplication(): PilotApplication = pilotApplication(PortalApiClient.post(ApiEndpoints.mobilityPilotSubmit))
+
+    private fun pilotApplication(data: kotlinx.serialization.json.JsonElement?): PilotApplication =
+        PilotApplication.from(data as? JsonObject ?: throw PortalApiException(500, "invalid_response", "Empty pilot response"))
 
     private fun mobilityMe(data: kotlinx.serialization.json.JsonElement?): MobilityMe =
         MobilityMe.from(data as? JsonObject ?: throw PortalApiException(500, "invalid_response", "Empty account response"))
