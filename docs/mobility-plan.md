@@ -265,14 +265,16 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** a new person can sign up in the app as passenger and pilot
 
 ### Day 5: Super Admin in the root console
-- [ ] `/api/v1/platform/mobility/*` routes in the portal API
-- [ ] Root console: pilot verification queue, fare rules editor, pilot and passenger accounts
-- [ ] Set up the 3 admin logins
+- [x] `/api/v1/platform/mobility/*` routes in the portal API (pilots, documents, accounts, fare rules)
+- [x] Root console: pilot verification queue, fare rules editor, pilot and passenger accounts
+- [x] Migration `20261226000100_mobility_admin_documents`: private `mobility-documents` bucket, account suspension, fare-rule versions (local; production pending approval)
+- [ ] Set up the 3 admin logins (needs the 3 email addresses; production write)
 - **Done when:** all 3 addresses can use the new console pages after MFA, and nobody else can
 
 ### Day 6: pilot onboarding
-- [ ] Pilot profile, vehicles, document upload and review (API and web)
-- [ ] Android: sign-up, role switcher, pilot onboarding
+- [x] Pilot profile, vehicles, document upload and review (API and web)
+- [x] Android: sign-up, role switcher, pilot onboarding (sign-up and switcher on Day 4)
+- [ ] iOS: pilot onboarding (same API; not started)
 - **Done when:** a pilot can apply on Android and be approved in the root console
 
 ### Day 7: scheduled rides, backend and web
