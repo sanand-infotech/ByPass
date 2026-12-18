@@ -1083,6 +1083,7 @@ export const GUIDE_ARTICLES: GuideArticle[] = [
         type: "list",
         items: [
           "New phone, old one still working: open Settings → Security, choose Reset authenticator, enter the current code from the old phone, then scan the new QR code.",
+          "Can't use your app at sign-in (or in Settings → Reset authenticator)? Choose Get a code by email / Verify by email instead. We email a 6-digit code to your account's address; entering it removes your authenticator app. Owners then set up a new one straight away; others are signed in and can set it up again in Settings.",
           "Lost phone, team members: ask your organization owner. In Team & Access, they open your access and choose Reset two-step sign-in. You can then sign in with your password and set it up again.",
           "Lost phone, owners: contact ByPass support; they can reset it for you.",
         ],

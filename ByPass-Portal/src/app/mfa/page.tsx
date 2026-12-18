@@ -35,7 +35,7 @@ export default async function MfaPage({ searchParams }: PageProps<"/mfa">) {
         </form>
       }
     >
-      <MfaChallengeForm next={next} />
+      <MfaChallengeForm next={next} required={state.required} />
     </AuthShell>
   )
 }

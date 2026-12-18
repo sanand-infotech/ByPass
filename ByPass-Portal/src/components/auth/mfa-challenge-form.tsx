@@ -9,10 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cleanTotpCode } from "@/lib/auth/mfa"
 import { createClient } from "@/lib/supabase/client"
+import { MfaEmailRecovery } from "@/components/auth/mfa-email-recovery"
 
 /** Verifies a code from the authenticator app; the session becomes aal2 and the console opens. */
-export function MfaChallengeForm({ next }: { next: string }) {
+export function MfaChallengeForm({ next, required = false }: { next: string; required?: boolean }) {
   const router = useRouter()
+  const [byEmail, setByEmail] = useState(false)
   const [code, setCode] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -49,6 +51,8 @@ export function MfaChallengeForm({ next }: { next: string }) {
     router.refresh()
   }
 
+  if (byEmail) return <MfaEmailRecovery then="continue" next={next} required={required} onCancel={() => setByEmail(false)} />
+
   return (
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <div className="grid gap-1.5">
@@ -67,7 +71,10 @@ export function MfaChallengeForm({ next }: { next: string }) {
           required
         />
         <p className="text-muted-foreground text-xs">
-          Lost your phone? Ask your organization owner to reset two-step sign-in for you.
+          Can&apos;t use your app?{" "}
+          <button type="button" onClick={() => setByEmail(true)} className="text-foreground underline underline-offset-4">
+            Get a code by email
+          </button>
         </p>
       </div>
       {error ? (

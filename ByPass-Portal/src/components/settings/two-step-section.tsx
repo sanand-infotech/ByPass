@@ -9,10 +9,11 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MfaEmailRecovery } from "@/components/auth/mfa-email-recovery"
 import { removeMyTwoStep } from "@/lib/actions/two-step"
 import { guarded } from "@/lib/client/guard-action"
 
-type Mode = "reset" | "off"
+type Mode = "reset" | "off" | "email"
 
 /**
  * Settings → Security: two-step sign-in status, set up, reset the authenticator (new phone) and, when not
@@ -84,7 +85,11 @@ export function TwoStepSection({ on, required }: { on: boolean; required: boolea
         </span>
       </p>
 
-      {mode ? (
+      {mode === "email" ? (
+        <div className="bg-muted/40 rounded-lg border p-3">
+          <MfaEmailRecovery then="setup" required={required} onCancel={() => setMode("reset")} />
+        </div>
+      ) : mode ? (
         <form onSubmit={onSubmit} className="bg-muted/40 grid gap-3 rounded-lg border p-3" noValidate>
           <p className="text-sm">
             {mode === "reset"
@@ -112,11 +117,14 @@ export function TwoStepSection({ on, required }: { on: boolean; required: boolea
               {error}
             </p>
           ) : null}
-          <p className="text-muted-foreground text-xs">
-            {required
-              ? "Lost your phone? Contact ByPass support to reset it."
-              : "Lost your phone? Ask your organization owner to reset it in Team & Access."}
-          </p>
+          {mode === "reset" ? (
+            <p className="text-muted-foreground text-xs">
+              Don&apos;t have your app?{" "}
+              <button type="button" onClick={() => setMode("email")} className="text-foreground underline underline-offset-4">
+                Verify by email instead
+              </button>
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" variant={mode === "off" ? "destructive" : "default"} disabled={busy}>
               {busy ? <Loader2 className="size-4 animate-spin" /> : mode === "reset" ? "Reset authenticator" : "Turn off"}
