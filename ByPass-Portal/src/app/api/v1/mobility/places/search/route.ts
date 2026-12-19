@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 
+import { checkCallerLimit, callerLimiter } from "@/lib/mobility/limits"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { mobilityRoute } from "@/lib/mobility/handler"
 import { hasMapServiceCredentials, olaAutocomplete, olaGeocode } from "@/lib/ola-maps/client"
@@ -15,7 +16,9 @@ export type PlaceResult = { name: string; address: string; lat: number; lng: num
  * so the mobility apps use this one. Only results with coordinates are returned.
  */
 export async function GET(req: NextRequest) {
-  return mobilityRoute(req, async () => {
+  return mobilityRoute(req, async (ctx) => {
+    const wait = checkCallerLimit(callerLimiter, "places", ctx.authUserId)
+    if (wait) return apiError("Too many requests. Try again in a minute.", 429, "rate_limited", { retryAfter: wait })
     const sp = req.nextUrl.searchParams
     const q = (sp.get("q") ?? "").trim()
     if (q.length < 2) return apiOk({ places: [] as PlaceResult[] })

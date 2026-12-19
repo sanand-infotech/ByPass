@@ -7,6 +7,7 @@
 // localhost unless E2E_ALLOW_REMOTE=staging is set for a dedicated staging project. Never point it at production.
 import { test, before } from "node:test"
 import assert from "node:assert/strict"
+import { enrollTotp } from "./mfa.mjs"
 
 const PORTAL = process.env.E2E_PORTAL_URL ?? "http://127.0.0.1:3100"
 const SUPABASE = process.env.E2E_SUPABASE_URL ?? "http://127.0.0.1:55321"
@@ -57,7 +58,8 @@ before(async () => {
   driver2 = client(await signIn("driver2@example.test"))
   driver1 = client(await signIn("driver1@example.test"))
   driver3 = client(await signIn("driver3@example.test"))
-  admin = client(await signIn("admin@example.test"))
+  // The org owner must use two-step sign-in on the API (an aal1 token gets 403 mfa_setup_required).
+  admin = client((await enrollTotp(SUPABASE, ANON, await signIn("admin@example.test"))).token)
   anon = client(null)
 })
 
@@ -109,8 +111,11 @@ test("trips: history returns completed trips, later returns future trips", async
 test("trips: another organisation's trip is not readable", async () => {
   const res = await driver3("GET", "/trips/101")
   assert.ok([403, 404].includes(res.status), `status ${res.status}`)
+  // Asking for another driver's trips returns only the caller's own (the API ignores a foreign driverId).
   const list = await driver3("GET", "/trips?driverId=12")
-  assert.equal(list.data?.items?.length ?? 0, 0)
+  assert.equal(list.status, 200)
+  const leaked = (list.data?.items ?? []).filter((t) => t.driver_id !== 13 || t.trip_number?.startsWith("E2E-1"))
+  assert.deepEqual(leaked.map((t) => t.trip_number), [], "org 2 driver must not get org 1 trips")
 })
 
 test("trips: driver runs a trip through pickup and drop-off", async () => {

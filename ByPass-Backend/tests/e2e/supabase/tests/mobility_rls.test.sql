@@ -40,14 +40,17 @@ from (values
 ) as u(id, email);
 
 -- City, fares and matching settings (Ahmedabad; points are lat/lng) ------------------------------------
+-- Idempotent: a rerun on a database that kept an earlier Ahmedabad row must not fail.
 insert into mobility.cities (name, state, center, active)
-values ('Ahmedabad', 'Gujarat', mobility.make_point(23.0225, 72.5714), true);
+values ('Ahmedabad', 'Gujarat', mobility.make_point(23.0225, 72.5714), true)
+on conflict (name, state) do nothing;
 insert into mobility.fare_rules (city_id, vehicle_type, service, base_paise, per_km_paise, per_min_paise, minimum_paise,
   free_wait_min, wait_per_min_paise, parcel_medium_paise, parcel_large_paise, parcel_max_kg, shared_max_per_km_paise,
   commission_pct, active)
 select c.id, 'auto', s.service::mobility.service_kind, 3000, 1200, 150, 4000, 3, 150, 2000, 4000, 30, 300, 10, true
-from mobility.cities c cross join (values ('ride'), ('parcel'), ('shared')) as s(service);
-insert into mobility.dispatch_settings (city_id) select id from mobility.cities;
+from mobility.cities c cross join (values ('ride'), ('parcel'), ('shared')) as s(service)
+on conflict do nothing;
+insert into mobility.dispatch_settings (city_id) select id from mobility.cities on conflict do nothing;
 
 -- Signed out --------------------------------------------------------------------------------------------
 select set_config('role', 'anon', true);

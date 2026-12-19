@@ -27,7 +27,7 @@ The ByPass project was set up this way on 2026-12-14, followed by
 |---|---|
 | Database | Base schema plus all migrations in `supabase/migrations` are applied to the ByPass project and recorded (`supabase migration list`: local = remote) |
 | Edge Functions | Not deployed to the ByPass project yet. Six functions are production candidates; `get_location_from_address` is a legacy local alias, excluded from deploys |
-| CI/CD | **Validate** and **Database tests** run on pushes and pull requests to `main`; every deploy and query workflow is manual-only |
+| CI/CD | The repository-root workflow `.github/workflows/ci.yml` runs on pushes and pull requests to `bypass` and `main` (see Workflows). The deploy and query workflows in this folder's `.github/workflows` are manual-only, and GitHub doesn't load them from here |
 | Secrets | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_DB_PASSWORD`; deploying `trips_notifications` also needs `FCM_SERVICE_ACCOUNT_JSON` |
 | Environments | Production only. Staging needs a separate Supabase project and its own secrets |
 
@@ -52,8 +52,8 @@ docs/                documentation (below)
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| Validate | push/PR to `main` | workflow dropdowns in sync, migration names, CI helper tests, secret scan, Edge Function fmt/lint/check |
-| Database tests | push/PR to `main` | applies migrations to a local stack and runs `tests/e2e` |
+| CI (`/.github/workflows/ci.yml`, repo root) | push/PR to `bypass` and `main` | job `backend-checks`: workflow dropdowns in sync, migration names, CI helper tests, secret scan, Edge Function fmt/lint/check (fmt/lint advisory for now). Job `backend`: Edge Function tests, local Supabase stack, pgTAP, portal build, API tests, dispatch load test. Also portal, console and Android unit tests |
+| Validate, Database tests | push/PR to `main` | the older copies of the checks above. GitHub only reads workflows from the repository root, so these never ran; `ci.yml` replaces them |
 | Database Migrations | manual | `plan` previews, `apply` runs pending migrations up to a target after approval |
 | Deploy Edge Function | manual | deploys one function after approval |
 | Deploy to Supabase | manual | migrations plus all production functions, after a read-only proposal and approval |
@@ -63,12 +63,45 @@ docs/                documentation (below)
 Deploys check remote history against the oldest migration (`scripts/ci/history-anchor.sh` and
 `scripts/ci/check-history.py`) and refuse to run if production has versions this repo doesn't.
 
+## Running the tests locally
+
+Everything runs against a local Supabase stack (project id `bypass-e2e`, API on port 55321),
+never against production. From `ByPass-Backend`:
+
+```sh
+tests/e2e/scripts/build-migrations.sh          # copy migrations and fixtures into tests/e2e
+supabase start --workdir tests/e2e
+supabase db reset --workdir tests/e2e          # fresh data: the API tests need it
+supabase test db --workdir tests/e2e           # pgTAP: RLS, grants, dispatch, payments, parcels
+deno test supabase/functions                   # Edge Function unit tests
+```
+
+The API tests and the load test call the portal. Start it against the local stack (in
+`ByPass-Portal`, with `.env.local` pointing at `http://127.0.0.1:55321`,
+`PORTAL_REST_API_KEYS=e2e-local-portal-key` and `MOBILITY_LOCAL_ROUTES=straight-line`, which
+avoids Ola Maps calls) on port 3100, then:
+
+```sh
+export E2E_PORTAL_URL=http://127.0.0.1:3100 E2E_PORTAL_API_KEY=e2e-local-portal-key
+export E2E_SUPABASE_URL=http://127.0.0.1:55321
+export E2E_SUPABASE_ANON_KEY=... E2E_SUPABASE_SERVICE_ROLE_KEY=... E2E_JWT_SECRET=...   # from `supabase status --workdir tests/e2e`
+node --test tests/e2e/api/                                        # driver and mobility API tests
+LOAD_PILOTS=30 LOAD_PASSENGERS=40 node tests/e2e/load/dispatch-load.mjs
+```
+
+- Run pgTAP **before** the API tests, or reset in between: the API tests write data that two of
+  the older pgTAP checks don't expect.
+- The API tests and the load test refuse to run against anything but `127.0.0.1`/`localhost`
+  (the driver API suite also allows a dedicated staging project with `E2E_ALLOW_REMOTE=staging`).
+- Seed users share the password `E2e-Local-Only-1` (local only). The org owner needs MFA, so the
+  tests enroll a TOTP factor; TOTP is enabled in `tests/e2e/supabase/config.jsonc`.
+
 ## Adding a migration
 
 1. Add `supabase/migrations/<YYYYMMDDHHMMSS>_<name>.sql` (idempotent where possible) and
    `database/rollbacks/<same>.down.sql`.
 2. Add a test in `tests/e2e/supabase/tests/` when it changes access rules.
-3. Open a pull request; Validate and Database tests must pass.
+3. Open a pull request into `bypass`; the CI workflow must pass.
 4. After merge, run **Database Migrations** (`plan`, then `apply`) from `main`.
    If a migration is ever applied by hand, record it with
    `supabase migration repair --status applied <version>` so history stays in sync.

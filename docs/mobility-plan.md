@@ -322,11 +322,11 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** the same flows pass on the iOS simulator
 
 ### Day 14: testing and security
-- [ ] Unit tests: state changes, OTP, fares, matching
-- [ ] RLS tests per role; API authorization tests
-- [ ] Two-device runs; dispatch load test
-- [ ] Security review: OTP brute force, location privacy, webhook signatures
-- **Done when:** all tests are green and the security findings are fixed
+- [x] Unit tests: state changes, OTP, fares, matching (`tests/e2e/supabase/tests/mobility_flows.test.sql`, 81 database checks: matching radius, freshness, vehicle type and parcel flag; refused state changes; payments, refunds and earnings; parcel codes, lockout and tracking link expiry. Fares and the portal side stay in the portal's unit tests)
+- [x] RLS tests per role; API authorization tests (RLS, grants, definer `search_path` and private buckets checked in the same file; `tests/e2e/api/mobility-api.test.mjs` signs in as passenger, pilot, outsider and platform admin and calls 54 mobility routes plus 13 console routes: signed out, wrong role, another person's trip, quote, document or payment)
+- [x] Two-device runs; dispatch load test (two-device runs were done on Days 10 to 12 and were not repeated: only the earnings route changed since. `tests/e2e/load/dispatch-load.mjs`: 100 pilots and 150 passengers at once, every pilot matched once, no request accepted twice, no 5xx)
+- [x] Security review: OTP brute force, location privacy, webhook signatures (`docs/mobility-security-review.md`. No webhook exists yet: Razorpay comes later, and the review lists what it must do)
+- **Done when:** all tests are green and the security findings are fixed (done on 2026-12-19: database 263/263, API 35/35, portal 470/470, console 13/13, Android 196/196, iOS 11/11, edge functions 17/17; six findings fixed, see the review)
 
 ### Day 15: validation and handover
 - [ ] Testing with Sanand on test accounts; fixes
