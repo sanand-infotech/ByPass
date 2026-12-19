@@ -273,6 +273,9 @@ final class AuthService {
         }
         // Like Flutter's logoutUser: stop this device's pushes for the driver, while the session still allows the write.
         await PushCenter.shared.unregister()
+        await PushCenter.shared.unregisterMobility()
+        MobilityPinger.shared.stop()
+        RideCodeStore.clear()
         do {
             try await client?.auth.signOut()
         } catch {

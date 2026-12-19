@@ -40,6 +40,45 @@ struct PushTarget: Equatable, Sendable {
     }
 }
 
+/// A pilot or passenger push (`mobility-push` edge function): `data { type: offer | request | message | payment,
+/// request_id }`; chat messages also carry `thread_id`, and `ride_id` instead of `request_id` for a shared ride.
+struct MobilityPushEvent: Equatable, Sendable {
+    let type: String
+    let requestId: Int64?
+    let rideId: Int64?
+    let threadId: Int64?
+
+    private static let types: Set<String> = ["offer", "request", "message", "payment"]
+
+    init?(userInfo: [AnyHashable: Any]) {
+        func string(_ key: String) -> String? {
+            switch userInfo[key] {
+            case let value as String: value
+            case let value as NSNumber: value.stringValue
+            default: nil
+            }
+        }
+        guard let type = string("type")?.lowercased(), Self.types.contains(type) else { return nil }
+        self.type = type
+        requestId = string("request_id").flatMap { Int64($0) }
+        rideId = string("ride_id").flatMap { Int64($0) }
+        threadId = string("thread_id").flatMap { Int64($0) }
+    }
+
+    init(type: String, requestId: Int64? = nil, rideId: Int64? = nil, threadId: Int64? = nil) {
+        self.type = type
+        self.requestId = requestId
+        self.rideId = rideId
+        self.threadId = threadId
+    }
+}
+
+/// One arrival of a mobility push; `tick` makes the same event twice still count as a change.
+struct MobilityPushTick: Equatable, Sendable {
+    let tick: Int
+    let event: MobilityPushEvent
+}
+
 /// Push notifications. Port of the Flutter `firebase_messaging` setup:
 /// - asks for permission once the driver is signed in;
 /// - saves the FCM token in `users.fcmToken` (the column the edge function reads), again on refresh, and sets it
@@ -55,9 +94,14 @@ final class PushCenter: NSObject {
     var pending: PushTarget?
     /// Bumped for each trip push that arrives while the app is open: the trip lists reload.
     private(set) var receivedTick = 0
+    /// The latest pilot or passenger push (arrived or tapped), with a counter so the same event twice still fires.
+    private(set) var mobilityEvent: MobilityPushTick?
 
     @ObservationIgnored private var client: SupabaseClient?
     @ObservationIgnored private var userId: Int64?
+    /// Pilots and passengers: their tokens go to `mobility.push_tokens` through the portal.
+    @ObservationIgnored private var mobilityAPI: MobilityAPI?
+    @ObservationIgnored private var mobilityToken: String?
 
     private var firebaseReady: Bool { FirebaseApp.app() != nil }
 
@@ -98,6 +142,40 @@ final class PushCenter: NSObject {
         userId = nil
     }
 
+    /// Pilot or passenger home opened: ask for permission and save this phone's token for offers and trip updates.
+    func registerMobility(api: MobilityAPI) async {
+        mobilityAPI = api
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])
+        UIApplication.shared.registerForRemoteNotifications()
+        guard firebaseReady, let token = try? await Messaging.messaging().token() else { return }
+        await saveMobility(token)
+    }
+
+    /// Sign-out: remove this phone's pilot or passenger token while the session still allows it.
+    func unregisterMobility() async {
+        if let api = mobilityAPI, let token = mobilityToken {
+            try? await api.removePushToken(token)
+        }
+        mobilityAPI = nil
+        mobilityToken = nil
+    }
+
+    private func saveMobility(_ token: String) async {
+        guard let api = mobilityAPI, !token.isEmpty, token != mobilityToken else { return }
+        do {
+            try await api.savePushToken(token)
+            mobilityToken = token
+        } catch {
+            #if DEBUG
+            print("[push] saving the mobility token failed: \(error)")
+            #endif
+        }
+    }
+
+    fileprivate func mobilityReceived(_ event: MobilityPushEvent) {
+        mobilityEvent = MobilityPushTick(tick: (mobilityEvent?.tick ?? 0) + 1, event: event)
+    }
+
     func didRegister(apnsToken: Data) {
         guard firebaseReady else { return }
         Messaging.messaging().apnsToken = apnsToken
@@ -105,6 +183,7 @@ final class PushCenter: NSObject {
 
     fileprivate func tokenRefreshed(_ token: String) async {
         await save(token)
+        await saveMobility(token)
     }
 
     fileprivate func received(_ target: PushTarget) {
@@ -149,7 +228,9 @@ extension PushCenter: @preconcurrency UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         let content = notification.request.content
-        if let target = PushTarget(userInfo: content.userInfo, title: content.title) {
+        if let event = MobilityPushEvent(userInfo: content.userInfo) {
+            mobilityReceived(event)
+        } else if let target = PushTarget(userInfo: content.userInfo, title: content.title) {
             received(target)
         }
         completionHandler([.banner, .list, .sound, .badge])
@@ -162,7 +243,9 @@ extension PushCenter: @preconcurrency UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let content = response.notification.request.content
-        if let target = PushTarget(userInfo: content.userInfo, title: content.title) {
+        if let event = MobilityPushEvent(userInfo: content.userInfo) {
+            mobilityReceived(event)
+        } else if let target = PushTarget(userInfo: content.userInfo, title: content.title) {
             opened(target)
         }
         completionHandler()
