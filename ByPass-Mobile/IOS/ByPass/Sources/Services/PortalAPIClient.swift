@@ -6,6 +6,10 @@ struct PortalAPIError: LocalizedError, Equatable {
     let status: Int
     let code: String?
     let message: String
+    /// A wrong trip code: how many tries are left before it locks.
+    var attemptsLeft: Int? = nil
+    /// Rate limited: seconds to wait.
+    var retryAfter: Int? = nil
 
     var errorDescription: String? { message }
 
@@ -44,6 +48,33 @@ struct PortalAPIClient: Sendable {
 
     func patch<Body: Encodable, Response: Decodable>(_ path: String, body: Body, as type: Response.Type) async throws -> Response? {
         try await send("PATCH", path, query: [:], body: body)
+    }
+
+    /// GET whose query values may be missing (dropped when nil).
+    func get<Response: Decodable>(_ path: String, optionalQuery: [String: String?], as type: Response.Type) async throws -> Response? {
+        try await send("GET", path, query: optionalQuery.compactMapValues { $0 }, body: Optional<EmptyBody>.none)
+    }
+
+    /// DELETE with a JSON body (the push token to remove).
+    func delete<Body: Encodable>(_ path: String, body: Body) async throws {
+        let _: IgnoredResponse? = try await send("DELETE", path, query: [:], body: body)
+    }
+
+    /// PUT the bytes to a one-time Storage upload link from the portal. No API key or token: the link is the permission.
+    func uploadToSignedURL(_ url: String, data: Data, contentType: String) async throws {
+        guard let target = URL(string: url) else {
+            throw PortalAPIError(status: 0, code: "invalid_url", message: "The upload didn't go through. Try again.")
+        }
+        var request = URLRequest(url: target)
+        request.httpMethod = "PUT"
+        request.timeoutInterval = 120
+        request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+        let (_, response) = try await session.upload(for: request, from: data)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            throw PortalAPIError(status: status, code: "upload_failed",
+                                 message: status == 413 ? "That file is too large." : "The upload didn't go through. Try again.")
+        }
     }
 
     /// POST whose response body the caller does not need. `requireAuth: false` sends only the API key, for the
@@ -128,7 +159,9 @@ struct PortalAPIClient: Sendable {
             throw PortalAPIError(
                 status: status,
                 code: envelope.error?.code,
-                message: envelope.error?.message ?? "Request failed (HTTP \(status))."
+                message: envelope.error?.message ?? "Request failed (HTTP \(status)).",
+                attemptsLeft: envelope.error?.attemptsLeft,
+                retryAfter: envelope.error?.retryAfter
             )
         }
         return envelope.data
@@ -143,6 +176,8 @@ struct PortalAPIClient: Sendable {
     private struct ErrorBody: Decodable {
         let message: String?
         let code: String?
+        let attemptsLeft: Int?
+        let retryAfter: Int?
     }
 
     private struct EmptyBody: Encodable {}

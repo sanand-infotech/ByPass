@@ -274,7 +274,7 @@ Each day ends with code on a feature branch and something to try. Database chang
 ### Day 6: pilot onboarding
 - [x] Pilot profile, vehicles, document upload and review (API and web)
 - [x] Android: sign-up, role switcher, pilot onboarding (sign-up and switcher on Day 4)
-- [ ] iOS: pilot onboarding (same API; not started)
+- [x] iOS: pilot onboarding (done on Day 13: details form, document photos through one-time upload links, submit, sent-back reasons)
 - **Done when:** a pilot can apply on Android and be approved in the root console
 
 ### Day 7: scheduled rides, backend (API)
@@ -282,14 +282,14 @@ Each day ends with code on a feature branch and something to try. Database chang
 - [x] Start, OTP pickup (wrong-code count and lock), drop with the payment record, no-show, new code; place search for the apps
 - [x] Booking emails: seat booked, booking cancelled, ride cancelled (no codes or contact details)
 - [x] Migration `20261227000100_mobility_ride_search` (local; production pending approval)
-- [ ] Web pages for pilot and passenger: moved to Day 13 (the apps come first)
+- [ ] Web pages for pilot and passenger: moved to Day 13, then left out of it (the iOS app came first); still not built
 - **Done when:** publish, book, pick up and drop work end to end through the API (done locally: 45 API calls plus live-tracking and email checks, all passing)
 
 ### Day 8: scheduled rides, mobile
 - [x] Android pilot: offer a ride (place search or current location, day, time, route and price check, seats, price within the cap), my rides, start, pickup code, drop, no-show, cancel
 - [x] Android pilot: position shared with booked passengers while a ride is under way (foreground location service, `mobility.ping` every 5 s; stops at the last drop)
 - [x] Android passenger: find a ride, book (cash or UPI), my bookings, pickup code kept on the phone with "Get a new code", cancel, live map of the pilot
-- [ ] iOS: the same screens (not started)
+- [x] iOS: the same screens (done on Day 13)
 - **Done when:** the same flow works on Android (done on the emulator against the local stack: offer, book, start, wrong and right code, drop, cancel and rebook, live tracking)
 
 ### Day 9: Quick Ride, backend
@@ -318,8 +318,13 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** a test payment and a refund are recorded correctly (done against the local stack on two emulators: a parcel fare collected by UPI with the sample QR, the sender's open receipt changed to Paid, refunded through the console API with a reason, both receipts show Refunded and the reason, refunded can't be changed again; a ride's fare collected in cash from the trip screen, the passenger's trip screen changed to Paid, earnings ₹78 − ₹7.80 = ₹70.20 with the refund shown apart)
 
 ### Day 13: iOS and web parity
-- [ ] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments
-- **Done when:** the same flows pass on the iOS simulator
+- [x] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments (same portal API and rules as Android: pilot application and documents; offer, find, book and run shared rides with live tracking; Quick Ride request, online switch with position every 10 s and 5 s on a trip, 20 s offers, pickup code; parcels with photos, receiver link and delivery code; trip chat with quick replies and location; Collect with the sample UPI QR, receipts, payment history and pilot earnings; mobility push through FCM on the `ios` platform; codes kept on the phone and cleared on sign-out)
+- [x] Unit tests: `Tests/UnitTests/MobilityTripsTests.swift`, the Android pilot, rides, quick, payments and parcel/chat cases ported (36 tests; iOS 47/47)
+- [x] Simulator runs against the local stack: `Tests/UITests/MobilityLocalUITests.swift`, the app on one side and the API on the other (skipped unless the local settings are passed in; see the file). Pilot quick ride from offer to cash collected and earnings; passenger following a quick ride, chatting and seeing it paid; pilot running a shared ride from start to drop. 3/3 passing
+- Fixed on the way: Accept on a new offer was disabled for its first frame; the code box now closes the number pad once 4 digits are in (it hid the button below); a shared-ride booking card hid its code field and buttons from VoiceOver and tests
+- Not run on the simulator: parcels (needs camera or library photos), pilot onboarding uploads, and the passenger's own search and booking screens (place search needs the Ola keys, which the local stack doesn't have). Push and background location need a real iPhone with the APNs key and Firebase iOS app set up
+- [ ] Web pages for pilot and passenger: not built (left out to finish iOS)
+- **Done when:** the same flows pass on the iOS simulator (done for quick rides and shared rides on 2026-12-19; see the limits above)
 
 ### Day 14: testing and security
 - [x] Unit tests: state changes, OTP, fares, matching (`tests/e2e/supabase/tests/mobility_flows.test.sql`, 81 database checks: matching radius, freshness, vehicle type and parcel flag; refused state changes; payments, refunds and earnings; parcel codes, lockout and tracking link expiry. Fares and the portal side stay in the portal's unit tests)
