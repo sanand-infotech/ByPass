@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { NextRequest } from "next/server"
 
+import { checkCallerLimit, callerLimiter } from "@/lib/mobility/limits"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { mobilityRoute, readBody } from "@/lib/mobility/handler"
 import { quoteSchema, sharedPrice, toEwkt } from "@/lib/mobility/rides"
@@ -21,6 +22,8 @@ const QUOTE_MINUTES = 15
  */
 export async function POST(req: NextRequest) {
   return mobilityRoute(req, async (ctx) => {
+    const wait = checkCallerLimit(callerLimiter, "route", ctx.authUserId)
+    if (wait) return apiError("Too many requests. Try again in a minute.", 429, "rate_limited", { retryAfter: wait })
     const body = await readBody(req, quoteSchema())
     if ("response" in body) return body.response
     const { from, to, departAt } = body.data

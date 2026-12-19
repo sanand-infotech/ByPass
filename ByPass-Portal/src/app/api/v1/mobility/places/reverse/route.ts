@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 
+import { checkCallerLimit, callerLimiter } from "@/lib/mobility/limits"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { mobilityRoute } from "@/lib/mobility/handler"
 import { hasMapServiceCredentials, olaReverseGeocode } from "@/lib/ola-maps/client"
@@ -10,7 +11,9 @@ export async function OPTIONS() {
 
 /** The address at a point (for "use my location" or a dropped pin): ?lat&lng */
 export async function GET(req: NextRequest) {
-  return mobilityRoute(req, async () => {
+  return mobilityRoute(req, async (ctx) => {
+    const wait = checkCallerLimit(callerLimiter, "places", ctx.authUserId)
+    if (wait) return apiError("Too many requests. Try again in a minute.", 429, "rate_limited", { retryAfter: wait })
     const sp = req.nextUrl.searchParams
     const lat = Number(sp.get("lat"))
     const lng = Number(sp.get("lng"))

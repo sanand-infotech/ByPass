@@ -19,3 +19,6 @@ env.properties
 .env
 # Firebase config (per environment, from the Firebase console)
 app/google-services.json
+
+# Android Studio machine settings (JDK path); never commit
+.idea/misc.xml

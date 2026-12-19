@@ -1,0 +1,182 @@
+# Tests for the whole ByPass repo (portal, root console, backend, Android). GitHub only reads workflows from
+# this root folder, so the ones under ByPass-Backend/.github never ran; this one runs on every PR and push to
+# bypass and main.
+#
+# Test-only: read-only permissions, no secrets, nothing deployed. The database and API tests use a throwaway
+# Supabase stack on the runner (ByPass-Backend/tests/e2e) with synthetic seed data.
+name: CI
+
+on:
+  pull_request:
+    branches: [bypass, main]
+  push:
+    branches: [bypass, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal:
+    name: Portal (lint, types, unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ByPass-Portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ByPass-Portal/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  console:
+    name: Root console (lint, types, unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: ByPass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ByPass/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit -p .
+      - run: npm test
+
+  android:
+    name: Android (unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ByPass-Mobile/Andriod/ByPass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      # No google-services.json or env.properties here: the build uses safe defaults and turns push off.
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+  backend-checks:
+    name: Backend repo checks (migrations, CI helpers, secret scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ByPass-Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Workflow dropdowns match functions and migrations
+        run: node scripts/sync-workflow-options.mjs --check
+      - name: Migration file names
+        run: scripts/ci/select-migrations.sh latest
+      - name: CI helper tests (history guard, deploy plans, approvals, read-only queries)
+        run: |
+          python3 scripts/ci/test_check_history.py
+          python3 scripts/ci/test_validate_supabase_connectivity.py
+          python3 scripts/ci/test_write_supabase_deployment_plan.py
+          python3 scripts/ci/test_write_function_deployment_plan.py
+          python3 scripts/ci/test_require_environment_reviewers.py
+          python3 scripts/ci/test_build_readonly_table_query.py
+      - name: No committed secrets (whole repo)
+        working-directory: .
+        run: |
+          hits=$(git ls-files | grep -vE '(^|/)docs/|\.md$' | xargs grep -lE 'eyJhbGciOi[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{40,}|-----BEGIN (RSA |EC )?PRIVATE KEY-----|sb_secret_[A-Za-z0-9]{10,}' 2>/dev/null \
+            | grep -vE '^ByPass-Backend/supabase/functions/[^/]+/index\.ts$' || true)
+          files=$(git ls-files | grep -E '(^|/)(\.env(\..+)?|google-services\.json|GoogleService-Info\.plist|Secrets\.xcconfig|env\.properties|local\.properties|[^/]+\.p8|service_account\.json)$' | grep -vE '\.(example|sample)$' || true)
+          if [ -n "$hits$files" ]; then echo "::error::Possible secrets committed:"; echo "$hits $files"; exit 1; fi
+      - name: Edge Function format, lint, type check (advisory until the recovered code is cleaned up)
+        continue-on-error: true
+        run: |
+          deno fmt --check supabase/functions
+          deno lint supabase/functions
+          for f in supabase/functions/*/index.ts; do deno check "$f"; done
+
+  backend:
+    name: Database, edge functions and API (local Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ByPass-Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ByPass-Portal/package-lock.json
+
+      - name: Edge-function unit tests
+        run: deno test --allow-env --allow-net=127.0.0.1 supabase/functions
+
+      - name: Start the throwaway stack (production schema snapshot, fixtures, migrations, seed)
+        run: |
+          tests/e2e/scripts/build-migrations.sh
+          supabase start --workdir tests/e2e
+          supabase status --workdir tests/e2e -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY|JWT_SECRET)=' | sed 's/"//g' > "$RUNNER_TEMP/e2e.env"
+
+      # Database tests first: the API suites write data that some pgTAP files don't expect.
+      - name: pgTAP (RLS, mobility flows, triggers, payouts)
+        run: supabase test db --workdir tests/e2e
+
+      - name: Build and start the portal against the stack
+        working-directory: ByPass-Portal
+        run: |
+          set -a; . "$RUNNER_TEMP/e2e.env"; set +a
+          npm ci
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export PORTAL_REST_API_KEYS=e2e-local-portal-key MOBILITY_LOCAL_ROUTES=straight-line NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3100
+          npx next build
+          nohup npx next start -p 3100 > "$RUNNER_TEMP/portal.log" 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:3100/api/v1/me && break; sleep 2; done
+
+      - name: API tests (driver app and mobility)
+        run: |
+          set -a; . "$RUNNER_TEMP/e2e.env"; set +a
+          E2E_PORTAL_URL=http://127.0.0.1:3100 E2E_SUPABASE_URL="$API_URL" E2E_SUPABASE_ANON_KEY="$ANON_KEY" \
+          E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" E2E_PORTAL_API_KEY=e2e-local-portal-key \
+          node --test tests/e2e/api/
+
+      - name: Dispatch load test (30 pilots, 40 passengers)
+        run: |
+          set -a; . "$RUNNER_TEMP/e2e.env"; set +a
+          E2E_PORTAL_URL=http://127.0.0.1:3100 E2E_SUPABASE_URL="$API_URL" E2E_SUPABASE_ANON_KEY="$ANON_KEY" \
+          E2E_SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" E2E_JWT_SECRET="$JWT_SECRET" E2E_PORTAL_API_KEY=e2e-local-portal-key \
+          LOAD_PILOTS=30 LOAD_PASSENGERS=40 node tests/e2e/load/dispatch-load.mjs
+
+      - name: Portal log
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/portal.log" || true
+
+      - name: Stop the stack
+        if: always()
+        run: supabase stop --no-backup --workdir tests/e2e

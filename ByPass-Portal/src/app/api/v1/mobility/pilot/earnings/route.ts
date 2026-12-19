@@ -26,6 +26,10 @@ export async function GET(req: NextRequest) {
   return mobilityRoute(req, async (ctx) => {
     const one = req.nextUrl.searchParams.get("period")
     if (one && !EARNINGS_PERIODS.includes(one as EarningsPeriod)) return apiError("Choose today, week or month.", 422, "invalid_input")
+    // Pilots only (a suspended pilot still sees what they earned before).
+    const role = await ctx.db.from("account_roles").select("role").eq("account_id", ctx.authUserId).eq("role", "pilot").maybeSingle()
+    if (role.error) return mobilityDbError(role.error)
+    if (!role.data) return apiError("Only pilots have earnings.", 403, "role_required")
     const periods = one ? [one as EarningsPeriod] : [...EARNINGS_PERIODS]
     const out: Record<string, unknown> = {}
     for (const period of periods) {

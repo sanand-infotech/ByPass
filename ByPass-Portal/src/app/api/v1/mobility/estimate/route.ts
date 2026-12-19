@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 
+import { checkCallerLimit, callerLimiter } from "@/lib/mobility/limits"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { mobilityRoute, readBody } from "@/lib/mobility/handler"
 import { estimateSchema, etaPickupMinutes, type FareRule, parcelFare, QUOTE_MINUTES, quickFare, VEHICLE_TYPES } from "@/lib/mobility/quick"
@@ -19,6 +20,8 @@ export async function OPTIONS() {
  */
 export async function POST(req: NextRequest) {
   return mobilityRoute(req, async (ctx) => {
+    const wait = checkCallerLimit(callerLimiter, "route", ctx.authUserId)
+    if (wait) return apiError("Too many requests. Try again in a minute.", 429, "rate_limited", { retryAfter: wait })
     const body = await readBody(req, estimateSchema)
     if ("response" in body) return body.response
     const { pickup, drop, kind, parcel } = body.data

@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server"
 
+import { checkCallerLimit, callerLimiter } from "@/lib/mobility/limits"
 import { apiCorsPreflight, apiError, apiOk } from "@/lib/api/response"
 import { loadChat, sendChat } from "@/lib/mobility/chat-server"
 import { idParam, mobilityRoute, readBody } from "@/lib/mobility/handler"
@@ -24,6 +25,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 /** Sends a message (text, a quick reply, or the sender's location). Phone numbers in text are masked. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   return mobilityRoute(req, async (ctx) => {
+    const wait = checkCallerLimit(callerLimiter, "chat", ctx.authUserId)
+    if (wait) return apiError("Too many messages. Wait a moment.", 429, "rate_limited", { retryAfter: wait })
     const id = idParam((await params).id)
     if (!id) return apiError("Chat not found.", 404, "not_found")
     const body = await readBody(req, messageSchema)
