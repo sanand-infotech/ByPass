@@ -21,7 +21,8 @@ final class MobilityLocalUITests: XCTestCase {
         guard env["BYPASS_E2E_PORTAL_URL"] != nil, env["BYPASS_E2E_PILOT"] != nil else {
             throw XCTSkip("Local e2e settings not given")
         }
-        try await api.cleanUp()
+        // With a real pilot app on the other side (test 4), leave the pilots' online state alone.
+        try await api.cleanUp(keepPilotsOnline: env["BYPASS_E2E_HANDOFF", default: ""].isEmpty == false)
     }
 
     // MARK: Pilot on iOS, passenger through the API
@@ -45,6 +46,10 @@ final class MobilityLocalUITests: XCTestCase {
                                        ["quoteId": est["quoteId"] as! String, "vehicleType": "auto", "paymentMethod": "cash"], passenger)
         let code = try XCTUnwrap(created["pickupOtp"] as? String)
         let id = try XCTUnwrap((created["request"] as? [String: Any])?["id"] as? Int)
+        // With a passenger app on another phone following along, tell it which trip to watch.
+        if let handoff = env["BYPASS_E2E_HANDOFF"], !handoff.isEmpty {
+            try JSONSerialization.data(withJSONObject: ["id": id]).write(to: URL(fileURLWithPath: handoff))
+        }
 
         tapEnabled(app.buttons["offer-accept"], "incoming offer", timeout: 40)
         tapEnabled(app.buttons["pilot-arrived"], "arrived button", timeout: 20)
@@ -147,6 +152,41 @@ final class MobilityLocalUITests: XCTestCase {
             return ((mine["myBooking"] as? [String: Any])?["status"] as? String) == "completed"
         }
         XCTAssertTrue(dropped, "the booking was not completed")
+    }
+
+    // MARK: Cross-platform: passenger on iOS, pilot on the Android app (driven separately)
+
+    /// Runs only with TEST_RUNNER_BYPASS_E2E_HANDOFF set to a file path on the Mac. The test books the trip as the
+    /// passenger and writes the request id and pickup code there, the way a passenger would tell the pilot; whoever
+    /// drives the Android pilot app reads it. The test then follows the trip on iOS: accepted, a chat message from the
+    /// pilot answered with a quick reply, and the fare shown as paid once the pilot collects it.
+    @MainActor
+    func test4PassengerWithAndroidPilot() async throws {
+        guard let handoff = env["BYPASS_E2E_HANDOFF"], !handoff.isEmpty else { throw XCTSkip("No Android pilot on the other side") }
+        let passenger = try await api.token(env["BYPASS_E2E_PASSENGER"]!)
+        let est = try await api.portal("POST", "mobility/estimate", ["pickup": pickup, "drop": drop], passenger)
+        let created = try await api.portal("POST", "mobility/requests",
+                                           ["quoteId": est["quoteId"] as! String, "vehicleType": "auto", "paymentMethod": "cash"], passenger)
+        let code = try XCTUnwrap(created["pickupOtp"] as? String)
+        let id = try XCTUnwrap((created["request"] as? [String: Any])?["id"] as? Int)
+        try JSONSerialization.data(withJSONObject: ["id": id, "code": code]).write(to: URL(fileURLWithPath: handoff))
+
+        signIn(env["BYPASS_E2E_PASSENGER"]!)
+        let status = expect(app.staticTexts["quick-status"], "trip status", timeout: 30)
+        XCTAssertTrue(waitFor(240) { status.label != "Finding a pilot" }, "no pilot accepted on Android")
+
+        let bubble = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chat-bubble-'")).firstMatch
+        scrollTap(app.buttons["quick-chat"])
+        expect(bubble, "a message from the Android pilot", timeout: 240)
+        tapEnabled(app.buttons["chat-quick-1"], "quick reply")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let paid = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Paid'")).firstMatch
+        expect(paid, "trip shown as paid after the Android pilot collects", timeout: 300)
+        let after = try await api.portal("GET", "mobility/requests/\(id)", nil, try await api.token(env["BYPASS_E2E_PASSENGER"]!))
+        let request = after["request"] as? [String: Any] ?? after
+        XCTAssertEqual(request["status"] as? String, "completed")
+        XCTAssertEqual((request["payment"] as? [String: Any])?["status"] as? String, "collected")
     }
 
     // MARK: Helpers: app
@@ -314,7 +354,7 @@ private struct LocalAPI: Sendable {
     }
 
     /// Leaves both pilots offline and nobody with an open trip or ride, so each test starts clean.
-    func cleanUp() async throws {
+    func cleanUp(keepPilotsOnline: Bool = false) async throws {
         for email in [env["BYPASS_E2E_PASSENGER"]!] {
             let t = try await token(email)
             if let active = (try? await portal("GET", "mobility/requests/active", nil, t))?["request"] as? [String: Any],
@@ -341,7 +381,7 @@ private struct LocalAPI: Sendable {
                     }
                 }
             }
-            _ = try? await portal("PATCH", "mobility/pilot/availability", ["online": false], t)
+            if !keepPilotsOnline { _ = try? await portal("PATCH", "mobility/pilot/availability", ["online": false], t) }
         }
     }
 }

@@ -245,7 +245,7 @@ fun QuickBookScreen(onClose: () -> Unit, onRequested: (QuickRequest) -> Unit, pa
     }
 }
 
-/** The passenger's quick ride, from "Finding a pilot" to "Arrived". Refreshes every 3 s and on push. */
+/** The passenger's quick ride, from "Finding a pilot" to "Trip complete". Refreshes every 3 s and on push. */
 @Composable
 fun PassengerTripScreen(
     initial: QuickRequest,

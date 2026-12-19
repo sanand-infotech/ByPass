@@ -20,7 +20,9 @@ const SECRET = process.env.E2E_JWT_SECRET
 const API_KEY = process.env.E2E_PORTAL_API_KEY ?? "e2e-local-portal-key"
 const PILOTS = Number(process.env.LOAD_PILOTS ?? 30)
 const PASSENGERS = Number(process.env.LOAD_PASSENGERS ?? 40)
-const ROUNDS = Number(process.env.LOAD_ROUNDS ?? 8)
+// Every pilot accepts at once and each request is offered to a batch of pilots, so most accepts lose a race and
+// that pilot waits for the next round. 8 rounds left 2-3 of 100 pilots unmatched on some runs; 20 gives room.
+const ROUNDS = Number(process.env.LOAD_ROUNDS ?? 20)
 
 for (const url of [PORTAL, SUPABASE]) {
   if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname)) throw new Error(`Refusing to load-test ${url}: local only.`)

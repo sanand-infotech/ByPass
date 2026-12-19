@@ -374,7 +374,7 @@ final class AppFlowUITests: XCTestCase {
     func test09_EmptyStates() {
         launch(["-mockEmpty"])
         expect(text("No trips today"), "Empty state missing", timeout: 15)
-        expect(containing("Stay online"), "Empty state message missing")
+        expect(containing("Stay pulled out"), "Empty state message missing")
         app.terminate()
 
         launch(["-mockAllDone"])

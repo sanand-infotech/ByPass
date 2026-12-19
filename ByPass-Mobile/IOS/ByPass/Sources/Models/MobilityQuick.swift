@@ -278,7 +278,7 @@ enum QuickRules {
         case "accepted": "Pilot on the way"
         case "arrived_pickup": "Pilot has arrived"
         case "in_progress", "arrived_drop": "On the way"
-        case "completed": "Arrived"
+        case "completed": "Trip complete"
         case "cancelled": r.cancelledBy == "passenger" ? "You cancelled" : "Cancelled"
         case "expired": "No pilot found"
         default: r.status

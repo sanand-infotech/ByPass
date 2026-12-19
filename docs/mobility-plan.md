@@ -318,7 +318,8 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** a test payment and a refund are recorded correctly (done against the local stack on two emulators: a parcel fare collected by UPI with the sample QR, the sender's open receipt changed to Paid, refunded through the console API with a reason, both receipts show Refunded and the reason, refunded can't be changed again; a ride's fare collected in cash from the trip screen, the passenger's trip screen changed to Paid, earnings ₹78 − ₹7.80 = ₹70.20 with the refund shown apart)
 
 ### Day 13: iOS and web parity
-- [x] iOS: new design, role switcher, passenger and pilot flows, quick ride, parcel, chat, payments (same portal API and rules as Android: pilot application and documents; offer, find, book and run shared rides with live tracking; Quick Ride request, online switch with position every 10 s and 5 s on a trip, 20 s offers, pickup code; parcels with photos, receiver link and delivery code; trip chat with quick replies and location; Collect with the sample UPI QR, receipts, payment history and pilot earnings; mobility push through FCM on the `ios` platform; codes kept on the phone and cleared on sign-out)
+- [ ] iOS: new design. Not done: the iOS app still uses the old theme (yellow buttons, Poppins, ink #141E32). It was ticked here by mistake on Day 13 and corrected on 2026-12-19
+- [x] iOS: role switcher, passenger and pilot flows, quick ride, parcel, chat, payments (same portal API and rules as Android: pilot application and documents; offer, find, book and run shared rides with live tracking; Quick Ride request, online switch with position every 10 s and 5 s on a trip, 20 s offers, pickup code; parcels with photos, receiver link and delivery code; trip chat with quick replies and location; Collect with the sample UPI QR, receipts, payment history and pilot earnings; mobility push through FCM on the `ios` platform; codes kept on the phone and cleared on sign-out)
 - [x] Unit tests: `Tests/UnitTests/MobilityTripsTests.swift`, the Android pilot, rides, quick, payments and parcel/chat cases ported (36 tests; iOS 47/47)
 - [x] Simulator runs against the local stack: `Tests/UITests/MobilityLocalUITests.swift`, the app on one side and the API on the other (skipped unless the local settings are passed in; see the file). Pilot quick ride from offer to cash collected and earnings; passenger following a quick ride, chatting and seeing it paid; pilot running a shared ride from start to drop. 3/3 passing
 - Fixed on the way: Accept on a new offer was disabled for its first frame; the code box now closes the number pad once 4 digits are in (it hid the button below); a shared-ride booking card hid its code field and buttons from VoiceOver and tests
@@ -334,6 +335,13 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** all tests are green and the security findings are fixed (done on 2026-12-19: database 263/263, API 35/35, portal 470/470, console 13/13, Android 196/196, iOS 11/11, edge functions 17/17; six findings fixed, see the review)
 
 ### Day 15: validation and handover
+- [x] Full local end-to-end run on 2026-12-19, after Day 13 was merged (fresh local database from the migrations; no production calls):
+  - Database 263/263; API 35/35 (driver 24, mobility 11); dispatch load with 100 pilots and 150 passengers: no double trips or accepts, no 5xx, 100/100 matched (the test's accept rounds were raised from 8 to 20: with every pilot accepting at once, 8 rounds left 2 or 3 pilots unmatched on some runs)
+  - Web: portal unit 470/470, console 13/13, both type-check clean. In headless Chrome: the receiver's parcel tracking page (code from the link, steps, route, pilot; an unknown link shows "This link isn't active") and the console's pilot reviews, fares, payments and people pages with live local data
+  - iOS: unit 47/47; office-driver UI flows 18/18; mobility flows on the simulator 3/3 (see Day 13)
+  - Android: unit 196/196
+  - Across phones: iOS passenger with the Android pilot (offer, accept, chat both ways, arrive, pickup code, trip, cash collected, shown as paid on iOS: `test4PassengerWithAndroidPilot`, with the Android side driven over adb), and the iOS pilot with the Android passenger following the same ride to "Paid"
+  - Fixed: a completed ride was headed "Arrived" for the passenger on both apps; it now says "Trip complete". An office-driver UI test still expected old wording ("Stay online")
 - [ ] Testing with Sanand on test accounts; fixes
 - [ ] Guide and help articles
 - [ ] Release builds for Android and iOS; go/no-go list
