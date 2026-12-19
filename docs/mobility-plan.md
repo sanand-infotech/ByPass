@@ -334,6 +334,13 @@ Each day ends with code on a feature branch and something to try. Database chang
 - **Done when:** all tests are green and the security findings are fixed (done on 2026-12-19: database 263/263, API 35/35, portal 470/470, console 13/13, Android 196/196, iOS 11/11, edge functions 17/17; six findings fixed, see the review)
 
 ### Day 15: validation and handover
+- [x] Full local end-to-end run on 2026-12-19, after Day 13 was merged (fresh local database from the migrations; no production calls):
+  - Database 263/263; API 35/35 (driver 24, mobility 11); dispatch load with 100 pilots and 150 passengers: no double trips or accepts, no 5xx, 100/100 matched (the test's accept rounds were raised from 8 to 20: with every pilot accepting at once, 8 rounds left 2 or 3 pilots unmatched on some runs)
+  - Web: portal unit 470/470, console 13/13, both type-check clean. In headless Chrome: the receiver's parcel tracking page (code from the link, steps, route, pilot; an unknown link shows "This link isn't active") and the console's pilot reviews, fares, payments and people pages with live local data
+  - iOS: unit 47/47; office-driver UI flows 18/18; mobility flows on the simulator 3/3 (see Day 13)
+  - Android: unit 196/196
+  - Across phones: iOS passenger with the Android pilot (offer, accept, chat both ways, arrive, pickup code, trip, cash collected, shown as paid on iOS: `test4PassengerWithAndroidPilot`, with the Android side driven over adb), and the iOS pilot with the Android passenger following the same ride to "Paid"
+  - Fixed: a completed ride was headed "Arrived" for the passenger on both apps; it now says "Trip complete". An office-driver UI test still expected old wording ("Stay online")
 - [ ] Testing with Sanand on test accounts; fixes
 - [ ] Guide and help articles
 - [ ] Release builds for Android and iOS; go/no-go list

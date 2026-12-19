@@ -296,7 +296,7 @@ object QuickRules {
         "accepted" -> "Pilot on the way"
         "arrived_pickup" -> "Pilot has arrived"
         "in_progress", "arrived_drop" -> "On the way"
-        "completed" -> "Arrived"
+        "completed" -> "Trip complete"
         "cancelled" -> if (r.cancelledBy == "passenger") "You cancelled" else "Cancelled"
         "expired" -> "No pilot found"
         else -> r.status

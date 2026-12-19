@@ -182,7 +182,7 @@ struct QuickBookView: View {
     }
 }
 
-/// The passenger's quick ride or parcel, from "Finding a pilot" to "Arrived". Refreshes every 3 s and on push.
+/// The passenger's quick ride or parcel, from "Finding a pilot" to "Trip complete". Refreshes every 3 s and on push.
 struct PassengerTripView: View {
     @Environment(AuthService.self) private var auth
     @Environment(\.openURL) private var openURL
